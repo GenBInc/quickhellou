@@ -15,6 +15,7 @@ import (
 	"io/ioutil"
 	"log"
 	"net/http"
+	"os"
 	"strconv"
 	"strings"
 	"time"
@@ -68,7 +69,7 @@ func (c *Collider) Run(p int, useTLS bool) {
 		}
 		server := &http.Server{Addr: pstr, Handler: nil, TLSConfig: config}
 
-		e = server.ListenAndServeTLS("/goserver/ssl/localhost.crt", "/goserver/ssl/localhost.key")
+		e = server.ListenAndServeTLS(envOr("CERT_FILE", "/goserver/ssl/localhost.crt"), envOr("KEY_FILE", "/goserver/ssl/localhost.key"))
 	} else {
 		e = http.ListenAndServe(pstr, nil)
 	}
@@ -324,4 +325,11 @@ func (c *Collider) wsError(msg string, ws *websocket.Conn) {
 	err := errors.New(msg)
 	sendServerErr(ws, msg)
 	c.dash.onWsErr(err)
+}
+
+func envOr(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
 }

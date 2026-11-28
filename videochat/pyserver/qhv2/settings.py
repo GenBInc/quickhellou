@@ -48,7 +48,9 @@ WSTLS = True # Needs to be True to access camera/mic on production #
 ALLOWED_HOSTS = [h.strip() for h in os.environ.get('DJANGO_ALLOWED_HOSTS', '*').split(',') if h.strip()]
 
 if WSTLS:
-    VERIFY = str(os.environ.get('CERT_CHAIN_FILE'))
+    # CA bundle for verifying the collider; empty = requests' default (certifi),
+    # which is what a publicly trusted cert such as Let's Encrypt needs.
+    VERIFY = os.environ.get('CERT_CHAIN_FILE') or True
     HOST_URL = 'https://'+str(os.environ.get('VIDEOCHAT_APP_HOST'))
 else:
     VERIFY = False

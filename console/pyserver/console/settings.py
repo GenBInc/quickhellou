@@ -218,6 +218,11 @@ MEDIA_ROOT = BASE_DIR / 'media'
 STATIC_ROOT = BASE_DIR / 'console/static'
 # Serve app static files (admin, DRF) through WhiteNoise also when DEBUG is off.
 WHITENOISE_USE_FINDERS = True
+# The console_client container (webpack) rewrites the CSS/JS bundles in
+# STATIC_ROOT after this app has started. Without autorefresh WhiteNoise keeps
+# the file sizes it saw at startup and serves the new files truncated, so the
+# console renders unstyled until console_pyserver is restarted.
+WHITENOISE_AUTOREFRESH = True
 STATICFILES_DIRS = []
 
 AUTH_USER_MODEL = 'accounts.User'

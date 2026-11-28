@@ -9,8 +9,13 @@ services:
       - "${COLLIDER_SERVER_PORT}:${COLLIDER_SERVER_PORT}"
     expose:
       - "${COLLIDER_SERVER_PORT}"
+    working_dir: /goserver  # so CERT_FILE='./ssl/...' resolves like in the Django apps
+    environment:
+      - CERT_FILE=${CERT_FILE:-./ssl/localhost.crt}
+      - KEY_FILE=${KEY_FILE:-./ssl/localhost.key}
     volumes:
       - "./goserver:/goserver"
+      - "${LETSENCRYPT_DIR:-./temp/letsencrypt}:/etc/letsencrypt:ro"
     networks:
       - go_network
 networks:
