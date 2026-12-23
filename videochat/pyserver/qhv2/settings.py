@@ -106,12 +106,30 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'qhv2.context_processors.version',
             ],
         },
     },
 ]
 
 WSGI_APPLICATION = 'qhv2.wsgi.application'
+
+# Release shown in the page footer. VERSION sits at the repo root (and is
+# mounted at /etc/quickhellou/VERSION in docker-compose); CHANGELOG.md lists
+# what each release changed.
+def _read_version():
+    for path in (os.environ.get('QH_VERSION_FILE', '/etc/quickhellou/VERSION'),
+                 BASE_DIR.parent.parent / 'VERSION'):
+        try:
+            with open(path, encoding='utf-8') as f:
+                version = f.read().strip()
+        except OSError:
+            continue
+        if version:
+            return version
+    return 'dev'
+
+QH_VERSION = _read_version()
 
 
 # Database

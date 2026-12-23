@@ -1,0 +1,38 @@
+# Changelog
+
+Releases of Quick Hellou. The version number lives in [VERSION](VERSION); the
+video chat shows it in the page footer. Each release is tagged `v<version>` in
+git.
+
+## 2.0.0 (December 2026)
+
+### Calls
+
+- Group calls through a LiveKit SFU, up to 30 people per room (`VIDEOCHAT_SFU`,
+  see [docs/livekit.md](docs/livekit.md)). Two-person calls without the SFU work
+  as before.
+- Names on video tiles: set your name from the call bar and change it during
+  the call. Links can carry `?name=`.
+- Mute indicators: a mic icon for muted microphones, initials when the camera
+  is off.
+- The LiveKit SDK loads only when a call starts, so the page opens faster.
+- Joining retries briefly when two people race for the last place in a room.
+- Mesh calls recover after short network drops (ICE restart), and the
+  signalling connection reconnects by itself.
+- LiveKit's built-in TURN on UDP 443 helps on restrictive networks; TURN over
+  TLS on 443 is available with the optional SNI router.
+
+### Security and platform
+
+- Signed client tokens for the collider and for every SFU room.
+- Video chat runs on Django 5.2 LTS (was 3.2) on a current Python 3.11 image;
+  unused legacy packages were removed.
+- Apps listen on loopback only and are reached through Apache.
+- Join rate limits, input validation and stricter room storage.
+
+### Operations
+
+- `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
+  `prod.env`.
+- LiveKit restarts after certificate renewals wait until no call is running.
+- The home page lists what is new; the footer shows the version.

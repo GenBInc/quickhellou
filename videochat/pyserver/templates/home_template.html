@@ -117,6 +117,133 @@
       }
     }
   </style>
+  <style>
+    /* "What's new" in the top menu: a native <details>, so it needs no JS. */
+    .whats-new {
+      position: relative;
+    }
+
+    .whats-new__toggle {
+      cursor: pointer;
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .whats-new__toggle::-webkit-details-marker {
+      display: none;
+    }
+
+    .whats-new__toggle:focus-visible {
+      outline: 2px solid #80d100;
+      outline-offset: 4px;
+    }
+
+    .whats-new__dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #80d100;
+    }
+
+    .whats-new[open] .whats-new__dot {
+      display: none;
+    }
+
+    .whats-new__panel {
+      position: absolute;
+      z-index: 10;
+      top: calc(100% + 14px);
+      right: 0;
+      width: min(380px, calc(100vw - 40px));
+      max-height: 70vh;
+      overflow-y: auto;
+      padding: 18px 20px;
+      border-radius: 10px;
+      background: #fff;
+      color: #171717;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .35);
+      text-align: left;
+      font-weight: 400;
+    }
+
+    .whats-new__title {
+      margin: 0 0 10px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #001588;
+    }
+
+    .whats-new__date {
+      margin-left: 6px;
+      font-size: .8rem;
+      font-weight: 400;
+      color: #6b6b6b;
+    }
+
+    .whats-new__list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .whats-new__list li {
+      position: relative;
+      margin: 0;
+      padding: 8px 0 8px 18px;
+      border-top: 1px solid #ececec;
+      font-size: .9rem;
+      line-height: 1.4;
+    }
+
+    .whats-new__list li:first-child {
+      border-top: 0;
+    }
+
+    .whats-new__list li::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 15px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #80d100;
+    }
+
+    /* Phones: the button is not at the screen edge, so the panel spans the menu row. */
+    @media (max-width: 767px) {
+      .top-menu-buttons {
+        position: relative;
+      }
+
+      .whats-new {
+        position: static;
+      }
+
+      .whats-new__panel {
+        left: 0;
+        right: 0;
+        width: auto;
+      }
+    }
+
+    .home__version {
+      opacity: .75;
+    }
+
+    .whats-new__all {
+      display: block;
+      margin-top: 10px;
+      font-size: .85rem;
+      color: #001588;
+    }
+
+    .whats-new__list strong {
+      color: #001588;
+    }
+  </style>
   <script src="{% static '/js/home.js' %}" defer></script>
   <link rel="stylesheet" type="text/css" href="{% static '/css/quickhellou.css' %}">
 
@@ -170,7 +297,7 @@
                 <div class="df df-f1"></div>
               </div>
               <p class="copyright-note copyright-note--desktop">
-                Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a>
+                Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">Version {{ qh_version }}</a>
               </p>
             </div>
             <div class="df df-ct df-col df-f1 view-column room-selection-column--right home-column-right">
@@ -190,6 +317,23 @@
                 </div>
 
                 <div class="flc top-menu-buttons">
+                  <details class="whats-new">
+                    <summary class="top-menu-link whats-new__toggle">What's new<span class="whats-new__dot" aria-hidden="true"></span></summary>
+                    <div class="whats-new__panel">
+                      <p class="whats-new__title">What's new <span class="whats-new__date">Version {{ qh_version }} &middot; December 2026</span></p>
+                      <ul class="whats-new__list">
+                        {% if sfu_enabled %}
+                        <li><strong>Group calls for up to {{ max_participants }} people.</strong> Video now goes through our own media server, so bigger calls stay smooth on every device.</li>
+                        <li><strong>Names on video tiles.</strong> Pick a name in the call bar and change it any time during the call.</li>
+                        <li><strong>See who is muted.</strong> A mic icon shows muted microphones, and initials stand in for cameras that are off.</li>
+                        <li><strong>Faster start.</strong> The page loads less up front, so you are in the call sooner.</li>
+                        {% endif %}
+                        <li><strong>Steadier connections.</strong> Calls recover by themselves after a short network drop, and connect from more office and public networks.</li>
+                        <li><strong>Security and platform updates.</strong> Up-to-date server software and signed access to every call room.</li>
+                      </ul>
+                      <a class="whats-new__all" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">All changes</a>
+                    </div>
+                  </details>
                   <a href="http://console.qhellou.com" class="top-menu-link">Log In</a>
                   <a href="http://console.qhellou.com/signup/" class="top-menu-link button-sign-up">Sign Up</a>
                 </div>
@@ -286,7 +430,7 @@
                 </div>
   
                 <p class="copyright-note copyright-note--mobile">
-                  Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a>
+                  Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">Version {{ qh_version }}</a>
                 </p>
               </div>
             </div>

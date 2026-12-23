@@ -88,6 +88,40 @@ class PageTests(RedisTestCase):
     def test_room_page_renders(self):
         self.assertEqual(self.client.get('/r/room1').status_code, 200)
 
+    def test_home_lists_whats_new(self):
+        page = self.client.get('/').content.decode()
+        self.assertIn("What's new", page)
+        self.assertIn('Steadier connections', page)
+
+    @override_settings(QH_VERSION='9.8.7')
+    def test_footers_show_the_version(self):
+        self.assertIn('Version 9.8.7', self.client.get('/').content.decode())
+        self.assertIn('v9.8.7', self.client.get('/r/room1').content.decode())
+
+    def test_version_comes_from_the_version_file(self):
+        import os
+        import tempfile
+        from unittest import mock
+        from qhv2.settings import _read_version
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, 'VERSION')
+            with open(path, 'w') as f:
+                f.write('3.1.4\n')
+            with mock.patch.dict(os.environ, {'QH_VERSION_FILE': path}):
+                self.assertEqual(_read_version(), '3.1.4')
+
+    @override_settings(VIDEOCHAT_SFU=False)
+    def test_home_lists_sfu_features_only_with_the_sfu(self):
+        # Names, mute icons and group calls exist only in SFU calls.
+        page = self.client.get('/').content.decode()
+        self.assertNotIn('Group calls for up to', page)
+        self.assertNotIn('Names on video tiles', page)
+        with self.settings(VIDEOCHAT_SFU=True, SFU_MAX_PARTICIPANTS=30, LIVEKIT_API_KEY='k',
+                           LIVEKIT_API_SECRET='s' * 32, LIVEKIT_URL='wss://x/rtc'):
+            page = self.client.get('/').content.decode()
+            self.assertIn('Group calls for up to 30 people', page)
+            self.assertIn('Names on video tiles', page)
+
 
 class CorsTests(RedisTestCase):
 

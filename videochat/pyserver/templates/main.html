@@ -133,6 +133,28 @@
 
     gtag('config', 'UA-24219456-8');
   </script>
+  <style>
+    /* Release number in the call footer (VERSION, CHANGELOG.md). */
+    a.footer__version {
+      display: none;
+      margin-right: 20px;
+      color: rgba(255, 255, 255, .65);
+      font-size: .75rem;
+      white-space: nowrap;
+      text-decoration: none;
+    }
+
+    a.footer__version:hover {
+      color: #fff;
+      text-decoration: underline;
+    }
+
+    @media (min-width: 768px) {
+      a.footer__version {
+        display: block;
+      }
+    }
+  </style>
 </head>
 <body>
   <div class="main" style="opacity:0;">
@@ -307,6 +329,7 @@
         </div>
         <div class="df df-col df-lb footer__content--right">
           <a class="footer__button-have-problem" href="/problem" target="_blank" rel="noopener">Have a problem or found a bug?</a>
+          <a class="footer__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" target="_blank" rel="noopener" title="What changed in this release">v{{ qh_version }}</a>
           <img class="quickhellou-logo-footer quickhellou-logo-icon" src="{% static 'images/hellou-quick-white.svg' %}" alt="quick hellou icon">
         </div>
         <div class="info-div" style="display:none;">Some info</div>

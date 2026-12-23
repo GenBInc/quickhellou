@@ -87,7 +87,11 @@ def save_room(key, room):
 class MainPage(View):
   def get(self, request, *args, **kwargs):   
     checkIfRedirect(request)
-    return render(request, 'home_template.html')
+    # "What's new" on the home page mentions group calls only when they are on.
+    return render(request, 'home_template.html', {
+      'sfu_enabled': livekit.is_enabled(),
+      'max_participants': max_room_occupancy(),
+    })
 
 @method_decorator(csrf_exempt, name='dispatch')
 class JoinPage(View):
