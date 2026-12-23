@@ -16,6 +16,8 @@ export class CallEvent {
   public static WSS_RESPONSE: string = 'wss_response'
   public static CALLER_STARTED: string = 'caller_started'
   public static REMOTE_TEXT_CHAT_MESSAGE: string = 'remote_text_chat_message'
+  /** A chat file arriving (SFU): IncomingChatFile, several times per file. */
+  public static REMOTE_CHAT_FILE: string = 'remote_chat_file'
   public static REMOTE_CLIENT_REGISTERED: string = 'remote_client_registered'
   /** This client joined the room; data: participant count including itself. */
   public static JOINED_ROOM: string = 'joined_room'

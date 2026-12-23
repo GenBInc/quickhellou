@@ -160,23 +160,9 @@
   <div class="main" style="opacity:0;">
     <!-- Video View -->
     <div class="df df-col view view--videos hidden"> 
-      <div class="hidden">
-        <div class="text-chat-window__control text-chat-window__collapse">&ndash;</div>
-      </div>
       <div class="pr df df-f1 df-lc video-columns-wrap">
-        <div class="view-column--left text-chat-window hidden">
-          <div class="df df-c text-chat-window__header">
-            <div class="button--transparent-red text-chat-window__control text-chat-window__close">hide text chat</div>
-          </div>
-          <div class="df df-col df-f1 text-chat-window__messages">
-          </div>
-          <div class="text-chat-window__enter-message-box">
-            <div class="df df-col df-ct">
-              <textarea class="text-chat-window__message-input">Type your message here</textarea>
-              <button class="button--transparent text-chat-window__send-message-button">Send</button>
-            </div>
-          </div>
-        </div>
+        <!-- Text chat: filled in by TextChat.ts -->
+        <aside class="view-column--left text-chat-window hidden" aria-label="Chat"></aside>
         <div class="df df-ct df-col df-f1 view-column column--video">
           <div class="videos-wrap">
             <video class="mini-video" autoplay playsinline muted></video>

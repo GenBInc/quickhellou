@@ -7,6 +7,7 @@ const w: any = window
 w.log = []
 w.tiles = {}
 w.chat = []
+w.chatFiles = []
 w.hangups = []
 w.infos = {}
 w.names = {}
@@ -26,7 +27,8 @@ w.startParticipant = async (url: string, token: string) => {
   }, null)
   call.addEventListener(CallEvent.REMOTE_PARTICIPANT_INFO, (info: any) => { w.infos[info.sessionId] = info }, null)
   call.addEventListener(CallEvent.REMOTE_STREAM_ADDED, (d: any) => w.log.push('stream ' + d.sessionId), null)
-  call.addEventListener(CallEvent.REMOTE_TEXT_CHAT_MESSAGE, (m: string) => w.chat.push(m), null)
+  call.addEventListener(CallEvent.REMOTE_TEXT_CHAT_MESSAGE, (m: any) => w.chat.push(m), null)
+  call.addEventListener(CallEvent.REMOTE_CHAT_FILE, (f: any) => w.chatFiles.push({ id: f.id, from: f.from, name: f.name, size: f.size, progress: f.progress, blobSize: f.blob ? f.blob.size : null }), null)
   call.addEventListener(CallEvent.REMOTE_HANGUP, (id: string) => w.hangups.push(id), null)
   call.addEventListener(CallEvent.CALLER_STARTED, () => w.log.push('caller_started'), null)
   call.addEventListener(CallEvent.ERROR, (e: any) => w.log.push('error ' + e), null)

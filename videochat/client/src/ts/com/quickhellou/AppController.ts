@@ -6,7 +6,8 @@ import { ParticipantInfo } from './application/model/ParticipantInfo'
 import { LoadingParams } from './LoadingParams'
 import { Util } from './Util'
 import { IconSet } from './IconSet'
-import { HTMLTemplates } from './HTMLTemplates'
+import { TextChat } from './application/TextChat'
+import { IncomingChatFile } from './application/TextChat'
 import { StringUtils } from '../genb/base/utils/StringUtils'
 import { EventDispatcherService } from '../genb/base/services/EventDispatcherService'
 import { InvitationView } from './InvitationView'
@@ -57,11 +58,7 @@ export class AppController extends EventDispatcherService {
   /** The waiting overlay with the invitation has been shown. */
   private invitationOffered: boolean = false
   private closeOverlayButton: HTMLElement
-  private textChatWindow: HTMLElement
-  private textChatCloseButton: HTMLElement
-  private textChatCollapseButton: HTMLElement
-  private textChatMessageList: HTMLElement
-  private textChatInput: HTMLInputElement
+  private textChat: TextChat
 
   private loadingParams: LoadingParams
 
@@ -179,15 +176,21 @@ export class AppController extends EventDispatcherService {
     this.overlayDiv = HTMLUtils.get(UIConstants.overlayDiv)
     this.overlayWaitingDiv = HTMLUtils.get(UIConstants.overlayWaitingDiv)
     this.closeOverlayButton = HTMLUtils.get(UIConstants.closeOverlayButton)
-    this.textChatWindow = HTMLUtils.get(UIConstants.textChat.chatWindow)
-    this.textChatCloseButton = HTMLUtils.get(UIConstants.textChat.closeButton)
-    this.textChatCollapseButton = HTMLUtils.get(
-      UIConstants.textChat.collapseButton
+    this.textChat = new TextChat(
+      HTMLUtils.get(UIConstants.textChat.chatWindow),
+      this.textChatButton,
+      this.videosDiv,
+      {
+        sendText: (text: string): void => {
+          this.mediaCommunication.sendLocalChatMessage(text)
+        },
+        canSendFiles: (): boolean => this.mediaCommunication.canSendChatFiles(),
+        sendFile: (file: File, onProgress: (progress: number) => void): Promise<void> =>
+          this.mediaCommunication.sendChatFile(file, onProgress),
+      }
     )
-    this.textChatMessageList = HTMLUtils.get(UIConstants.textChat.messageList)
-    this.textChatInput = HTMLUtils.get(
-      UIConstants.textChat.input
-    ) as HTMLInputElement
+    // Files go through the SFU; calls without it carry text only.
+    this.textChat.setFilesSupported(!!this.loadingParams.sfu)
 
     this.newRoomButton.addEventListener(
       'click',
@@ -210,42 +213,6 @@ export class AppController extends EventDispatcherService {
       },
       false
     )
-    this.textChatButton.addEventListener(
-      'click',
-      (): void => {
-        this.onTextChatButtonClick()
-      },
-      false
-    )
-    this.textChatCloseButton.addEventListener(
-      'click',
-      (): void => {
-        this.onTextChatCloseButtonClick()
-      },
-      false
-    )
-    this.textChatCollapseButton.addEventListener(
-      'click',
-      (event: MouseEvent): void => {
-        this.onTextChatCollapseButtonClick()
-      },
-      false
-    )
-    this.textChatInput.addEventListener(
-      'keyup',
-      (event: KeyboardEvent): void => {
-        this.onTextChatInputKeyUp(event)
-      },
-      false
-    )
-
-    const sendTextChatMessageButton: HTMLElement = HTMLUtils.get(
-      '.text-chat-window__send-message-button'
-    )
-    sendTextChatMessageButton.addEventListener('click', () => {
-      this.sendTextChatMessageButtonClickHandler()
-    })
-
     const overlayButtonsList: HTMLElement[] = HTMLUtils.array(
       '.button--send-invitation'
     )
@@ -337,22 +304,6 @@ export class AppController extends EventDispatcherService {
     // send invitation view
     // tslint:disable-next-line:no-unused-expression
     new InvitationView(HTMLUtils.get('.send-invitation'))
-
-    // chat window handlers
-    const chatWindowInput: HTMLInputElement = HTMLUtils.get(
-      '.text-chat-window__message-input'
-    ) as HTMLInputElement
-    chatWindowInput.addEventListener('focusin', (event): void => {
-      if (chatWindowInput.value === 'Type your message here') {
-        chatWindowInput.value = ''
-      }
-    })
-
-    chatWindowInput.addEventListener('focusout', (): void => {
-      if (StringUtils.isEmpty(chatWindowInput.value)) {
-        chatWindowInput.value = 'Type your message here'
-      }
-    })
 
     this.muteAudioIconSet = new IconSet(UIConstants.muteAudioSvg)
     this.muteVideoIconSet = new IconSet(UIConstants.muteVideoSvg)
@@ -648,8 +599,20 @@ export class AppController extends EventDispatcherService {
     )
     this.mediaCommunication.addEventListener(
       CallEvent.REMOTE_TEXT_CHAT_MESSAGE,
-      (message: string): void => {
-        this.onRemoteTextChatMessage(message)
+      (message: any): void => {
+        // Group calls say who wrote it; the collider (mesh) sends the text alone.
+        if (typeof message === 'string') {
+          this.textChat.receiveText(message, '')
+        } else if (message) {
+          this.textChat.receiveText(message.text, message.from)
+        }
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.REMOTE_CHAT_FILE,
+      (file: IncomingChatFile): void => {
+        this.textChat.receiveFile(file)
       },
       this
     )
@@ -859,17 +822,6 @@ export class AppController extends EventDispatcherService {
     window.onmousemove = null
   }
 
-  private sendTextChatMessageButtonClickHandler(): void {
-    const message: string = this.textChatInput.value
-      .trim()
-      .replace(/(\r\n|\n|\r)/gm, '')
-    if (StringUtils.isNotEmpty(message)) {
-      this.addLocalMessageHTML(message)
-      this.mediaCommunication.sendLocalChatMessage(message)
-      this.textChatInput.value = ''
-      this.textChatInput.focus()
-    }
-  }
 
   /**
    * Handles new room request event.
@@ -1096,53 +1048,9 @@ export class AppController extends EventDispatcherService {
     this.hide(this.overlayWaitingDiv)
   }
 
-  /**
-   * Opens chat window.
-   *
-   * @private
-   * @memberof AppController
-   */
-  private onTextChatButtonClick(): void {
-    this.show(this.textChatWindow)
-  }
 
-  /**
-   * Closes text chat window.
-   *
-   * @private
-   * @memberof AppController
-   */
-  private onTextChatCloseButtonClick(): void {
-    this.hide(this.textChatWindow)
-  }
 
-  /**
-   * Collapses text chat window.
-   *
-   * @private
-   * @memberof AppController
-   */
-  private onTextChatCollapseButtonClick(): void {
-    this.hide(this.textChatWindow)
-  }
 
-  /**
-   * Handles key up event in the chat window.
-   *
-   * @private
-   * @param {KeyboardEvent} event
-   * @memberof AppController
-   */
-  private onTextChatInputKeyUp(event: KeyboardEvent): void {
-    const message: string = this.textChatInput.value
-      .trim()
-      .replace(/(\r\n|\n|\r)/gm, '')
-    if (event.keyCode === 13 && message.length > 0) {
-      this.addLocalMessageHTML(message)
-      this.mediaCommunication.sendLocalChatMessage(message)
-      this.textChatInput.value = ''
-    }
-  }
 
   /**
    * Adds a remote video element.
@@ -1175,26 +1083,8 @@ export class AppController extends EventDispatcherService {
     return this.remoteVideos.getClientCount() + 1
   }
 
-  private onRemoteTextChatMessage(message: string): void {
-    this.show(this.textChatWindow)
-    this.addRemoteMessageHTML(message)
-  }
 
-  private addRemoteMessageHTML(message: string): void {
-    const messageHTML: string = HTMLTemplates.getRemoteMessageHTML(message)
-    this.textChatMessageList.insertAdjacentHTML('beforeend', messageHTML)
-    this.textChatMessageList.scrollTop =
-      this.textChatMessageList.scrollHeight -
-      this.textChatMessageList.clientHeight
-  }
 
-  private addLocalMessageHTML(message: string): void {
-    const messageHTML = HTMLTemplates.getLocalMessageHTML(message)
-    this.textChatMessageList.insertAdjacentHTML('beforeend', messageHTML)
-    this.textChatMessageList.scrollTop =
-      this.textChatMessageList.scrollHeight -
-      this.textChatMessageList.clientHeight
-  }
 
   /**
    * Stops waiting for remote video.
@@ -1222,7 +1112,7 @@ export class AppController extends EventDispatcherService {
     }
     this.hide(this.hangupSvg)
     this.hide(this.textChatButton)
-    this.hide(this.textChatWindow)
+    this.textChat.close()
     this.activate(this.rejoinDiv)
     this.show(this.rejoinDiv)
   }
@@ -1461,7 +1351,7 @@ export class AppController extends EventDispatcherService {
   private transitionToWaiting(): void {
     this.hide(this.hangupSvg)
     this.hide(this.textChatButton)
-    this.hide(this.textChatWindow)
+    this.textChat.close()
 
     this.deactivate(this.videosDiv)
 

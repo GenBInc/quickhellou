@@ -17,6 +17,8 @@ import { RegisterOptions } from '../model/RegisterOptions'
 import { VideoTrackEventOptions } from '../model/VideoTrackEventOptions'
 import { MediaQuality } from './MediaQuality'
 import { ParticipantInfo } from '../model/ParticipantInfo'
+import { ChatContent } from '../ChatContent'
+import { DisplayName } from '../DisplayName'
 
 type LiveKit = typeof import('livekit-client')
 
@@ -86,6 +88,8 @@ export type TileElementLookup = (identity: string) => HTMLVideoElement | null
 export class SfuCall extends EventDispatcherService {
   /** LiveKit data topic of text chat messages. */
   public static CHAT_TOPIC: string = 'chat'
+  /** LiveKit byte stream topic of files sent in the chat. */
+  public static FILE_TOPIC: string = 'chat-file'
   /** Error from the server when room.max_participants is reached. */
   private static ROOM_FULL_PATTERN: RegExp = /max participants|room is full/i
   /**
@@ -244,6 +248,8 @@ export class SfuCall extends EventDispatcherService {
       // Leave on pagehide too: mobile Safari fires no beforeunload, and the
       // others would see a frozen tile until the server times it out.
       disconnectOnPageLeave: true,
+      // A chat file can be no bigger than this, compressed or not.
+      dataStream: { maxPayloadByteLength: ChatContent.MAX_FILE_BYTES },
     })
     this.room = room
     this.setupRoomEvents()
@@ -439,6 +445,32 @@ export class SfuCall extends EventDispatcherService {
   }
 
   /**
+   * Sends a file to everyone in the room (text chat), straight through the
+   * SFU: nothing is stored on the server.
+   *
+   * @param {File} file
+   * @param {(progress: number) => void} onProgress 0..1
+   */
+  public async sendChatFile(file: File, onProgress: (progress: number) => void): Promise<void> {
+    if (!this.isConnected()) {
+      throw new Error('not connected')
+    }
+    if (file.size > ChatContent.MAX_FILE_BYTES) {
+      throw new Error('file too large')
+    }
+    await (this.room.localParticipant as any).sendFile(file, {
+      topic: SfuCall.FILE_TOPIC,
+      mimeType: file.type || 'application/octet-stream',
+      onProgress,
+    })
+  }
+
+  /** Whether files can go out now. */
+  public canSendChatFiles(): boolean {
+    return this.isConnected()
+  }
+
+  /**
    * Leaves the room.
    *
    * @returns {Promise<any>}
@@ -613,6 +645,11 @@ export class SfuCall extends EventDispatcherService {
   private setupRoomEvents(): void {
     const room: Room = this.room
     const RoomEvent = lk.RoomEvent
+    ;(room as any).registerByteStreamHandler(SfuCall.FILE_TOPIC, (reader: any, info: { identity: string }) => {
+      if (room === this.room) {
+        this.onChatFile(reader, info.identity)
+      }
+    })
     const updateInfo = (participant: Participant): void => {
       if (participant && participant !== room.localParticipant) {
         this.sendParticipantInfo(participant as RemoteParticipant)
@@ -662,7 +699,7 @@ export class SfuCall extends EventDispatcherService {
         updateInfo(participant)
       })
       .on(RoomEvent.DataReceived, (payload: Uint8Array, participant?: RemoteParticipant, kind?: any, topic?: string) => {
-        this.onDataReceived(payload, topic)
+        this.onDataReceived(payload, topic, participant)
       })
       .on(RoomEvent.ActiveSpeakersChanged, (speakers: Participant[]) => {
         const local: string = room.localParticipant.identity
@@ -847,17 +884,61 @@ export class SfuCall extends EventDispatcherService {
     )
   }
 
-  private onDataReceived(payload: Uint8Array, topic?: string): void {
+  private onDataReceived(payload: Uint8Array, topic?: string, participant?: RemoteParticipant): void {
     if (topic !== SfuCall.CHAT_TOPIC) {
       return
     }
     try {
       const message: any = JSON.parse(this.textDecoder.decode(payload))
       if (message && typeof message.data === 'string') {
-        this.dispatchEvent(CallEvent.REMOTE_TEXT_CHAT_MESSAGE, message.data)
+        this.dispatchEvent(CallEvent.REMOTE_TEXT_CHAT_MESSAGE, {
+          text: message.data,
+          from: this.nameOf(participant ? participant.identity : ''),
+        })
       }
     } catch (reason) {
       Log.warn('SfuCall: bad data message', reason)
+    }
+  }
+
+  /** A participant's name as everyone sees it (the tile label). */
+  private nameOf(identity: string): string {
+    const participant: RemoteParticipant | undefined =
+      this.room && identity ? this.room.remoteParticipants.get(identity) : undefined
+    const name: string = participant ? DisplayName.clean(participant.name || '') : ''
+    return name || DisplayName.fallback(identity)
+  }
+
+  /** A chat file coming in: reported when it starts, as it arrives and at the end. */
+  private async onChatFile(reader: any, identity: string): Promise<void> {
+    const info: any = reader.info || {}
+    const file: any = {
+      id: String(info.id || Math.random()),
+      from: this.nameOf(identity),
+      name: String(info.name || 'file'),
+      size: Number(info.size) || 0,
+      mimeType: String(info.mimeType || ''),
+    }
+    if (file.size > ChatContent.MAX_FILE_BYTES) {
+      Log.warn('SfuCall: chat file too large, ignored', file.size)
+      return
+    }
+    this.dispatchEvent(CallEvent.REMOTE_CHAT_FILE, Object.assign({ progress: 0 }, file))
+    let last: number = 0
+    reader.onProgress = (progress?: number): void => {
+      // A few updates a second at most.
+      const now: number = Date.now()
+      if (typeof progress === 'number' && now - last > 200) {
+        last = now
+        this.dispatchEvent(CallEvent.REMOTE_CHAT_FILE, Object.assign({ progress }, file))
+      }
+    }
+    try {
+      const chunks: BlobPart[] = await reader.readAll()
+      this.dispatchEvent(CallEvent.REMOTE_CHAT_FILE, Object.assign({ blob: new Blob(chunks) }, file))
+    } catch (reason) {
+      Log.warn('SfuCall: chat file failed', reason)
+      this.dispatchEvent(CallEvent.REMOTE_CHAT_FILE, Object.assign({ failed: true }, file))
     }
   }
 }

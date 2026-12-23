@@ -25,6 +25,12 @@ git.
 - "Start a video chat" goes straight into the call and shows the invitation
   overlay; there is no "Join" step for whoever started the room. People
   opening the shared link are still asked to join.
+- A new text chat: names and times on messages, clickable links, line breaks
+  (Shift+Enter), and files and pictures. Attach with the paperclip, paste
+  (Ctrl+V, also a screenshot) or drop files anywhere on the call; pictures show
+  in the chat and open large. Files go straight to the others through the SFU,
+  up to 25 MB each, and are never stored on the server. While the chat is
+  closed, a new message shows a short preview and a count on the chat button.
 - The LiveKit SDK loads only when a call starts, so the page opens faster.
 - Joining retries briefly when two people race for the last place in a room.
 - Fixed: in the built (minified) client, joining a group call failed, so after

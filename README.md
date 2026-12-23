@@ -42,7 +42,8 @@ Try it at [qhellou.com](https://qhellou.com). Current release: **2.0.0**
   picture.
 - **Names and mute indicators** on every video tile; rename yourself during the
   call.
-- **Grid and speaker views**, pinning, text chat, works on desktop and phone
+- **Grid and speaker views**, pinning, works on desktop and phone
+- **Chat with files and pictures**: paste (Ctrl+V), drop or attach, up to 25 MB, sent directly to the others in the call and never stored
   browsers.
 - **Steady connections**: calls recover from short network drops, and TURN on
   port 443 helps on restrictive networks.

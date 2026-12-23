@@ -433,6 +433,19 @@ export class MediaCommunication extends EventDispatcherService {
     this.media.broadcast(PeerConnectionResponseType.TEXT_CHAT_MESSAGE, message)
   }
 
+  /** Whether chat files can be sent now (group calls through the SFU). */
+  public canSendChatFiles(): boolean {
+    return !!this.sfuCall && this.sfuCall.canSendChatFiles()
+  }
+
+  /** Sends a chat file to everyone (group calls through the SFU). */
+  public sendChatFile(file: File, onProgress: (progress: number) => void): Promise<void> {
+    if (!this.sfuCall) {
+      return Promise.reject(new Error('Files need a group call.'))
+    }
+    return this.sfuCall.sendChatFile(file, onProgress)
+  }
+
   /**
    * Gets call instance.
    *
@@ -955,6 +968,7 @@ export class MediaCommunication extends EventDispatcherService {
       CallEvent.REMOTE_SDP_PROTOCOL_RECEIVED,
       CallEvent.REMOTE_HANGUP,
       CallEvent.REMOTE_TEXT_CHAT_MESSAGE,
+      CallEvent.REMOTE_CHAT_FILE,
       CallEvent.LOCAL_VIDEO_MEDIA_CHANGE,
       CallEvent.STATUS_MESSAGE,
       CallEvent.ERROR,

@@ -79,7 +79,13 @@ async function waitFor(page, fn, arg, ms = 20000) {
 
   await b.evaluate(() => call.broadcast('text_chat_message', 'hello <b>A</b>'))
   const chat = await waitFor(a, () => chat.length ? chat : null)
-  check('A receives B chat message', !!chat && chat[0] === 'hello <b>A</b>', chat)
+  check('A receives B chat message, with B\'s name', !!chat && chat[0].text === 'hello <b>A</b>' && chat[0].from === 'Bob Builder', chat)
+
+  // A chat file goes through the SFU (byte stream) with progress.
+  const sentFile = await b.evaluate(() => call.sendChatFile(new File([new Uint8Array(400 * 1024).fill(9)], 'notes.bin', { type: 'application/octet-stream' }), () => {}).then(() => 'ok', (e) => String(e)))
+  const files = await waitFor(a, () => chatFiles.some((f) => f.blobSize !== null) ? chatFiles : null)
+  const done = files && files.find((f) => f.blobSize !== null)
+  check('A receives B chat file whole, with B\'s name', sentFile === 'ok' && !!done && done.blobSize === 400 * 1024 && done.name === 'notes.bin' && done.from === 'Bob Builder', { sentFile, last: done, events: files && files.length })
 
   // Screen sharing (with a tab's sound)
   const kinds = await a.evaluate(() => displayTrackKinds(true))
