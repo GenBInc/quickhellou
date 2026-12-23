@@ -35,4 +35,5 @@ git.
 - `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
   `prod.env`.
 - LiveKit restarts after certificate renewals wait until no call is running.
-- The home page lists what is new; the footer shows the version.
+- The home page has a features overview (video chat, widgets, booking, console)
+  and a "What's new" panel; the footer shows the version.

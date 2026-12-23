@@ -93,6 +93,14 @@ class PageTests(RedisTestCase):
         self.assertIn("What's new", page)
         self.assertIn('Steadier connections', page)
 
+    @override_settings(VIDEOCHAT_SFU=False)
+    def test_home_lists_features_with_the_room_limit(self):
+        page = self.client.get('/').content.decode()
+        for title in ('One click to start', 'Screen sharing', 'Website widget',
+                      'Appointment booking', 'Team console'):
+            self.assertIn(title, page)
+        self.assertIn('Up to 8 people in one room', page)
+
     @override_settings(QH_VERSION='9.8.7')
     def test_footers_show_the_version(self):
         self.assertIn('Version 9.8.7', self.client.get('/').content.decode())
