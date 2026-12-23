@@ -1,4 +1,3 @@
-import cgi
 from html import escape as html_escape
 import json
 import logging
@@ -8,7 +7,6 @@ import uuid
 import smtplib
 import ssl
 from ssl import SSLError
-from distutils.util import strtobool
 
 import requests
 
@@ -528,7 +526,7 @@ class SendInvitation(View):
     try:
       host = str(os.environ.get('EMAIL_HOST'))
       port = int(os.environ.get('EMAIL_PORT'))
-      if strtobool(os.environ.get('EMAIL_USE_SSL', 'False')):
+      if os.environ.get('EMAIL_USE_SSL', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
         smtp = smtplib.SMTP_SSL(host, port, timeout=15)
       else:
         smtp = smtplib.SMTP(host, port, timeout=15)
@@ -924,8 +922,7 @@ def get_version_info():
 def _load_version_info():
     try:
         path = os.path.join(os.path.dirname(__file__), 'version_info.json')
-        f = open(path)
-        if f is not None:
+        with open(path, encoding='utf-8') as f:
             try:
                 return json.load(f)
             except ValueError as e:
@@ -944,17 +941,6 @@ def check_clients_availability(label, clients):
       print("## %s" % (str(client)))
     print("#### /CLIENTS ####")
 
-# migration: deprecated?
-def append_url_arguments(request, link):
-  arguments = request.arguments()
-  if len(arguments) == 0:
-    return link
-  link += ('?' + cgi.escape(arguments[0], True) + '=' +
-       cgi.escape(request.get(arguments[0]), True))
-  for argument in arguments[1:]:
-    link += ('&' + cgi.escape(argument, True) + '=' +
-         cgi.escape(request.get(argument), True))
-  return link
 def get_room(host, room_id):
   key = get_redis_key_for_room(host, room_id)
   room = load_room(key)

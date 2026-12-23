@@ -1,4 +1,4 @@
-FROM python:3.11.1-bullseye
+FROM python:3.11-slim-bookworm
 ENV PYTHONUNBUFFERED 1
 
 ARG DJANGO_ALLOWED_HOSTS
