@@ -3,6 +3,7 @@ version: "3"
 services:
   goserver:
     container_name: goserver
+    restart: unless-stopped
     build:
       context: ./goserver
     ports:
@@ -13,6 +14,10 @@ services:
     environment:
       - CERT_FILE=${CERT_FILE:-./ssl/localhost.crt}
       - KEY_FILE=${KEY_FILE:-./ssl/localhost.key}
+      - COLLIDER_SERVER_PORT=${COLLIDER_SERVER_PORT}
+      - COLLIDER_TLS=${COLLIDER_TLS:-true}
+      # Room server notified about clients and rooms that go away; empty = off.
+      - COLLIDER_ROOM_SERVER=${COLLIDER_ROOM_SERVER:-}
     volumes:
       - "./goserver:/goserver"
       - "${LETSENCRYPT_DIR:-./temp/letsencrypt}:/etc/letsencrypt:ro"

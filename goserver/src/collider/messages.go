@@ -8,7 +8,12 @@ package collider
 import (
 	"encoding/json"
 	"io"
+	"time"
 )
+
+// writeTimeout bounds every write to a connection. The writes happen while the
+// room table is locked, so a client that stops reading must not stall them.
+const writeTimeout = 10 * time.Second
 
 // WebSocket message from the client.
 type wsClientMsg struct {
@@ -46,6 +51,9 @@ func sendServerErr(w io.Writer, errMsg string) error {
 
 // send writes a generic object as JSON to the writer.
 func send(w io.Writer, data interface{}) error {
+	if d, ok := w.(interface{ SetWriteDeadline(time.Time) error }); ok {
+		d.SetWriteDeadline(time.Now().Add(writeTimeout))
+	}
 	enc := json.NewEncoder(w)
 	if err := enc.Encode(data); err != nil {
 		return err

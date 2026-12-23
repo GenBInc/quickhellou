@@ -54,8 +54,14 @@ func (c *client) setTimer(t *time.Timer) {
 	c.timer = t
 }
 
-// register binds the ReadWriteCloser to the client if it's not done yet.
+// register binds the ReadWriteCloser to the client. A connection that
+// registers an id already in use takes it over; the old connection stays open
+// but no longer receives messages, and closing it no longer affects this one
+// (see roomTable.deregister).
 func (c *client) register(rwc io.ReadWriteCloser) error {
+	if rwc == nil {
+		return errors.New("Invalid connection")
+	}
 	c.setTimer(nil)
 	c.rwc = rwc
 	return nil
@@ -79,31 +85,28 @@ func (c *client) enqueue(msg string) error {
 	if len(c.msgs) >= maxQueuedMsgCount {
 		return errors.New("Too many messages queued for the client")
 	}
-	log.Printf("++++++ ENQUEUE message for <%s> ==> [%s]", c.id, msg)
 	c.msgs = append(c.msgs, msg)
 	return nil
 }
 
+// removeSessionRefs drops queued "remoteClientRegistered" messages whose
+// session is no longer in |sessions|.
 func (c *client) removeSessionRefs(sessions []string) {
-	tmp := c.msgs[:0]
+	kept := c.msgs[:0]
 	for _, m := range c.msgs {
 		var message Message
-		err := json.Unmarshal([]byte(m), &message)
-		if err != nil {
-			log.Printf("Message error %v", err)
+		if err := json.Unmarshal([]byte(m), &message); err == nil &&
+			message.Body.Name == "remoteClientRegistered" &&
+			!stringInSlice(message.Body.SessionID, sessions) {
+			log.Printf("Dropping queued message of client %s: session no longer exists", c.id)
+			continue
 		}
-		log.Printf("Existing sessions: %s ", sessions)
-		hasRef := c.stringInSlice(message.Body.SessionID, sessions)
-		if message.Body.Name == "remoteClientRegistered" && !hasRef {
-			log.Printf("Message \"%s\" of type {%s} has no session {%s} reference. Removing.", message.Body.Name, message.Body.Type, message.Body.SessionID)
-		} else {
-			tmp = append(tmp, m)
-		}
-		c.msgs = tmp
+		kept = append(kept, m)
 	}
+	c.msgs = kept
 }
 
-func (c *client) stringInSlice(a string, list []string) bool {
+func stringInSlice(a string, list []string) bool {
 	for _, b := range list {
 		if b == a {
 			return true
@@ -117,10 +120,14 @@ func (c *client) sendQueued(other *client) error {
 	if c.id == other.id || other.rwc == nil {
 		return errors.New("Invalid client")
 	}
-	log.Printf("++++++ client: client [%s] sending queued messages %v", c.id, len(c.msgs))
+	if len(c.msgs) == 0 {
+		return nil
+	}
+	log.Printf("Client %s: delivering %d queued messages to %s", c.id, len(c.msgs), other.id)
 	for _, m := range c.msgs {
-		sendServerMsg(other.rwc, m)
-		log.Printf("++++++ client: client [%s] sent queued message {%s} from %s to %s", c.id, m, c.id, other.id)
+		if err := sendServerMsg(other.rwc, m); err != nil {
+			return err
+		}
 	}
 	c.msgs = nil
 	return nil
@@ -138,10 +145,12 @@ func (c *client) send(other *client, msg string) error {
 	return c.enqueue(msg)
 }
 
-// respond sends the return message to the client
+// respond sends a server message to the client itself. It is dropped when the
+// client has no connection: queuing it would deliver it to the other clients
+// of the room, since a client's queue holds messages from the client.
 func (c *client) respond(msg string) error {
 	if c.rwc != nil {
 		return sendServerMsg(c.rwc, msg)
 	}
-	return c.enqueue(msg)
+	return nil
 }

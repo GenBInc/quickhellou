@@ -12,7 +12,6 @@ import (
 	"errors"
 	"html"
 	"io"
-	"io/ioutil"
 	"log"
 	"net/http"
 	"os"
@@ -29,6 +28,17 @@ const registerTimeoutSec = 5
 // setting a 1 day timeout on reading from the WebSocket connection.
 const wsReadTimeoutSec = 60 * 60 * 24
 
+// maxMessageBytes caps one websocket message or HTTP request body. SDP offers,
+// the largest messages, are a few kilobytes.
+const maxMessageBytes = 128 << 10
+
+// maxIDLength caps room and client ids.
+const maxIDLength = 128
+
+// maxRegistrationsPerConn caps the rooms one connection registers in. A
+// console operator registers in every widget room of the board.
+const maxRegistrationsPerConn = 256
+
 // Collider type declaration
 type Collider struct {
 	*roomTable
@@ -43,35 +53,43 @@ func NewCollider(rs string) *Collider {
 	}
 }
 
+// Handler returns the HTTP handler serving the websocket, status and message endpoints.
+func (c *Collider) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/ws", websocket.Handler(c.wsHandler))
+	mux.HandleFunc("/status", c.httpStatusHandler)
+	mux.HandleFunc("/", c.httpHandler)
+	return mux
+}
+
 // Run starts the collider server and blocks the thread until the program exits.
 func (c *Collider) Run(p int, useTLS bool) {
-	http.Handle("/ws", websocket.Handler(c.wsHandler))
-	http.HandleFunc("/status", c.httpStatusHandler)
-	http.HandleFunc("/", c.httpHandler)
-
 	var e error
 
-	pstr := ":" + strconv.Itoa(p)
+	server := &http.Server{
+		Addr:              ":" + strconv.Itoa(p),
+		Handler:           c.Handler(),
+		ReadHeaderTimeout: 10 * time.Second,
+		IdleTimeout:       2 * time.Minute,
+		MaxHeaderBytes:    16 << 10,
+	}
 	if useTLS {
-		config := &tls.Config{
-			// Only allow ciphers that support forward secrecy for iOS9 compatibility:
-			// https://developer.apple.com/library/prerelease/ios/technotes/App-Transport-Security-Technote/
+		server.TLSConfig = &tls.Config{
+			MinVersion: tls.VersionTLS12,
+			// TLS 1.2 suites with forward secrecy and AEAD only. TLS 1.3
+			// suites are not configurable and are all safe.
 			CipherSuites: []uint16{
 				tls.TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
 				tls.TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
 				tls.TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
 				tls.TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
-				tls.TLS_ECDHE_ECDSA_WITH_AES_256_CBC_SHA,
-				tls.TLS_ECDHE_ECDSA_WITH_AES_128_CBC_SHA,
-				tls.TLS_ECDHE_RSA_WITH_AES_128_CBC_SHA,
+				tls.TLS_ECDHE_ECDSA_WITH_CHACHA20_POLY1305_SHA256,
+				tls.TLS_ECDHE_RSA_WITH_CHACHA20_POLY1305_SHA256,
 			},
-			PreferServerCipherSuites: true,
 		}
-		server := &http.Server{Addr: pstr, Handler: nil, TLSConfig: config}
-
 		e = server.ListenAndServeTLS(envOr("CERT_FILE", "/goserver/ssl/localhost.crt"), envOr("KEY_FILE", "/goserver/ssl/localhost.key"))
 	} else {
-		e = http.ListenAndServe(pstr, nil)
+		e = server.ListenAndServe()
 	}
 
 	if e != nil {
@@ -97,38 +115,39 @@ func (c *Collider) httpStatusHandler(w http.ResponseWriter, r *http.Request) {
 // httpHandler is a HTTP handler that handles GET/POST/DELETE requests.
 // POST request to path "/$ROOMID/$CLIENTID" is used to send a message to the other client of the room.
 // $CLIENTID is the source client ID.
-// The request must have a form value "msg", which is the message to send.
+// The request body is the message to send; the body "DELETE" removes the client.
 // DELETE request to path "/$ROOMID/$CLIENTID" is used to delete all records of a client, including the queued message from the client.
+// POST request to path "/session-update/$ROOMID" drops queued messages of sessions that no longer exist.
 // "OK" is returned if the request is valid.
 func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Add("Access-Control-Allow-Origin", "*")
 	w.Header().Add("Access-Control-Allow-Methods", "POST, DELETE")
 	p := strings.Split(r.URL.Path, "/")
 
-	if len(p) != 3 {
+	if len(p) != 3 || p[1] == "" || p[2] == "" || len(p[1]) > maxIDLength || len(p[2]) > maxIDLength {
 		c.httpError("Invalid path: "+html.EscapeString(r.URL.Path), w)
 		return
 	}
 
+	r.Body = http.MaxBytesReader(w, r.Body, maxMessageBytes)
+
 	if r.Method == "POST" && p[1] == "session-update" {
 		rid := p[2]
-		body, e := ioutil.ReadAll(r.Body)
+		body, e := io.ReadAll(r.Body)
 		if e != nil {
 			c.httpError("Failed to read session update body: "+e.Error(), w)
 			return
 		}
-		m := string(body)
-		c.roomTable.sessionUpdate(rid, m)
+		c.roomTable.sessionUpdate(rid, string(body))
 		w.WriteHeader(200)
 		return
 	}
 
 	rid, cid := p[1], p[2]
-	log.Printf("HTTP URL (%s) methos (%s) room (%s) user (%s)", r.URL.Path, r.Method, rid, cid)
 
 	switch r.Method {
 	case "POST":
-		body, err := ioutil.ReadAll(r.Body)
+		body, err := io.ReadAll(r.Body)
 		if err != nil {
 			c.httpError("Failed to read request body: "+err.Error(), w)
 			return
@@ -140,7 +159,7 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 		}
 		if m == "DELETE" {
 			c.roomTable.remove(rid, cid)
-			return
+			break
 		}
 		if err := c.roomTable.send(rid, cid, m, true); err != nil {
 			c.httpError("Failed to send the message: "+err.Error(), w)
@@ -148,7 +167,10 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	case "DELETE":
 		c.roomTable.remove(rid, cid)
+	case "OPTIONS":
+		return
 	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
@@ -158,11 +180,11 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 // wsHandler is a WebSocket server that handles requests from the WebSocket client in the form of:
 // 1. { 'cmd': 'register', 'roomid': $ROOM, 'roomtype': $ROOM_TYPE 'clientid': $CLIENT', 'clienttype': $CLIENT_TYPE' },
 // which binds the WebSocket client to a client ID and room ID.
-// A client should send this message only once right after the connection is open.
+// A connection joins at most one video room ('roomtype' 'room', the default),
+// and any number of console rooms ('app', 'client_board').
 // or
-// 2. { 'cmd': 'send', 'msg': $MSG }, which sends the message to the other client of the room.
+// 2. { 'cmd': 'send', 'msg': $MSG }, which queues the message for the other client of the room.
 // It should be sent to the server only after 'regiser' has been sent.
-// The message may be cached by the server if the other client has not joined.
 // or
 // 3. {cmd:'list-clients','roomid':$ROOM, 'clientid': $CLIENT'}
 // get list of clients associated to given room
@@ -174,145 +196,161 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 // or
 // 6. {cmd:'session_update','roomid':$ROOM, 'clientid': $CLIENT'}
 //
+// A command without 'roomid' or 'clientid' applies to the room and client the
+// connection registered last.
 //
 // Unexpected messages will cause the WebSocket connection to be closed.
 func (c *Collider) wsHandler(ws *websocket.Conn) {
-	var rid, cid, ctype string
+	ws.MaxPayloadBytes = maxMessageBytes
 
-	registered := false
+	// registrations maps the room ids this connection registered in to the
+	// client id it registered with. videoRoom is its video room, if any.
+	registrations := map[string]string{}
+	var videoRoom, lastRid, lastCid string
 
-	var msg wsClientMsg
-loop:
+	defer func() {
+		for rid, cid := range registrations {
+			c.roomTable.deregister(rid, cid, ws)
+		}
+		ws.Close()
+	}()
+
 	for {
 		err := ws.SetReadDeadline(time.Now().Add(time.Duration(wsReadTimeoutSec) * time.Second))
 		if err != nil {
 			c.wsError("ws.SetReadDeadline error: "+err.Error(), ws)
-			break
+			return
 		}
 
+		var msg wsClientMsg
 		err = websocket.JSON.Receive(ws, &msg)
 		if err != nil {
-			if err.Error() != "EOF" {
+			if err != io.EOF {
 				c.wsError("websocket.JSON.Receive error: "+err.Error(), ws)
 			}
-			break
+			return
 		}
+		if len(msg.RoomID) > maxIDLength || len(msg.ClientID) > maxIDLength || len(msg.OtherID) > maxIDLength {
+			c.wsError("Invalid request: id too long", ws)
+			return
+		}
+		if msg.RoomType == "" {
+			msg.RoomType = "room"
+		}
+		// Commands that name no room or client act for the last registration.
+		rid, cid := msg.RoomID, msg.ClientID
+		if rid == "" {
+			rid = lastRid
+		}
+		if cid == "" {
+			cid = lastCid
+		}
+
 		switch msg.Cmd {
 		case "register":
-
-			if strings.Compare(msg.RoomType, "") == 0 {
-				msg.RoomType = "room"
-			}
-
-			if registered && strings.Compare(msg.RoomType, "room") == 0 {
-				c.wsError("Duplicated register request", ws)
-				break loop
-			}
-
 			if msg.RoomID == "" || msg.ClientID == "" {
 				c.wsError("Invalid register request: missing 'clientid' or 'roomid'", ws)
-				break loop
+				return
+			}
+			if msg.RoomType == "room" && videoRoom != "" {
+				c.wsError("Duplicated register request", ws)
+				return
+			}
+			if _, ok := registrations[msg.RoomID]; !ok && len(registrations) >= maxRegistrationsPerConn {
+				c.wsError("Too many registrations on one connection", ws)
+				return
 			}
 
 			if err = c.roomTable.register(msg.RoomID, msg.RoomType, msg.ClientID, msg.ClientType, ws); err != nil {
 				c.wsError(err.Error(), ws)
-				break loop
+				return
 			}
-			registered, rid, cid = true, msg.RoomID, msg.ClientID
+			if old, ok := registrations[msg.RoomID]; ok && old != msg.ClientID {
+				c.roomTable.deregister(msg.RoomID, old, ws)
+			}
+			registrations[msg.RoomID] = msg.ClientID
+			if msg.RoomType == "room" {
+				videoRoom = msg.RoomID
+			}
+			lastRid, lastCid = msg.RoomID, msg.ClientID
 			c.dash.incrWs()
 
-			c.roomTable.sendNamedOkResponse(rid, cid, "register")
-
-			defer c.roomTable.deregister(rid, cid)
-			break
+			c.roomTable.sendNamedOkResponse(lastRid, lastCid, "register")
 		case "deregister":
-			if strings.Compare(msg.RoomType, "") == 0 {
-				msg.RoomType = "room"
-			}
-
-			if !registered && strings.Compare(msg.RoomType, "room") == 0 {
-				c.wsError("Client is not registered", ws)
-				break loop
-			}
-
 			if msg.RoomID == "" || msg.ClientID == "" {
 				c.wsError("Invalid deregister request: missing 'clientid' or 'roomid'", ws)
-				break loop
+				return
+			}
+			if registrations[msg.RoomID] != msg.ClientID {
+				if msg.RoomType == "room" {
+					c.wsError("Client is not registered", ws)
+					return
+				}
+				continue
 			}
 
-			c.roomTable.deregister(msg.RoomID, msg.ClientID)
-			registered = false
-			break
-		case "touch":
-			if !registered {
-				c.wsError("Client not registered", ws)
-				break loop
+			c.roomTable.deregister(msg.RoomID, msg.ClientID, ws)
+			delete(registrations, msg.RoomID)
+			if videoRoom == msg.RoomID {
+				videoRoom = ""
 			}
-			c.roomTable.touch(rid, cid)
-		case "send":
-			if !registered {
+			if lastRid == msg.RoomID {
+				lastRid, lastCid = "", ""
+			}
+		case "touch", "send":
+			// These act for a registration of this connection: the named
+			// room if the connection registered in it, else the last one.
+			own := rid
+			if _, ok := registrations[own]; !ok {
+				own = lastRid
+			}
+			if own == "" {
 				c.wsError("Client not registered", ws)
-				break loop
+				return
+			}
+			if msg.Cmd == "touch" {
+				c.roomTable.touch(own, registrations[own])
+				continue
 			}
 			if msg.Msg == "" {
 				c.wsError("Invalid send request: missing 'msg'", ws)
-				break loop
+				return
 			}
-
-			var isMessagePersistant = false
-			if msg.Persistant == "true" {
-				isMessagePersistant = true
-			}
-
-			c.roomTable.send(rid, cid, msg.Msg, isMessagePersistant)
-			break
+			c.roomTable.send(own, registrations[own], msg.Msg, msg.Persistant == "true")
 		case "send-to-other":
 			if msg.Msg == "" {
 				c.wsError("Invalid send request: missing 'msg'", ws)
-				break loop
+				return
 			}
-			rid, cid = msg.RoomID, msg.ClientID
 			c.roomTable.sendToClient(rid, cid, msg.OtherID, msg.Msg)
-			break
 		case "broadcast":
 			if msg.Msg == "" {
 				c.wsError("Invalid send request: missing 'msg'", ws)
-				break loop
+				return
 			}
-			rid, cid = msg.RoomID, msg.ClientID
 			c.roomTable.broadcast(rid, cid, msg.Msg)
-			break
 		case "list-clients":
-			if msg.RoomID == "" || msg.ClientID == "" {
-				c.wsError("Invalid register request: missing 'clientid' or 'roomid'", ws)
-				break loop
+			if rid == "" || cid == "" {
+				c.wsError("Invalid list-clients request: missing 'clientid' or 'roomid'", ws)
+				return
 			}
-			rid, cid, ctype = msg.RoomID, msg.ClientID, msg.ClientType
-			c.roomTable.listRoomClients(rid, cid, ctype)
-			break
+			c.roomTable.listRoomClients(rid, cid, msg.ClientType)
 		case "session-update":
-			if msg.RoomID == "" {
+			if rid == "" {
 				c.wsError("Invalid session update request: missing 'roomid'", ws)
-				break loop
+				return
 			}
-			rid = msg.RoomID
 			c.roomTable.sessionUpdate(rid, msg.Msg)
-			break
 		case "ping":
-			if msg.RoomID == "" || msg.ClientID == "" {
+			if rid == "" || cid == "" {
 				c.wsError("Invalid ping request: missing 'clientid' or 'roomid'", ws)
-				break loop
+				return
 			}
-			rid, cid, ctype = msg.RoomID, msg.ClientID, msg.ClientType
-			c.roomTable.pingResponseHandler(rid, cid, ctype)
-			break
+			c.roomTable.pingResponseHandler(rid, cid, msg.ClientType)
 		default:
 			c.wsError("Invalid message: unexpected 'cmd'", ws)
-			break
 		}
 	}
-	// This should be unnecessary but just be safe.
-	ws.Close()
 }
 
 func (c *Collider) httpError(msg string, w http.ResponseWriter) {

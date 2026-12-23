@@ -1,17 +1,10 @@
-// Copyright (c) 2014 The WebRTC project authors. All Rights Reserved.
-// Use of this source code is governed by a BSD-style license
-// that can be found in the LICENSE file in the root of the source
-// tree.
-
 package collider
 
 import (
 	"encoding/json"
-	"flag"
-	"fmt"
-	"net"
+	"errors"
 	"net/http"
-	"strconv"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
@@ -20,309 +13,534 @@ import (
 	"golang.org/x/net/websocket"
 )
 
-var serverAddr string
-var once sync.Once
-var registerTimeout = time.Second
-var cl *Collider
-
-var port = flag.Int("port", 8099, "The port that Collider listens to")
-
-func startCollider() {
-	serverAddr = "localhost:" + strconv.Itoa(*port)
-
-	cl = &Collider{
-		roomTable: newRoomTable(registerTimeout, "http://"+serverAddr),
-		dash:      newDashboard(),
-	}
-
-	go cl.Run(*port, false)
-	fmt.Println("Test WebSocket server listening on ", serverAddr)
+// mockRWC records what the server writes to a connection.
+type mockRWC struct {
+	mu     sync.Mutex
+	msgs   []string
+	closed bool
 }
 
-func newConfig(t *testing.T, path string) *websocket.Config {
-	wsaddr := fmt.Sprintf("ws://%s%s", serverAddr, path)
-	lh := "http://localhost"
-	c, err := websocket.NewConfig(wsaddr, lh)
-	if err != nil {
-		t.Fatalf("NewConfig(%q, %q) got error: %s, want nil", wsaddr, lh, err.Error())
+func (m *mockRWC) Read(p []byte) (int, error) { return 0, errors.New("not readable") }
+
+func (m *mockRWC) Write(p []byte) (int, error) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if m.closed {
+		return 0, errors.New("closed")
 	}
-	return c
+	m.msgs = append(m.msgs, string(p))
+	return len(p), nil
 }
 
-func setup() {
-	once.Do(startCollider)
-	cl.roomTable = newRoomTable(registerTimeout, "http://"+serverAddr)
+func (m *mockRWC) Close() error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.closed = true
+	return nil
 }
 
-func addWsClient(t *testing.T, roomID string, clientID string) *websocket.Conn {
-	c, err := net.Dial("tcp", serverAddr)
-	if err != nil {
-		t.Fatalf("net.Dial(tcp, %q) got error: %s, want nil", serverAddr, err.Error())
+func (m *mockRWC) sent() []string {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return append([]string(nil), m.msgs...)
+}
+
+func (m *mockRWC) isClosed() bool {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.closed
+}
+
+// payloads decodes the "msg" fields of the server messages.
+func (m *mockRWC) payloads() []string {
+	var out []string
+	for _, s := range m.sent() {
+		var sm wsServerMsg
+		json.Unmarshal([]byte(s), &sm)
+		out = append(out, sm.Msg)
 	}
-	config := newConfig(t, "/ws")
-	conn, err := websocket.NewClient(config, c)
-	if err != nil {
-		t.Fatalf("websocket.NewClient(%v, %v) got error: %s, want nil", config, c, err.Error())
+	return out
+}
+
+func waitFor(t *testing.T, what string, f func() bool) {
+	t.Helper()
+	deadline := time.Now().Add(3 * time.Second)
+	for !f() {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out waiting for %s", what)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+}
+
+func (rt *roomTable) locked(f func()) {
+	rt.lock.Lock()
+	defer rt.lock.Unlock()
+	f()
+}
+
+func (rt *roomTable) roomCount() (n int) {
+	rt.locked(func() { n = len(rt.rooms) })
+	return
+}
+
+func (rt *roomTable) hasClient(rid, cid string) (ok bool) {
+	rt.locked(func() {
+		if r := rt.rooms[rid]; r != nil {
+			ok = r.clients[cid] != nil
+		}
+	})
+	return
+}
+
+func (rt *roomTable) isRegistered(rid, cid string) (ok bool) {
+	rt.locked(func() {
+		if r := rt.rooms[rid]; r != nil && r.clients[cid] != nil {
+			ok = r.clients[cid].registered()
+		}
+	})
+	return
+}
+
+// ---- client ----
+
+func TestClientRespondDropsWhenOffline(t *testing.T) {
+	c := newClient("a", "", nil)
+	c.respond("ping")
+	if len(c.msgs) != 0 {
+		t.Fatalf("respond() to an offline client queued %v; the queue holds messages from the client", c.msgs)
+	}
+}
+
+func TestClientMaxQueuedMsg(t *testing.T) {
+	c := newClient("abc", "", nil)
+	for i := 0; i < maxQueuedMsgCount; i++ {
+		if err := c.enqueue("msg"); err != nil {
+			t.Fatalf("enqueue failed after %d calls: %v", i, err)
+		}
+	}
+	if err := c.enqueue("msg"); err == nil {
+		t.Fatal("enqueue past maxQueuedMsgCount succeeded")
+	}
+}
+
+func TestClientRemoveSessionRefs(t *testing.T) {
+	c := newClient("a", "", nil)
+	c.enqueue(`{"name":"x","Body":{"name":"remoteClientRegistered","sessionId":"gone"}}`)
+	c.enqueue(`{"name":"x","Body":{"name":"remoteClientRegistered","sessionId":"live"}}`)
+	c.enqueue(`not json`)
+	c.removeSessionRefs([]string{"live"})
+	if len(c.msgs) != 2 || strings.Contains(c.msgs[0], "gone") {
+		t.Fatalf("msgs after removeSessionRefs = %v", c.msgs)
+	}
+}
+
+// ---- room table ----
+
+func TestQueuedMessagesDeliveredOnRegister(t *testing.T) {
+	rt := newRoomTable(time.Second, "")
+	a, b := &mockRWC{}, &mockRWC{}
+	rt.register("r", "room", "a", "", a)
+	rt.send("r", "a", "offer", true)
+	rt.register("r", "room", "b", "", b)
+
+	if got := b.payloads(); len(got) != 1 || got[0] != "offer" {
+		t.Fatalf("b received %v, want [offer]", got)
+	}
+}
+
+func TestBroadcastSkipsOfflineClients(t *testing.T) {
+	rt := newRoomTable(time.Minute, "")
+	a, b := &mockRWC{}, &mockRWC{}
+	rt.register("r", "room", "a", "", a)
+	rt.register("r", "room", "b", "", b)
+	rt.deregister("r", "b", b) // b is in its reconnect grace period
+	rt.broadcast("r", "a", "hello")
+
+	var queued int
+	rt.locked(func() { queued = len(rt.rooms["r"].clients["b"].msgs) })
+	if queued != 0 {
+		t.Fatalf("broadcast queued %d messages on the offline client; they would be sent on as if from it", queued)
+	}
+}
+
+// A client that reconnects must keep its new connection when the old one closes.
+func TestStaleConnectionDoesNotDeregisterReconnectedClient(t *testing.T) {
+	rt := newRoomTable(time.Minute, "")
+	oldConn, newConn := &mockRWC{}, &mockRWC{}
+	rt.register("r", "room", "a", "", oldConn)
+	rt.register("r", "room", "a", "", newConn)
+	rt.deregister("r", "a", oldConn)
+
+	if newConn.isClosed() || !rt.isRegistered("r", "a") {
+		t.Fatal("closing the old connection deregistered the reconnected client")
+	}
+}
+
+func TestUnregisteredClientAndRoomRemovedAfterTimeout(t *testing.T) {
+	rt := newRoomTable(50*time.Millisecond, "")
+	conn := &mockRWC{}
+	rt.register("r", "room", "a", "", conn)
+	rt.deregister("r", "a", conn)
+	if !rt.hasClient("r", "a") {
+		t.Fatal("client removed before its reconnect timeout")
+	}
+	waitFor(t, "room removal", func() bool { return rt.roomCount() == 0 })
+}
+
+func TestHTTPSendToMissingRoomIsCleanedUp(t *testing.T) {
+	rt := newRoomTable(50*time.Millisecond, "")
+	rt.send("r", "a", "hi", true)
+	if !rt.hasClient("r", "a") {
+		t.Fatal("persistent send did not queue the message")
+	}
+	waitFor(t, "room removal", func() bool { return rt.roomCount() == 0 })
+
+	rt.send("r2", "a", "hi", false)
+	if rt.roomCount() != 0 {
+		t.Fatal("a non persistent send left an empty room behind")
+	}
+}
+
+func TestCommandsDoNotCreateRooms(t *testing.T) {
+	rt := newRoomTable(time.Minute, "")
+	rt.touch("x", "a")
+	rt.broadcast("x", "a", "m")
+	rt.sendToClient("x", "a", "b", "m")
+	rt.listRoomClients("x", "a", "")
+	rt.pingResponseHandler("x", "a", "")
+	rt.sessionUpdate("x", "[]")
+	rt.sendNamedOkResponse("x", "a", "register")
+	if n := rt.roomCount(); n != 0 {
+		t.Fatalf("commands on a missing room created %d rooms", n)
+	}
+}
+
+func TestRoomCapacity(t *testing.T) {
+	rt := newRoomTable(time.Minute, "")
+	for i := 0; i < maxRoomCapacity; i++ {
+		if err := rt.register("r", "room", string(rune('A'+i)), "", &mockRWC{}); err != nil {
+			t.Fatalf("register %d failed: %v", i, err)
+		}
+	}
+	if err := rt.register("r", "room", "extra", "", &mockRWC{}); err == nil {
+		t.Fatal("register past the room capacity succeeded")
+	}
+	if err := rt.register("new", "room", "", "", &mockRWC{}); err == nil || rt.roomCount() != 1 {
+		t.Fatal("a failed register left an empty room behind")
+	}
+}
+
+// ---- reachability monitor ----
+
+func withMonitorTimeout(t *testing.T, d time.Duration) {
+	old := monitorTimeout
+	monitorTimeout = d
+	t.Cleanup(func() { monitorTimeout = old })
+}
+
+func TestMonitorRunsOneCycleAndRemovesSilentClients(t *testing.T) {
+	withMonitorTimeout(t, 100*time.Millisecond)
+	rt := newRoomTable(time.Minute, "")
+	a, b := &mockRWC{}, &mockRWC{}
+	rt.register("r", "room", "a", "", a)
+	rt.register("r", "room", "b", "", b)
+
+	// Each register used to start another ping cycle.
+	var pings int
+	for _, m := range a.payloads() {
+		if strings.Contains(m, `"ping"`) {
+			pings++
+		}
+	}
+	if pings != 1 {
+		t.Fatalf("a got %d pings after two registrations, want 1 (one monitor cycle)", pings)
 	}
 
-	// Registers the client.
-	m := wsClientMsg{
-		Cmd:      "register",
-		ClientID: clientID,
-		RoomID:   roomID,
+	// Both count as active in the first cycle; then only a answers.
+	time.Sleep(150 * time.Millisecond)
+	if !rt.hasClient("r", "a") || !rt.hasClient("r", "b") {
+		t.Fatal("clients that registered during the cycle were removed")
 	}
-	write(t, conn, m)
+	stop := make(chan struct{})
+	defer close(stop)
+	go func() {
+		for {
+			select {
+			case <-stop:
+				return
+			case <-time.After(20 * time.Millisecond):
+				rt.pingResponseHandler("r", "a", "")
+			}
+		}
+	}()
+	waitFor(t, "removal of the silent client", func() bool { return !rt.hasClient("r", "b") })
+	if !b.isClosed() {
+		t.Fatal("the silent client's connection was not closed")
+	}
+	if !rt.hasClient("r", "a") {
+		t.Fatal("the answering client was removed")
+	}
+	if got := strings.Join(a.payloads(), " "); !strings.Contains(got, "unreachable_client") {
+		t.Fatalf("a was not told about the unreachable client: %s", got)
+	}
+}
 
+func TestMonitorRemovesEmptyRoom(t *testing.T) {
+	withMonitorTimeout(t, 50*time.Millisecond)
+	rt := newRoomTable(time.Minute, "")
+	rt.register("r", "room", "a", "", &mockRWC{})
+	waitFor(t, "room removal", func() bool { return rt.roomCount() == 0 })
+}
+
+// ---- room server notifications ----
+
+func TestRoomServerNotifiedInBackground(t *testing.T) {
+	var mu sync.Mutex
+	var paths []string
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-release // a slow room server
+		mu.Lock()
+		paths = append(paths, r.URL.Path)
+		mu.Unlock()
+	}))
+	defer srv.Close()
+	defer close(release)
+
+	rt := newRoomTable(time.Minute, srv.URL)
+	rt.register("r", "room", "a", "", &mockRWC{})
+	done := make(chan struct{})
+	go func() { rt.remove("r", "a"); close(done) }()
+	select {
+	case <-done:
+	case <-time.After(time.Second):
+		t.Fatal("remove waited for the room server")
+	}
+	release <- struct{}{}
+	release <- struct{}{}
+	waitFor(t, "notifications", func() bool {
+		mu.Lock()
+		defer mu.Unlock()
+		return len(paths) == 2
+	})
+	got := strings.Join(paths, " ")
+	if !strings.Contains(got, "/bye/r/a") || !strings.Contains(got, "/removeRoom/r") {
+		t.Fatalf("room server got %v", paths)
+	}
+}
+
+// ---- websocket and HTTP endpoints ----
+
+type wsTest struct {
+	t   *testing.T
+	c   *Collider
+	srv *httptest.Server
+}
+
+func newWsTest(t *testing.T) *wsTest {
+	c := NewCollider("")
+	srv := httptest.NewServer(c.Handler())
+	t.Cleanup(srv.Close)
+	return &wsTest{t: t, c: c, srv: srv}
+}
+
+func (w *wsTest) dial() *websocket.Conn {
+	w.t.Helper()
+	url := "ws" + strings.TrimPrefix(w.srv.URL, "http") + "/ws"
+	conn, err := websocket.Dial(url, "", "http://localhost/")
+	if err != nil {
+		w.t.Fatalf("dial: %v", err)
+	}
+	w.t.Cleanup(func() { conn.Close() })
 	return conn
 }
 
-func read(t *testing.T, conn *websocket.Conn) string {
-	var data = make([]byte, 512)
-	n, err := conn.Read(data)
-	if err != nil {
-		t.Errorf("conn.Read(%v) got error: %v, want nil", data, err)
-	}
-	return string(data[0:n])
-}
-
-func write(t *testing.T, conn *websocket.Conn, data interface{}) {
-	enc := json.NewEncoder(conn)
-	err := enc.Encode(data)
-	if err != nil {
-		t.Errorf("json.NewEncoder(%v).Encode(%v) got error: %v, want nil", conn, data, err)
+func (w *wsTest) write(conn *websocket.Conn, m wsClientMsg) {
+	w.t.Helper()
+	if err := websocket.JSON.Send(conn, m); err != nil {
+		w.t.Fatalf("send: %v", err)
 	}
 }
 
-func postSend(t *testing.T, roomID string, clientID string, msg string) {
-	urlstr := "http://" + serverAddr + "/" + roomID + "/" + clientID
-	r := strings.NewReader(msg)
-	_, err := http.Post(urlstr, "application/octet-stream", r)
-	if err != nil {
-		t.Errorf("http.Post(%q, %q) got error: %q, want nil", urlstr, msg, err)
-	}
-}
-
-func postDel(t *testing.T, roomID string, clientID string) {
-	var c http.Client
-	urlstr := "http://" + serverAddr + "/" + roomID + "/" + clientID
-	req, err := http.NewRequest("DELETE", urlstr, nil)
-	if err != nil {
-		t.Errorf("http.NewRequest(DELETE, %q, nil) got error: %v, want nil", urlstr, err)
-	}
-	_, err = c.Do(req)
-	if err != nil {
-		t.Errorf("http.Client.Do(%v) got error: %v", req, err)
-	}
-}
-
-func expectConnectionClose(t *testing.T, conn *websocket.Conn) {
-	var m string
-	err := websocket.Message.Receive(conn, &m)
-	if err == nil || err.Error() != "EOF" {
-		t.Errorf("websocket.Message.Receive(%v) = %v, want EOF", conn, err)
-	}
-}
-
-func expectReceiveMessage(t *testing.T, conn *websocket.Conn, msg string) {
-	var m wsClientMsg
-	err := json.Unmarshal([]byte(read(t, conn)), &m)
-
-	if err != nil {
-		t.Errorf("json.Unmarshal([]byte(read(t, conn))) got error: %v, want nil", err)
-	}
-	if m.Msg != msg {
-		t.Errorf("After json.Unmarshal([]byte(read(t, conn)), &m), m.Msg = %s, want %s", m.Msg, msg)
-	}
-}
-
-func expectReceiveError(t *testing.T, conn *websocket.Conn) {
+func (w *wsTest) read(conn *websocket.Conn) (wsServerMsg, error) {
+	conn.SetReadDeadline(time.Now().Add(2 * time.Second))
 	var m wsServerMsg
-	if err := json.Unmarshal([]byte(read(t, conn)), &m); err != nil {
-		t.Errorf("json.Unmarshal([]byte(read(t, conn)), &m) got error: %v, want nil", err)
-	}
-	if m.Error == "" {
-		t.Errorf("After json.Unmarshal([]byte(read(t, conn)), &m), m.Error = %v, want non-empty", m.Error)
+	err := websocket.JSON.Receive(conn, &m)
+	return m, err
+}
+
+// readUntil skips server messages until one whose msg contains |want|.
+func (w *wsTest) readUntil(conn *websocket.Conn, want string) wsServerMsg {
+	w.t.Helper()
+	for {
+		m, err := w.read(conn)
+		if err != nil {
+			w.t.Fatalf("waiting for %q: %v", want, err)
+		}
+		if strings.Contains(m.Msg, want) || strings.Contains(m.Error, want) {
+			return m
+		}
 	}
 }
 
-func waitForCondition(f func() bool) bool {
-	for i := 0; i < 10 && !f(); i++ {
-		time.Sleep(1000)
-	}
-	return f()
+func (w *wsTest) register(rid, cid, rtype string) *websocket.Conn {
+	w.t.Helper()
+	conn := w.dial()
+	w.write(conn, wsClientMsg{Cmd: "register", RoomID: rid, ClientID: cid, RoomType: rtype})
+	w.readUntil(conn, `register`)
+	return conn
 }
 
-func TestWsForwardServer(t *testing.T) {
-	setup()
-	c1 := addWsClient(t, "abc", "123")
-	c2 := addWsClient(t, "abc", "456")
+func TestWsSendToOtherAndBroadcast(t *testing.T) {
+	w := newWsTest(t)
+	a := w.register("r", "a", "")
+	b := w.register("r", "b", "")
 
-	// Sends a message from conn1 to conn2.
-	m := wsClientMsg{
-		Cmd: "send",
-		Msg: "hello",
+	w.write(a, wsClientMsg{Cmd: "send-to-other", RoomID: "r", ClientID: "a", OtherID: "b", Msg: "offer"})
+	if m := w.readUntil(b, "offer"); m.Msg != "offer" {
+		t.Fatalf("b got %q", m.Msg)
 	}
-	write(t, c1, m)
-	expectReceiveMessage(t, c2, m.Msg)
-	c1.Close()
-	c2.Close()
+	// The video client sends broadcast without roomid and clientid.
+	w.write(a, wsClientMsg{Cmd: "broadcast", Msg: "chat"})
+	w.readUntil(b, `"body":"chat"`)
 }
 
-// Tests that an error is returned if the same client id is registered twice.
-func TestWsForwardServerDuplicatedID(t *testing.T) {
-	setup()
-	c := addWsClient(t, "abc", "123")
+// Fields of one message used to leak into the next one, which was decoded
+// into the same struct.
+func TestWsMessageFieldsDoNotLeak(t *testing.T) {
+	w := newWsTest(t)
+	a := w.register("r", "a", "")
+	b := w.register("r", "b", "")
 
-	// Registers the same client again.
-	m := wsClientMsg{
-		Cmd:      "register",
-		ClientID: "123",
-		RoomID:   "abc",
-	}
-	write(t, c, m)
-	expectReceiveError(t, c)
-	expectConnectionClose(t, c)
-}
-
-// Tests that an error is returned if the same client tries to register a second time.
-func TestWsForwardServerConnectTwice(t *testing.T) {
-	setup()
-	c := addWsClient(t, "abc", "123")
-
-	// Registers again.
-	m := wsClientMsg{
-		Cmd:      "register",
-		ClientID: "123",
-		RoomID:   "abc",
-	}
-	write(t, c, m)
-	expectReceiveError(t, c)
-	expectConnectionClose(t, c)
-}
-
-// Tests that message sent through POST is received.
-func TestHttpHandlerSend(t *testing.T) {
-	setup()
-	c := addWsClient(t, "abc", "123")
-
-	// Sends a POST request and expects to receive the message on the websocket connection.
-	m := "hello!"
-	postSend(t, "abc", "456", m)
-	expectReceiveMessage(t, c, m)
-	c.Close()
-}
-
-// Tests that message cached through POST is delivered.
-func TestHttpHandlerSendCached(t *testing.T) {
-	setup()
-
-	// Sends a POST request and expects to receive the message on the websocket connection.
-	m := "hello!"
-	rid, src, dest := "abc", "456", "123"
-	postSend(t, rid, src, m)
-	if !waitForCondition(func() bool { return cl.roomTable.rooms[rid] != nil }) {
-		t.Errorf("After a POST request to the room %q, cl.roomTable.rooms[%q] = nil, want non-nil", rid, rid)
-	}
-
-	c := addWsClient(t, rid, dest)
-	expectReceiveMessage(t, c, m)
-	if !waitForCondition(func() bool { return len(cl.roomTable.rooms[rid].clients[src].msgs) == 0 }) {
-		t.Errorf("After a POST request from the room %q from client %q and registering client %q, cl.roomTable.rooms[%q].clients[%q].msgs = %v, want emtpy", rid, src, dest, rid, src, cl.roomTable.rooms[rid].clients[src].msgs)
-	}
-
-	c.Close()
-}
-
-// Tests that deleting the client through DELETE works.
-func TestHttpHandlerDeleteConnection(t *testing.T) {
-	setup()
-	rid, cid := "abc", "1"
-	c := addWsClient(t, rid, cid)
-
-	// Waits until the server has registered the client.
-	if !waitForCondition(func() bool { return cl.roomTable.rooms[rid] != nil }) {
-		t.Errorf("After registering client %q in room %q, cl.roomTable.rooms[%q] = nil, want non-nil", cid, rid, rid)
-	}
-
-	// Deletes the client.
-	postDel(t, rid, cid)
-	expectConnectionClose(t, c)
-	if !waitForCondition(func() bool { return len(cl.roomTable.rooms) == 0 }) {
-		t.Errorf("After deleting client %q from room %q, cl.roomTable.rooms = %v, want empty", cid, rid, cl.roomTable.rooms)
+	w.write(a, wsClientMsg{Cmd: "send-to-other", RoomID: "r", ClientID: "a", OtherID: "b", Msg: "first"})
+	w.readUntil(b, "first")
+	w.write(a, wsClientMsg{Cmd: "send-to-other", RoomID: "r", ClientID: "a", Msg: "second"})
+	w.write(a, wsClientMsg{Cmd: "send-to-other", RoomID: "r", ClientID: "a", OtherID: "b", Msg: "third"})
+	if m := w.readUntil(b, "d"); m.Msg != "third" {
+		t.Fatalf("b got %q; a message without otherid reached it", m.Msg)
 	}
 }
 
-func TestRoomCleanedUpAfterTimeout(t *testing.T) {
-	setup()
-
-	// Sends a POST request to create a new and unregistered client.
-	r, c := "abc", "1"
-	postSend(t, r, c, "hi")
-	if !waitForCondition(func() bool { return cl.roomTable.rooms[r] != nil }) {
-		t.Errorf("After a POST request to the room %q, cl.roomTable.rooms[%q] = nil, want non-nil", r, r)
+func TestWsConsoleConnectionRegistersInManyRooms(t *testing.T) {
+	w := newWsTest(t)
+	op := w.dial()
+	for _, rid := range []string{"board", "widget1", "widget2"} {
+		w.write(op, wsClientMsg{Cmd: "register", RoomID: rid, RoomType: "app", ClientID: "operator", ClientType: "operator"})
+		w.readUntil(op, "register")
 	}
-	time.Sleep(registerTimeout + time.Second)
+	w.register("widget2", "guest_1", "app")
+	w.readUntil(op, "guest_1") // client list update
 
-	if l := len(cl.roomTable.rooms); l != 0 {
-		t.Errorf("After timeout without registering the new client, len(cl.roomTable.rooms) = %d, want 0", l)
+	op.Close()
+	waitFor(t, "deregistration", func() bool {
+		return !w.c.roomTable.isRegistered("board", "operator") &&
+			!w.c.roomTable.isRegistered("widget1", "operator") &&
+			!w.c.roomTable.isRegistered("widget2", "operator")
+	})
+}
+
+func TestWsDuplicateVideoRoomRegisterRejected(t *testing.T) {
+	w := newWsTest(t)
+	a := w.register("r", "a", "")
+	w.write(a, wsClientMsg{Cmd: "register", RoomID: "r2", ClientID: "a"})
+	w.readUntil(a, "Duplicated register")
+	if _, err := w.read(a); err == nil {
+		t.Fatal("connection still open after a duplicated register")
 	}
 }
 
-func TestDeregisteredClientNotRemovedUntilTimeout(t *testing.T) {
-	setup()
+func TestWsReconnectKeepsNewConnection(t *testing.T) {
+	w := newWsTest(t)
+	other := w.register("r", "b", "")
+	first := w.register("r", "a", "")
+	second := w.register("r", "a", "")
+	first.Close()
+	time.Sleep(100 * time.Millisecond)
 
-	rid, cid := "abc", "1"
-	conn := addWsClient(t, rid, cid)
-	c, _ := cl.roomTable.room(rid).client(cid, "")
+	w.write(other, wsClientMsg{Cmd: "send-to-other", RoomID: "r", ClientID: "b", OtherID: "a", Msg: "still-here"})
+	w.readUntil(second, "still-here")
+}
 
-	conn.Close()
-
-	// Waits for the client to deregister.
-	if !waitForCondition(func() bool { return !c.registered() }) {
-		t.Errorf("After websockt.Connection.Close(), client.registered() = true, want false")
+func TestWsOversizedMessageClosesConnection(t *testing.T) {
+	w := newWsTest(t)
+	a := w.register("r", "a", "")
+	w.write(a, wsClientMsg{Cmd: "broadcast", Msg: strings.Repeat("x", maxMessageBytes+1)})
+	for {
+		if _, err := w.read(a); err != nil {
+			break
+		}
 	}
+	waitFor(t, "deregistration", func() bool { return !w.c.roomTable.isRegistered("r", "a") })
+}
 
-	// Checks that the client is still in the room.
-	if actual, _ := cl.roomTable.room(rid).client(cid, ""); actual != c {
-		t.Errorf("After websockt.Connection.Close(), cl.roomTable.room[rid].client[cid] = %v, want %v", actual, c)
+func TestWsUnregisteredSendRejected(t *testing.T) {
+	w := newWsTest(t)
+	a := w.dial()
+	w.write(a, wsClientMsg{Cmd: "send", Msg: "x"})
+	w.readUntil(a, "not registered")
+}
+
+func TestHTTPPostQueuedThenDelivered(t *testing.T) {
+	w := newWsTest(t)
+	resp, err := http.Post(w.srv.URL+"/r/a?x=1", "text/plain", strings.NewReader("queued"))
+	if err != nil || resp.StatusCode != 200 {
+		t.Fatalf("POST: %v %v", resp, err)
 	}
+	// The queued message arrives before the register response.
+	b := w.dial()
+	w.write(b, wsClientMsg{Cmd: "register", RoomID: "r", ClientID: "b"})
+	w.readUntil(b, "queued")
+}
 
-	// Checks that the client and room are removed after the timeout.
-	time.Sleep(registerTimeout + time.Second)
-	if l := len(cl.roomTable.rooms); l != 0 {
-		t.Errorf("After timeout without re-registering the new client, len(cl.roomTable.rooms) = %d, want 0", l)
+func TestHTTPDelete(t *testing.T) {
+	w := newWsTest(t)
+	a := w.register("r", "a", "")
+	req, _ := http.NewRequest("DELETE", w.srv.URL+"/r/a", nil)
+	if _, err := http.DefaultClient.Do(req); err != nil {
+		t.Fatal(err)
+	}
+	for {
+		if _, err := w.read(a); err != nil {
+			break
+		}
+	}
+	waitFor(t, "room removal", func() bool { return w.c.roomTable.roomCount() == 0 })
+}
+
+func TestHTTPRejectsOversizedBodyAndBadPaths(t *testing.T) {
+	w := newWsTest(t)
+	resp, err := http.Post(w.srv.URL+"/r/a", "text/plain", strings.NewReader(strings.Repeat("x", maxMessageBytes+1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if resp.StatusCode == 200 {
+		t.Fatal("oversized body accepted")
+	}
+	for _, path := range []string{"/r", "/r/a/b", "//a", "/" + strings.Repeat("r", maxIDLength+1) + "/a"} {
+		resp, err := http.Post(w.srv.URL+path, "text/plain", strings.NewReader("m"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if resp.StatusCode == 200 {
+			t.Fatalf("POST %s accepted", path)
+		}
+	}
+	if n := w.c.roomTable.roomCount(); n != 0 {
+		t.Fatalf("rejected requests created %d rooms", n)
 	}
 }
 
-func TestReregisterClientBeforeTimeout(t *testing.T) {
-	setup()
-
-	rid, cid := "abc", "1"
-	conn := addWsClient(t, rid, cid)
-	c, _ := cl.roomTable.room(rid).client(cid, "")
-
-	conn.Close()
-
-	// Waits for the client to deregister.
-	if !waitForCondition(func() bool { return !c.registered() }) {
-		t.Errorf("After websockt.Connection.Close(), client.registered() = true, want false")
+func TestStatus(t *testing.T) {
+	w := newWsTest(t)
+	w.register("r", "a", "")
+	resp, err := http.Get(w.srv.URL + "/status")
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	// Checks that the client is still in the room.
-	if actual, _ := cl.roomTable.room(rid).client(cid, ""); actual != c {
-		t.Errorf("After websockt.Connection.Close(), cl.roomTable.room[rid].client[cid] = %v, want %v", actual, c)
-	}
-
-	// Reregister the client.
-	conn = addWsClient(t, rid, cid)
-
-	// Waits for the client to be registered.
-	if !waitForCondition(func() bool { return c.registered() }) {
-		t.Errorf("After addWsClient(...) again, client.registered() = false, want true")
-	}
-
-	// Checks that the timer has been stopped.
-	if c.timer != nil {
-		t.Errorf("After addWsClient() again, client.timer = %v, want nil", c.timer)
+	var rp statusReport
+	json.NewDecoder(resp.Body).Decode(&rp)
+	if rp.OpenWs != 1 || rp.TotalWs != 1 {
+		t.Fatalf("status = %+v", rp)
 	}
 }

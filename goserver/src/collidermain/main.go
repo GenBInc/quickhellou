@@ -4,17 +4,36 @@ import (
 	"collider"
 	"flag"
 	"log"
+	"os"
+	"strconv"
 )
 
-var tls = flag.Bool("tls", false, "whether TLS is used")
-var port = flag.Int("port", 8099, "The TCP port that the server listens on")
-var roomSrv = flag.String("room-server", "localhost", "The origin of the room server")
+// The defaults come from the environment, so docker compose can set them.
+// TLS is on by default: the room server always hands browsers a wss:// URL.
+var tls = flag.Bool("tls", envBool("COLLIDER_TLS", true), "whether TLS is used (env COLLIDER_TLS)")
+var port = flag.Int("port", envInt("COLLIDER_SERVER_PORT", 8099), "The TCP port that the server listens on (env COLLIDER_SERVER_PORT)")
+var roomSrv = flag.String("room-server", os.Getenv("COLLIDER_ROOM_SERVER"),
+	"Origin of the room server, such as https://example.com, notified when clients and rooms go away; empty disables it (env COLLIDER_ROOM_SERVER)")
 
 func main() {
 	flag.Parse()
 
-	log.Printf("Starting collider: tls = %t, port = %d, room-server=%s", *tls, *port, *roomSrv)
+	log.Printf("Starting collider: tls = %t, port = %d, room-server=%q", *tls, *port, *roomSrv)
 
 	c := collider.NewCollider(*roomSrv)
 	c.Run(*port, *tls)
+}
+
+func envBool(key string, fallback bool) bool {
+	if v, err := strconv.ParseBool(os.Getenv(key)); err == nil {
+		return v
+	}
+	return fallback
+}
+
+func envInt(key string, fallback int) int {
+	if v, err := strconv.Atoi(os.Getenv(key)); err == nil {
+		return v
+	}
+	return fallback
 }
