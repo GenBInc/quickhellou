@@ -26,6 +26,14 @@ services:
       - DJANGO_DEBUG=${DJANGO_DEBUG:-False}
       - DJANGO_ALLOWED_HOSTS=${VIDEOCHAT_ALLOWED_HOSTS:-*}
       - VIDEOCHAT_CORS_ORIGINS=${VIDEOCHAT_CORS_ORIGINS:-}
+      # Shared with the collider: signs the client tokens (views/security.py).
+      - COLLIDER_SECRET=${COLLIDER_SECRET:-}
+      # SFU calls (livekit service below); off = browser-to-browser (mesh).
+      - VIDEOCHAT_SFU=${VIDEOCHAT_SFU:-False}
+      - VIDEOCHAT_MAX_PARTICIPANTS=${VIDEOCHAT_MAX_PARTICIPANTS:-30}
+      - LIVEKIT_URL=${LIVEKIT_URL:-}
+      - LIVEKIT_API_KEY=${LIVEKIT_API_KEY:-}
+      - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
       - REDIS_HOST=${REDIS_HOST}
       - REDIS_PORT=${REDIS_PORT}
       - REDIS_PASSWORD=${REDIS_PASSWORD}
@@ -66,6 +74,29 @@ services:
     networks:
       videochat_network:
         ipv4_address: 192.170.0.12
+
+  # SFU for video calls: livekit/livekit.yaml, docs/livekit.md.
+  livekit:
+    container_name: livekit
+    image: livekit/livekit-server:v1.14.1
+    restart: unless-stopped
+    # Media is UDP: host networking keeps real client addresses and avoids
+    # Docker's NAT. Signalling binds to 127.0.0.1:7880 (behind Apache);
+    # 7881/tcp, 7882/udp, 443/udp and 5349/tcp are public (ufw).
+    network_mode: host
+    command: ["--config", "/etc/livekit.yaml"]
+    volumes:
+      - "./livekit/livekit.yaml:/etc/livekit.yaml:ro"
+      - "${LETSENCRYPT_DIR:-./temp/letsencrypt}:/etc/letsencrypt:ro"
+    environment:
+      - "LIVEKIT_KEYS=${LIVEKIT_API_KEY:?LIVEKIT_API_KEY must be set}: ${LIVEKIT_API_SECRET:?LIVEKIT_API_SECRET must be set}"
+      - LIVEKIT_ROOM_MAX_PARTICIPANTS=${VIDEOCHAT_MAX_PARTICIPANTS:-30}
+      - LIVEKIT_RTC_USE_EXTERNAL_IP=${LIVEKIT_USE_EXTERNAL_IP:-true}
+      - NODE_IP=${LIVEKIT_NODE_IP:-}
+      - LIVEKIT_TURN_ENABLED=${LIVEKIT_TURN_ENABLED:-true}
+      - LIVEKIT_TURN_DOMAIN=${LIVEKIT_TURN_DOMAIN:-qhellou.com}
+      - LIVEKIT_TURN_CERT_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_DOMAIN:-qhellou.com}/fullchain.pem
+      - LIVEKIT_TURN_KEY_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_DOMAIN:-qhellou.com}/privkey.pem
 
 networks:
   videochat_network:

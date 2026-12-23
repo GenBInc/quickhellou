@@ -168,6 +168,21 @@ export class ColliderService extends FormService {
   }
 
   /**
+   * True when the signaling channel is open and registered.
+   *
+   * @public
+   * @returns {boolean}
+   * @memberof ColliderService
+   */
+  public isOpen(): boolean {
+    return (
+      !!this.websocket &&
+      this.websocket.readyState === WebSocket.OPEN &&
+      this.registered
+    )
+  }
+
+  /**
    * Detaches all handlers from a socket and closes it.
    *
    * @private
@@ -255,6 +270,7 @@ export class ColliderService extends FormService {
         roomid: this.roomId,
         roomtype: this.ROOM_TYPE,
         clientid: this.clientID,
+        token: Util.clientToken,
       }
 
       this.websocket.send(JSON.stringify(registerMessage))
@@ -460,7 +476,9 @@ export class ColliderService extends FormService {
    * @memberof ColliderService
    */
   public getWssPostUrl(): string {
-    return `${this.wssPostUrl}/${this.roomId}/${this.clientID}`
+    return Util.withClientToken(
+      `${this.wssPostUrl}/${this.roomId}/${this.clientID}`
+    )
   }
 
   /**

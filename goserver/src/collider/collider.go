@@ -42,7 +42,8 @@ const maxRegistrationsPerConn = 256
 // Collider type declaration
 type Collider struct {
 	*roomTable
-	dash *dashboard
+	dash   *dashboard
+	tokens tokenSigner
 }
 
 // NewCollider creates new Collider instance
@@ -51,6 +52,13 @@ func NewCollider(rs string) *Collider {
 		roomTable: newRoomTable(time.Second*registerTimeoutSec, rs),
 		dash:      newDashboard(),
 	}
+}
+
+// SetSecret turns on the client token checks of video rooms (see tokens.go).
+// The secret must equal the room server's COLLIDER_SECRET.
+func (c *Collider) SetSecret(secret string) {
+	c.tokens = tokenSigner{secret: []byte(secret)}
+	c.roomTable.tokens = c.tokens
 }
 
 // Handler returns the HTTP handler serving the websocket, status and message endpoints.
@@ -131,8 +139,14 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 
 	r.Body = http.MaxBytesReader(w, r.Body, maxMessageBytes)
 
+	token := r.URL.Query().Get("ct")
+
 	if r.Method == "POST" && p[1] == "session-update" {
 		rid := p[2]
+		if !c.tokens.valid(token, c.tokens.sessionUpdateToken(rid)) {
+			c.httpForbidden(w)
+			return
+		}
 		body, e := io.ReadAll(r.Body)
 		if e != nil {
 			c.httpError("Failed to read session update body: "+e.Error(), w)
@@ -144,6 +158,10 @@ func (c *Collider) httpHandler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	rid, cid := p[1], p[2]
+	if r.Method != "OPTIONS" && !c.tokens.valid(token, c.tokens.clientToken(rid, cid)) {
+		c.httpForbidden(w)
+		return
+	}
 
 	switch r.Method {
 	case "POST":
@@ -246,10 +264,27 @@ func (c *Collider) wsHandler(ws *websocket.Conn) {
 			cid = lastCid
 		}
 
+		// With tokens on, only the clients of a video room act in it, and only
+		// for themselves.
+		if c.tokens.enabled() && msg.Cmd != "register" && msg.Cmd != "deregister" {
+			if own, ok := registrations[rid]; ok {
+				if rid == videoRoom {
+					cid = own
+				}
+			} else if rid != "" && c.roomTable.isVideoRoom(rid) {
+				c.wsError("Not registered in this room", ws)
+				return
+			}
+		}
+
 		switch msg.Cmd {
 		case "register":
 			if msg.RoomID == "" || msg.ClientID == "" {
 				c.wsError("Invalid register request: missing 'clientid' or 'roomid'", ws)
+				return
+			}
+			if msg.RoomType == "room" && !c.tokens.valid(msg.Token, c.tokens.clientToken(msg.RoomID, msg.ClientID)) {
+				c.wsError("Invalid client token", ws)
 				return
 			}
 			if msg.RoomType == "room" && videoRoom != "" {
@@ -356,6 +391,12 @@ func (c *Collider) wsHandler(ws *websocket.Conn) {
 func (c *Collider) httpError(msg string, w http.ResponseWriter) {
 	err := errors.New(msg)
 	http.Error(w, err.Error(), http.StatusInternalServerError)
+	c.dash.onHTTPErr(err)
+}
+
+func (c *Collider) httpForbidden(w http.ResponseWriter) {
+	err := errors.New("Invalid client token")
+	http.Error(w, err.Error(), http.StatusForbidden)
 	c.dash.onHTTPErr(err)
 }
 

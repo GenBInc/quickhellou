@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="css/quickhellou.css">
+  <style>html, body { margin: 0; height: 100%; background: #222; }</style>
+</head>
+<body>
+  <!-- Same nesting and classes as the call view in videochat/pyserver/templates/main.html -->
+  <div class="df df-col view view--videos" style="height: 100%">
+    <div class="pr df df-f1 df-lc video-columns-wrap" style="height: 100%">
+      <div class="df df-ct df-col df-f1 view-column column--video">
+        <div class="videos-wrap">
+          <video class="mini-video" autoplay playsinline muted></video>
+          <video class="local-video" autoplay playsinline muted></video>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="footer" style="height: 40px"></div>
+  <script src="out/layout-harness.js"></script>
+</body>
+</html>

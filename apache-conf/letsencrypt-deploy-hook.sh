@@ -18,7 +18,7 @@ fi
 apachectl configtest && systemctl reload apache2
 
 # Restart only the containers that are running (console may not be).
-for c in goserver videochat_pyserver console_pyserver; do
+for c in goserver videochat_pyserver console_pyserver livekit; do
     if [ "$(docker inspect -f '{{.State.Running}}' "$c" 2>/dev/null)" = "true" ]; then
         docker restart "$c" >/dev/null && echo "restarted $c"
     fi

@@ -4,6 +4,7 @@ import { Log } from '../../../genb/base/utils/Log'
 import { RetryJobEvent } from '../events/RetryJobEvent'
 import { FormService } from '../../../genb/base/services/FormService'
 import { BaseUtils } from '../../../genb/base/utils/BaseUtils'
+import { Util } from '../../Util'
 
 export class RetryConsumeManager extends FormService {
   private colliderService: ColliderService
@@ -116,7 +117,9 @@ export class RetryConsumeManager extends FormService {
    */
   private consume(): void {
     this.post(
-      `${this.hostUrl}/consume/${this.roomId}/${this.pcClient.getSessionId()}/${this.clientId}`
+      Util.withClientToken(
+        `${this.hostUrl}/consume/${this.roomId}/${this.pcClient.getSessionId()}/${this.clientId}`
+      )
     ).then((result: any) => {
       if (!result || this.status === 'stopped') {
         return

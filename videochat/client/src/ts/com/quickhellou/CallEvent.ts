@@ -20,4 +20,13 @@ export class CallEvent {
   /** This client joined the room; data: participant count including itself. */
   public static JOINED_ROOM: string = 'joined_room'
   public static LOCAL_VIDEO_MEDIA_CHANGE: string = 'local_video_media_change'
+  /** SFU calls; data: identities of the remote participants speaking now. */
+  public static ACTIVE_SPEAKERS_CHANGED: string = 'active_speakers_changed'
+  /** SFU calls; data: { sessionId, sharing } when a screen share starts/ends. */
+  public static REMOTE_SCREEN_SHARE: string = 'remote_screen_share'
+  /**
+   * SFU calls; data: ParticipantInfo (name, microphone / camera muted) when a
+   * remote participant joins or any of those change.
+   */
+  public static REMOTE_PARTICIPANT_INFO: string = 'remote_participant_info'
 }

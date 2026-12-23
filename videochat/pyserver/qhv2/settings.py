@@ -255,6 +255,22 @@ ICE_SERVER_OVERRIDE = [
 
 ]
 
+# LiveKit SFU (livekit/livekit.yaml). With VIDEOCHAT_SFU on, /join hands the
+# client a LiveKit URL and a token (videochat/views/livekit.py) and calls go
+# through the SFU instead of browser-to-browser (mesh) connections.
+VIDEOCHAT_SFU = os.environ.get('VIDEOCHAT_SFU', 'False').strip().lower() in ('1', 'true', 'yes')
+# Public signalling URL the browser connects to, e.g. wss://qhellou.com
+# (Apache proxies /rtc to the LiveKit server on 127.0.0.1:7880).
+LIVEKIT_URL = os.environ.get('LIVEKIT_URL', '').strip().strip("'\"")
+LIVEKIT_API_KEY = os.environ.get('LIVEKIT_API_KEY', '').strip().strip("'\"")
+LIVEKIT_API_SECRET = os.environ.get('LIVEKIT_API_SECRET', '').strip().strip("'\"")
+# Seconds a token stays valid for the first connect (LiveKit refreshes it later).
+LIVEKIT_TOKEN_TTL = int(os.environ.get('LIVEKIT_TOKEN_TTL', 600))
+# People per call. Mesh sends every stream to every peer, so it stays small;
+# the SFU caps rooms at the same value (room.max_participants in livekit.yaml).
+MESH_MAX_PARTICIPANTS = 8
+SFU_MAX_PARTICIPANTS = int(os.environ.get('VIDEOCHAT_MAX_PARTICIPANTS', 30))
+
 RESPONSE_ERROR = 'ERROR'
 RESPONSE_ROOM_FULL = 'FULL'
 RESPONSE_UNKNOWN_ROOM = 'UNKNOWN_ROOM'

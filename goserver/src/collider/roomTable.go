@@ -24,6 +24,16 @@ type roomTable struct {
 	rooms           map[string]*room
 	registerTimeout time.Duration
 	roomSrvURL      string
+	tokens          tokenSigner
+}
+
+// isVideoRoom reports whether |rid| is an existing video room.
+func (rt *roomTable) isVideoRoom(rid string) bool {
+	rt.lock.Lock()
+	defer rt.lock.Unlock()
+
+	r := rt.rooms[rid]
+	return r != nil && r.isRoom()
 }
 
 func newRoomTable(to time.Duration, rs string) *roomTable {
@@ -198,6 +208,10 @@ func (rt *roomTable) register(rid string, rtype string, cid string, ctype string
 	rt.lock.Lock()
 	defer rt.lock.Unlock()
 
+	if r := rt.rooms[rid]; r != nil && r.roomType != rtype {
+		// Joining a video room as another room type would skip its token check.
+		return errors.New("Room type mismatch")
+	}
 	r := rt.roomLockedTyped(rid, rtype)
 	err := r.register(cid, ctype, rwc)
 	rt.removeIfEmptyLocked(r)

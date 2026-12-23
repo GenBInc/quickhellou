@@ -11,12 +11,13 @@ from django.views.decorators.http import (
 from django.http import (
     HttpRequest,
     HttpResponse,
+    HttpResponseBadRequest,
 )
 from django.utils import timezone
 from django.contrib import messages
 from django.core.mail import send_mail
 from django.http import FileResponse, Http404
-from django.shortcuts import render
+from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
@@ -34,12 +35,14 @@ from dashboard.util.time import (
     filter_upcoming_hours,
     filter_available_hours,
     set_timezone,
+    BLOCKING_STATUSES,
 )
 from dashboard.emails import send_email_notification
 from dashboard.forms import (
     WidgetScheduleForm,
     WidgetActiveUserForm,
     ContactInformationForm,
+    SlotTaken,
 )
 from dashboard.models import (
     Communication,
@@ -72,7 +75,7 @@ def widget_embed_script_file(
     request: HttpRequest,
     widget_id: int
 ) -> FileResponse:
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
 
     if not widget:
         raise Http404
@@ -124,7 +127,7 @@ def widget_content_script_file(
     request: HttpRequest,
     widget_id: int
 ) -> FileResponse:
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
     if not widget:
         raise Http404
 
@@ -153,16 +156,23 @@ def widget_calendar_view(
     user_timezone: str = request.POST.get('timezone')
     set_timezone(user_timezone)
 
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
     if not widget:
         raise Http404
 
     user: User = widget.last_editor
+    if user is None:
+        return render(request, 'embed/widget/scheduler_calendar.html', {
+            'pages': [],
+        })
 
     working_hours: dict[str, list[str]] = collect_weekly_hours(user)
 
-    appointments: list[Communication] = Communication.objects.filter(
-        client_board=user.client_board).all()
+    appointments: list[Communication] = list(Communication.objects.filter(
+        client_board=user.client_board,
+        status__in=BLOCKING_STATUSES,
+        datetime__gte=timezone.now(),
+    ))
 
     pages: list[dict] = []
     for week in range(0, 4):
@@ -239,6 +249,16 @@ class DatePayload():
         self.year = date.strftime('%Y')
 
 
+def parse_selected_date(value: str):
+    """The slot the visitor picked, or None if |value| isn't one."""
+    if not value or len(value) > 32:
+        return None
+    try:
+        return datetime.strptime(value, DATETIME_FORMAT)
+    except ValueError:
+        return None
+
+
 @csrf_exempt
 @require_POST
 def add_widget_contact_form_view(
@@ -254,12 +274,13 @@ def add_widget_contact_form_view(
     Returns:
         HttpResponse: the HTTP response
     """
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
     if not widget:
         raise Http404
 
-    date_selected: str = request.POST.get('datetime')
-    date: datetime = datetime.strptime(date_selected, DATETIME_FORMAT)
+    date: datetime = parse_selected_date(request.POST.get('datetime'))
+    if date is None:
+        return HttpResponseBadRequest('Invalid date.')
     date_payload: DatePayload = DatePayload(date)
     widget_template: WidgetTemplate = widget.template
     return render(request, 'embed/widget/contact_information_form.html', {
@@ -285,22 +306,31 @@ def edit_widget_contact_form_view(
     Returns:
         HttpResponse: the HTTP response
     """
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
     if not widget:
         raise Http404
 
     widget_template: WidgetTemplate = widget.template
 
-    form: ContactInformationForm = ContactInformationForm(request.POST)
+    form: ContactInformationForm = ContactInformationForm(request.POST, widget=widget)
 
     # Create date payload
-    date_selected: str = form.data['datetime']
-    date: datetime = datetime.strptime(date_selected, DATETIME_FORMAT)
+    date: datetime = parse_selected_date(form.data.get('datetime'))
+    if date is None:
+        return HttpResponseBadRequest('Invalid date.')
     date_payload: DatePayload = DatePayload(date)
 
     if form.is_valid():
         # Create appointment
-        email_sent: bool = form.create_appointment(widget)
+        try:
+            email_sent: bool = form.create_appointment(widget)
+        except SlotTaken:
+            form.add_error(None, 'This time has just been booked. Please choose another one.')
+            return render(request, 'embed/widget/contact_information_form.html', {
+                'date': date_payload,
+                'form': form,
+                'background_color': widget_template.background_color,
+            })
 
         # If apppointments is created and email are sent, render complete view
         if email_sent:
@@ -328,7 +358,7 @@ def install(
     domain: str,
     uuid: str
 ) -> HttpResponse:
-    widget: Widget = Widget.objects.get(id=widget_id, uuid=uuid)
+    widget: Widget = get_object_or_404(Widget, id=widget_id, uuid=uuid)
 
     if not widget:
         raise Http404
@@ -381,7 +411,7 @@ def widget_content_view(
     Returns:
         HttpResponse: the HTTP response
     """
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_object_or_404(Widget, id=widget_id)
     widget_template: WidgetTemplate = widget.template
     template_params: dict = app_params() | {
         'widget_id': widget.id,
@@ -397,7 +427,7 @@ def widget_embed_view(
     hostname: str,
     uuid: str
 ) -> HttpResponse:
-    widget = Widget.objects.get(id=widget_id, uuid=uuid)
+    widget = get_object_or_404(Widget, id=widget_id, uuid=uuid)
 
     if not widget:
         raise Http404
@@ -421,7 +451,7 @@ def widget_active_operator(
     hostname: str,
     uuid: str
 ) -> HttpResponse:
-    widget = Widget.objects.get(id=widget_id, uuid=uuid)
+    widget = get_object_or_404(Widget, id=widget_id, uuid=uuid)
 
     if not widget:
         raise Http404
@@ -497,7 +527,7 @@ def widget_schedule_view(
     hostname: str,
     uuid: str
 ) -> HttpResponse:
-    widget: Widget = Widget.objects.get(id=widget_id, uuid=uuid)
+    widget: Widget = get_object_or_404(Widget, id=widget_id, uuid=uuid)
 
     if not widget:
         raise Http404

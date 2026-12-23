@@ -1,12 +1,16 @@
+import base64
+import hashlib
+import hmac
 import json
+import pickle
 import uuid
 from unittest import mock
 
 import fakeredis
 from django.conf import settings
-from django.test import Client, TestCase
+from django.test import Client, TestCase, override_settings
 
-from videochat.views import main
+from videochat.views import livekit, main
 
 
 class RedisTestCase(TestCase):
@@ -35,8 +39,11 @@ class SignallingHostTests(RedisTestCase):
         self.assertIn(settings.WSS_HOST_PORT_PAIRS[0], params['wss_url'])
 
     def test_wshpp_is_ignored_for_collider_posts(self):
+        params = self.join()['params']
         with mock.patch.object(main, '_post_to_collider') as post:
-            self.client.post('/leave/room1/someclient?wshpp=evil.example:443')
+            self.client.post('/leave/room1/%s?wshpp=evil.example:443&ct=%s'
+                             % (params['client_id'], params['client_token']))
+        self.assertTrue(post.called)
         for call in post.call_args_list:
             self.assertNotIn('evil.example', call.args[0])
 
@@ -62,7 +69,7 @@ class JoinTests(RedisTestCase):
         self.assertNotEqual(first, second)
 
     def test_room_is_full_after_max_occupancy(self):
-        for _ in range(main.MAX_ROOM_OCCUPANCY):
+        for _ in range(settings.MESH_MAX_PARTICIPANTS):
             self.assertEqual(self.join()['result'], 'SUCCESS')
         self.assertEqual(self.join()['result'], settings.RESPONSE_ROOM_FULL)
 
@@ -133,3 +140,224 @@ class JoinRateLimitTests(RedisTestCase):
                 response = self.client.post(
                     '/join/room1', REMOTE_ADDR='192.170.0.1', HTTP_X_FORWARDED_FOR=visitor)
                 self.assertEqual(json.loads(response.content)['result'], 'SUCCESS')
+
+
+class ClientTokenTests(RedisTestCase):
+    """Room calls need the token /join handed to that client: every participant
+    knows the others' client ids, so an id alone must not be enough."""
+
+    def setUp(self):
+        super().setUp()
+        patcher = mock.patch.object(main, '_post_to_collider')
+        self.collider_post = patcher.start()
+        self.addCleanup(patcher.stop)
+        self.a = self.join()['params']
+        self.b = self.join()['params']
+
+    def room(self):
+        return main.load_room(main.get_redis_key_for_room('localhost:8080', 'room1'))
+
+    def test_join_returns_a_token(self):
+        self.assertTrue(self.a['client_token'])
+        self.assertNotEqual(self.a['client_token'], self.b['client_token'])
+
+    def test_leave_needs_the_clients_own_token(self):
+        url = '/leave/room1/' + self.a['client_id']
+        for query in ('', '?ct=', '?ct=' + self.b['client_token']):
+            response = self.client.post(url + query)
+            self.assertEqual(response.status_code, 403, query)
+            self.assertTrue(self.room().has_client(self.a['client_id']))
+
+        response = self.client.post(url + '?ct=' + self.a['client_token'])
+        self.assertEqual(response.status_code, 200)
+        self.assertFalse(self.room().has_client(self.a['client_id']))
+
+    def test_message_consume_and_sessionmessage_need_the_token(self):
+        a = self.a['client_id']
+        session = self.room().get_session_by_client_id(a)
+        for url in ('/message/room1/' + a,
+                    '/sessionmessage/room1/%s/%s' % (session.id, a),
+                    '/consume/room1/%s/%s' % (session.id, a)):
+            response = self.client.post(url + '?ct=' + self.b['client_token'],
+                                        data='{"type":"candidate"}', content_type='text/plain')
+            self.assertEqual(response.status_code, 403, url)
+            response = self.client.post(url + '?ct=' + self.a['client_token'],
+                                        data='{"type":"candidate"}', content_type='text/plain')
+            self.assertEqual(response.status_code, 200, url)
+
+    def test_collider_calls_carry_tokens(self):
+        a = self.a['client_id']
+        session = self.room().get_session_by_client_id(a)
+        self.collider_post.return_value = mock.Mock(status_code=200)
+        self.client.post('/leave/room1/%s?ct=%s' % (a, self.a['client_token']))
+        urls = [call.args[0] for call in self.collider_post.call_args_list]
+        self.assertTrue(any('session-update/room1' in u and 'ct=' in u for u in urls), urls)
+
+
+SFU_SETTINGS = dict(
+    VIDEOCHAT_SFU=True, LIVEKIT_URL='wss://qhellou.example',
+    LIVEKIT_API_KEY='qhkey', LIVEKIT_API_SECRET='s' * 64,
+    LIVEKIT_TOKEN_TTL=600, SFU_MAX_PARTICIPANTS=30)
+
+
+def _b64decode(part):
+    return base64.urlsafe_b64decode(part + '=' * (-len(part) % 4))
+
+
+def decode_livekit_token(token, secret):
+    """Claims of a LiveKit token, after checking its HS256 signature."""
+    header, payload, signature = token.split('.')
+    expected = hmac.new(secret.encode(), ('%s.%s' % (header, payload)).encode(),
+                        hashlib.sha256).digest()
+    if not hmac.compare_digest(expected, _b64decode(signature)):
+        raise ValueError('bad signature')
+    assert json.loads(_b64decode(header)) == {'alg': 'HS256', 'typ': 'JWT'}
+    return json.loads(_b64decode(payload))
+
+
+@override_settings(**SFU_SETTINGS)
+class LiveKitTokenTests(TestCase):
+
+    def test_token_grants_one_room_to_one_identity(self):
+        claims = decode_livekit_token(
+            livekit.access_token('room1', 'client-a', now=1000), 's' * 64)
+        self.assertEqual(claims['iss'], 'qhkey')
+        self.assertEqual(claims['sub'], 'client-a')
+        self.assertEqual((claims['nbf'], claims['exp']), (1000, 1600))
+        self.assertEqual(claims['video'], {
+            'roomJoin': True, 'room': 'room1', 'canPublish': True,
+            'canSubscribe': True, 'canPublishData': True,
+            'canUpdateOwnMetadata': True})
+        self.assertNotIn('roomAdmin', claims['video'])
+        self.assertNotIn('roomCreate', claims['video'])
+
+    def test_token_is_signed_with_the_secret(self):
+        token = livekit.access_token('room1', 'client-a')
+        with self.assertRaises(ValueError):
+            decode_livekit_token(token, 'another-secret')
+
+    def test_matches_the_official_sdk(self):
+        try:
+            import jwt
+            from livekit import api
+        except ImportError:
+            self.skipTest('livekit-api not installed')
+        token = livekit.access_token('room1', 'client-a', name='Ann')
+        claims = jwt.decode(token, 's' * 64, algorithms=['HS256'])
+        sdk = jwt.decode(api.AccessToken('qhkey', 's' * 64)
+                         .with_identity('client-a').with_name('Ann')
+                         .with_grants(api.VideoGrants(room_join=True, room='room1',
+                                                      can_publish=True, can_subscribe=True,
+                                                      can_publish_data=True,
+                                                      can_update_own_metadata=True))
+                         .to_jwt(), 's' * 64, algorithms=['HS256'])
+        for claims_ in (claims, sdk):
+            claims_.pop('nbf'), claims_.pop('exp')
+        self.assertEqual(claims, sdk)
+
+    def test_names_are_cleaned(self):
+        self.assertEqual(livekit.clean_name('  Ann   Smith \n'), 'Ann Smith')
+        self.assertEqual(livekit.clean_name('Zo\u00eb \u202eevil\u0000'), 'Zo\u00eb evil')
+        self.assertEqual(livekit.clean_name('x' * 100), 'x' * livekit.MAX_NAME_LENGTH)
+        self.assertEqual(livekit.clean_name(None), '')
+        self.assertEqual(livekit.clean_name('\u200b \t'), '')
+
+    def test_needs_room_and_identity(self):
+        for room_id, identity in (('', 'a'), ('room1', ''), (None, 'a')):
+            with self.assertRaises(ValueError):
+                livekit.access_token(room_id, identity)
+
+    @override_settings(LIVEKIT_API_SECRET='')
+    def test_off_without_keys(self):
+        self.assertFalse(livekit.is_enabled())
+        self.assertEqual(livekit.room_parameters('room1', 'a'), {})
+
+
+class SfuJoinTests(RedisTestCase):
+
+    def test_mesh_join_has_no_livekit_params(self):
+        params = self.join()['params']
+        self.assertNotIn('livekit_token', params)
+        self.assertNotIn('livekit_url', params)
+
+    @override_settings(**SFU_SETTINGS)
+    def test_join_returns_a_token_for_this_room_and_client(self):
+        params = self.join(room_id='room7')['params']
+        self.assertEqual(params['livekit_url'], 'wss://qhellou.example')
+        claims = decode_livekit_token(params['livekit_token'], 's' * 64)
+        self.assertEqual(claims['sub'], params['client_id'])
+        self.assertEqual(claims['video']['room'], 'room7')
+
+    @override_settings(**SFU_SETTINGS)
+    def test_join_puts_the_display_name_in_the_token(self):
+        response = self.client.post('/join/room7?name=%20Ann%E2%80%AE%20B%20')
+        claims = decode_livekit_token(
+            json.loads(response.content)['params']['livekit_token'], 's' * 64)
+        self.assertEqual(claims['name'], 'Ann B')
+        claims = decode_livekit_token(self.join()['params']['livekit_token'], 's' * 64)
+        self.assertNotIn('name', claims)
+
+    @override_settings(**SFU_SETTINGS)
+    def test_sfu_join_stores_no_room(self):
+        # LiveKit keeps the participants and enforces room.max_participants;
+        # a room here would only go stale when a tab closes without /leave.
+        for _ in range(3):
+            params = self.join()['params']
+            self.assertEqual(params['sessions'], [])
+        self.assertEqual(main.redis_client.keys('*room*'), [])
+
+    @override_settings(**SFU_SETTINGS)
+    def test_a_full_call_from_one_office_fits_the_join_limit(self):
+        # One test client = one IP, like 30 people behind one office NAT.
+        self.assertGreaterEqual(main.JOIN_RATE_LIMIT, 31)
+        for _ in range(30):
+            self.assertEqual(self.join()['result'], 'SUCCESS')
+
+    def test_page_params_say_whether_calls_use_the_sfu(self):
+        response = self.client.post('/api/video-settings/room1')
+        self.assertIs(json.loads(response.content)['sfu'], False)
+        with override_settings(**SFU_SETTINGS):
+            response = self.client.post('/api/video-settings/room1')
+            self.assertIs(json.loads(response.content)['sfu'], True)
+            self.assertNotIn(b'livekit_token', response.content)
+
+    @override_settings(**SFU_SETTINGS)
+    def test_room_page_has_no_token(self):
+        # Only /join (which counts the client in) hands out tokens.
+        response = self.client.get('/r/room1')
+        self.assertNotIn(b'livekit_token', response.content)
+
+
+class RoomStorageTests(RedisTestCase):
+    """Rooms are stored as JSON, never unpickled."""
+
+    def key(self):
+        return main.get_redis_key_for_room('localhost:8080', 'room1')
+
+    def test_room_is_stored_as_json_and_round_trips(self):
+        self.join()
+        self.join()
+        stored = json.loads(main.redis_client.get(self.key()))
+        self.assertEqual(stored['v'], 1)
+        room = main.load_room(self.key())
+        self.assertEqual(room.get_occupancy(), 2)
+        self.assertEqual(room.to_dict(), stored)
+
+    def test_pickled_rooms_are_not_unpickled(self):
+        main.redis_client.set(self.key(), pickle.dumps(_Exploit()))
+        _Exploit.ran = False
+        self.assertIsNone(main.load_room(self.key()))
+        self.assertFalse(_Exploit.ran)
+        # and the room works again after a join
+        self.assertEqual(self.join()['result'], 'SUCCESS')
+
+
+def _mark_exploit_ran():
+    _Exploit.ran = True
+
+
+class _Exploit:
+    ran = False
+
+    def __reduce__(self):
+        return (_mark_exploit_ran, ())

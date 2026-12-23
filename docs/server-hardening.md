@@ -56,9 +56,12 @@ last -n 30; journalctl -u ssh --since "-14 days" | grep -i accepted
 | Port | Service | Public? |
 |---|---|---|
 | 22/tcp | SSH | yes (keys only, fail2ban) - restrict to your IPs if possible |
-| `VIDEOCHAT_APP_PORT`, `HELPDESK_APP_PORT` | Django apps | yes |
+| 80/tcp, 443/tcp | Apache (the Django apps, LiveKit signalling `/rtc`) | yes |
+| `VIDEOCHAT_APP_PORT`, `HELPDESK_APP_PORT` | Django apps | **no** - `127.0.0.1`, through Apache |
 | `COLLIDER_SERVER_PORT` (8099) | collider websocket | yes |
-| 3478/udp+tcp, 49152-50151/udp | coturn | yes |
+| 3478/udp+tcp, 49152-50151/udp | coturn (mesh calls) | yes |
+| 7881/tcp, 7882/udp, 443/udp, 5349/tcp | LiveKit media and TURN ([livekit.md](livekit.md)) | yes |
+| 7880/tcp | LiveKit signalling | **no** - `127.0.0.1`, through Apache |
 | `REDIS_PORT` (6380) | Redis | **no** - `127.0.0.1` |
 | `POSTGRES_PORT` (5435) | Postgres | **no** - `127.0.0.1` |
 | 5050 | pgAdmin | **no** - `127.0.0.1`, use `ssh -L 5050:localhost:5050` |
@@ -80,6 +83,12 @@ ufw default allow outgoing
 ufw allow 22/tcp                       # or: ufw allow from <your-ip> to any port 22
 ufw allow 3478                         # TURN udp+tcp
 ufw allow 49152:50151/udp              # TURN relay range (turnserver.conf min/max-port)
+ufw allow 80/tcp                       # Apache (Let's Encrypt, redirect to https)
+ufw allow 443/tcp                      # Apache
+ufw allow 7881/tcp                     # LiveKit media over TCP
+ufw allow 7882/udp                     # LiveKit media
+ufw allow 443/udp                      # LiveKit TURN/UDP
+ufw allow 5349/tcp                     # LiveKit TURN/TLS
 ufw enable
 ufw status verbose
 ```

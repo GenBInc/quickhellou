@@ -574,6 +574,7 @@ export class Call extends FormService {
         session.otherClientId = registerOptions.clientId
         pcClient.setSession(session)
         Log.log('Call::setSessionOtherClientId updated')
+        this.updatePeerCount()
       
         if (pcClient.requireDataConsume) {
           const retryConsumeManager: RetryConsumeManager =
@@ -606,9 +607,11 @@ export class Call extends FormService {
       .touch(this.params.roomID, this.params.clientID)
       .catch(() => Log.log('touch skipped'))
     this.post(
-      `/consume/${this.params.roomID}/${pcClient.getSessionId()}/${
-        this.params.clientID
-      }`
+      Util.withClientToken(
+        `/consume/${this.params.roomID}/${pcClient.getSessionId()}/${
+          this.params.clientID
+        }`
+      )
     ).then((result: any) => {
       if (!result) {
         return
@@ -877,6 +880,7 @@ export class Call extends FormService {
         `Call::createPcClient ${session.id} pc client not exists. creating.`
       )
       pcClient = new PeerConnectionClient(this.params, this.startTime, session)
+      pcClient.canSignal = (): boolean => this.colliderService.isOpen()
       this.pcClients.set(session.id, pcClient)
       pcClient.init().then(() => {
         this.addPeerConnectionClientEvents(pcClient)
@@ -996,7 +1000,14 @@ export class Call extends FormService {
    * @memberof Call
    */
   private updatePeerCount(): void {
-    const count: number = this.pcClients.size
+    // Count only connections with someone on the other end: a pending
+    // session waiting for the next participant sends nothing.
+    let count: number = 0
+    this.pcClients.forEach((pcClient: PeerConnectionClient) => {
+      if (StringUtils.isNotEmpty(pcClient.getSession().otherClientId)) {
+        count++
+      }
+    })
     this.pcClients.forEach((pcClient: PeerConnectionClient) => {
       pcClient.setPeerCount(count)
     })
@@ -1029,7 +1040,9 @@ export class Call extends FormService {
       } else {
         path = `${path}/message/${this.room.id}`
       }
-      path = `${path}/${this.params.clientID}${window.location.search}`
+      path = Util.withClientToken(
+        `${path}/${this.params.clientID}${window.location.search}`
+      )
       this.post(path, msgString)
     } else {
       if (StringUtils.isNotEmpty(session.otherClientId)) {
@@ -1068,7 +1081,9 @@ export class Call extends FormService {
     }
     return {
       valid: true,
-      url: `${this.room.server}/leave/${this.room.id}/${clientId}`,
+      url: Util.withClientToken(
+        `${this.room.server}/leave/${this.room.id}/${clientId}`
+      ),
     }
   }
 

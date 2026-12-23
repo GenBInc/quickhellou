@@ -55,10 +55,11 @@ echo "$PUB" | sed 's/^/         /'
 REDIS_PORT=$(envval REDIS_PORT); PG_PORT=$(envval POSTGRES_PORT)
 # The Django apps are served through Apache; their own ports stay on loopback.
 VC_PORT=$(envval VIDEOCHAT_APP_PORT); HD_PORT=$(envval HELPDESK_APP_PORT)
-for p in ${REDIS_PORT:-6380} 6379 ${PG_PORT:-5435} 5432 5050 2375 ${VC_PORT:-8080} ${HD_PORT:-8081}; do
+# 7880: LiveKit signalling, reached through Apache (/rtc) only.
+for p in ${REDIS_PORT:-6380} 6379 ${PG_PORT:-5435} 5432 5050 2375 ${VC_PORT:-8080} ${HD_PORT:-8081} 7880; do
   if echo "$PUB" | grep -qE ":$p\b"; then fail "port $p is reachable from outside (must be 127.0.0.1)"; fi
 done
-echo "$PUB" | grep -qE ":(${REDIS_PORT:-6380}|6379|${PG_PORT:-5435}|5432|5050|2375|${VC_PORT:-8080}|${HD_PORT:-8081})\b" || pass "Redis, Postgres, pgAdmin, Docker API, app ports not exposed"
+echo "$PUB" | grep -qE ":(${REDIS_PORT:-6380}|6379|${PG_PORT:-5435}|5432|5050|2375|${VC_PORT:-8080}|${HD_PORT:-8081}|7880)\b" || pass "Redis, Postgres, pgAdmin, Docker API, app and LiveKit signalling ports not exposed"
 
 if have docker; then
   DPUB=$(docker ps --format '{{.Names}} {{.Ports}}' | tr ',' '\n' | grep -E '0\.0\.0\.0|:::' )
@@ -122,6 +123,16 @@ if [ -f "$ENV_FILE" ]; then
   gitq ls-files --error-unmatch "$ENV_FILE" >/dev/null 2>&1 && fail "$ENV_FILE is tracked by git!"
   v=$(envval SECRET_KEY);      [ ${#v} -ge 40 ] && pass "SECRET_KEY length ${#v}" || fail "SECRET_KEY too short (${#v} chars)"
   v=$(envval REDIS_PASSWORD);  [ ${#v} -ge 20 ] && pass "REDIS_PASSWORD set" || fail "REDIS_PASSWORD missing/short"
+  v=$(envval COLLIDER_SECRET); [ ${#v} -ge 32 ] && pass "COLLIDER_SECRET set" || warn "COLLIDER_SECRET missing/short (collider does not check client tokens)"
+  v=$(envval LIVEKIT_API_SECRET)
+  if echo "$v" | grep -q 'local-dev-only'; then fail "LIVEKIT_API_SECRET is the dev value from .env (docker run --rm livekit/livekit-server generate-keys)"
+  elif [ ${#v} -ge 32 ]; then pass "LIVEKIT_API_SECRET length ${#v}"
+  else fail "LIVEKIT_API_SECRET missing/short (${#v} chars, needs 32+)"; fi
+  if [ "$(envval VIDEOCHAT_SFU | tr 'A-Z' 'a-z')" = "true" ]; then
+    case "$(envval LIVEKIT_URL)" in wss://*) pass "LIVEKIT_URL uses wss://" ;; *) fail "LIVEKIT_URL must be wss://<domain> (got '$(envval LIVEKIT_URL)')" ;; esac
+    [ "$(envval LIVEKIT_TURN_ENABLED | tr 'A-Z' 'a-z')" = "false" ] && warn "LIVEKIT_TURN_ENABLED=false: callers behind strict firewalls cannot connect"
+    [ "$(envval LIVEKIT_USE_EXTERNAL_IP | tr 'A-Z' 'a-z')" = "false" ] && warn "LIVEKIT_USE_EXTERNAL_IP=false: browsers get LIVEKIT_NODE_IP=$(envval LIVEKIT_NODE_IP)"
+  fi
   v=$(envval DJANGO_DEBUG | tr 'A-Z' 'a-z'); [ "$v" = "true" ] || [ "$v" = "1" ] && fail "DJANGO_DEBUG is on" || pass "DJANGO_DEBUG off"
   v=$(envval VIDEOCHAT_ALLOWED_HOSTS); [ -n "$v" ] && [ "$v" != "*" ] && pass "VIDEOCHAT_ALLOWED_HOSTS=$v" || warn "VIDEOCHAT_ALLOWED_HOSTS not set (accepts any Host header)"
   v=$(envval HELPDESK_ALLOWED_HOSTS);  [ -n "$v" ] && [ "$v" != "*" ] && pass "HELPDESK_ALLOWED_HOSTS=$v" || warn "HELPDESK_ALLOWED_HOSTS not set (accepts any Host header)"
@@ -142,13 +153,27 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+section "LiveKit"
+if have docker && docker ps --format '{{.Names}}' | grep -qx livekit; then
+  pass "livekit running"
+  [ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' livekit)" = "host" ] && pass "livekit uses the host network" || warn "livekit not on the host network (UDP media through Docker NAT)"
+  # The Apache proxy (/rtc) is the only way to the signalling port.
+  ss -Htln 2>/dev/null | awk '{print $4}' | grep -qE '^(127\.0\.0\.1|\[::1\]):7880$' && pass "signalling on 127.0.0.1:7880" || warn "LiveKit signalling not on 127.0.0.1:7880"
+  have ufw && for r in 7881/tcp 7882/udp 443/udp 5349/tcp; do
+    ufw status 2>/dev/null | grep -qE "^$r\b" || warn "ufw has no rule for $r (LiveKit media/TURN, docs/livekit.md)"
+  done
+else
+  info "livekit container not running (needed once VIDEOCHAT_SFU=True)"
+fi
+
+# ---------------------------------------------------------------------------
 section "Containers"
 if have docker; then
   for c in $(docker ps --format '{{.Names}}'); do
     u=$(docker inspect -f '{{.Config.User}}' "$c"); [ -z "$u" ] && u=root
     info "$c runs as: $u"
   done
-  KNOWN='goserver|videochat_pyserver|redis|videochat_client|console_pyserver|console_db|pgadmin4_qh|quickhellou[-_].*'
+  KNOWN='goserver|videochat_pyserver|redis|videochat_client|livekit|console_pyserver|console_db|pgadmin4_qh|quickhellou[-_].*'
   [ -n "$KNOWN_CONTAINERS" ] && KNOWN="$KNOWN|$KNOWN_CONTAINERS"
   UNKNOWN=$(docker ps -a --format '{{.Names}}' | grep -v -E "^($KNOWN)$")
   [ -z "$UNKNOWN" ] && pass "no unknown containers" || { warn "containers not part of this project (verify, or list them in KNOWN_CONTAINERS):"; echo "$UNKNOWN" | sed 's/^/       /'; }

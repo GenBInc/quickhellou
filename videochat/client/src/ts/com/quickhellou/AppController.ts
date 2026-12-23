@@ -2,6 +2,7 @@ import { BaseUtils } from '../genb/base/utils/BaseUtils'
 import { HTMLUtils } from '../genb/base/utils/HTMLUtils'
 import { AppControllerEvent } from './AppControllerEvent'
 import { CallEvent } from './CallEvent'
+import { ParticipantInfo } from './application/model/ParticipantInfo'
 import { LoadingParams } from './LoadingParams'
 import { Util } from './Util'
 import { IconSet } from './IconSet'
@@ -676,6 +677,30 @@ export class AppController extends EventDispatcherService {
       CallEvent.LOCAL_VIDEO_MEDIA_CHANGE,
       (options: VideoTrackEventOptions) => {
         this.toggleVideoTrack(options)
+      },
+      this
+    )
+
+    // SFU calls: highlight speakers and bring them onto the page; show a
+    // screen share large (RemoteVideos / VideoGrid layout).
+    this.mediaCommunication.addEventListener(
+      CallEvent.ACTIVE_SPEAKERS_CHANGED,
+      (identities: string[]) => {
+        this.remoteVideos.setActiveSpeakers(identities)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.REMOTE_SCREEN_SHARE,
+      (data: any) => {
+        this.remoteVideos.setScreenSharing(data.sessionId, data.sharing)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.REMOTE_PARTICIPANT_INFO,
+      (info: ParticipantInfo) => {
+        this.remoteVideos.setParticipantInfo(info)
       },
       this
     )

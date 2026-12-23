@@ -1,0 +1,55 @@
+# LiveKit SFU for video calls (videochat/docker-compose.yml, service "livekit").
+# Docs: https://docs.livekit.io/home/self-hosting/deployment/ , docs/livekit.md
+#
+# No secrets here: this file is committed. Keys and host-specific values come
+# from environment variables that the compose file fills from prod.env:
+#   LIVEKIT_KEYS                                   API key and secret
+#   LIVEKIT_TURN_DOMAIN, LIVEKIT_TURN_CERT_FILE,   TURN/TLS certificate
+#   LIVEKIT_TURN_KEY_FILE, LIVEKIT_TURN_ENABLED
+#   LIVEKIT_RTC_USE_EXTERNAL_IP, NODE_IP           address given to browsers
+#   LIVEKIT_ROOM_MAX_PARTICIPANTS                  people per call
+# Each LIVEKIT_* variable overrides the matching key below.
+#
+# The container uses the host network (UDP media through Docker's NAT is slow
+# and loses the real client addresses), so ufw controls these ports directly.
+
+# Signalling (HTTP + websocket). Loopback only: Apache terminates TLS and
+# proxies wss://qhellou.com/rtc here (apache-conf/quickhellou-ssl.conf).
+# bind_addresses applies to this port only; the media and TURN ports below
+# listen on all interfaces.
+port: 7880
+bind_addresses:
+  - 127.0.0.1
+
+rtc:
+  # Media over UDP: one port for all participants (public).
+  udp_port: 7882
+  # Media over TCP when UDP is blocked (public).
+  tcp_port: 7881
+  # Find the public IP by STUN and hand it to browsers (the VPS is behind
+  # its provider's NAT or has several addresses).
+  use_external_ip: true
+
+room:
+  # Same limit as SFU_MAX_PARTICIPANTS in videochat/pyserver/qhv2/settings.py.
+  max_participants: 30
+  # Seconds an empty room is kept (nobody joined yet / everybody left).
+  empty_timeout: 300
+  departure_timeout: 20
+
+# Built-in TURN for networks that block UDP 7882 and TCP 7881: corporate
+# firewalls and proxies usually let 443/udp or TLS through. Credentials are
+# per participant and derived from the API secret, so there is no shared
+# TURN password. Relaying to loopback and private addresses is refused, and
+# relays are limited to this server's own media ports.
+turn:
+  enabled: true
+  # "domain" must match the certificate (LIVEKIT_TURN_DOMAIN).
+  # TURN over UDP. 443/udp is free: Apache serves HTTPS over TCP only.
+  udp_port: 443
+  # TURN over TLS. 443/tcp is Apache's, so TLS uses its own port; see
+  # docs/livekit.md for the trade-off.
+  tls_port: 5349
+
+logging:
+  level: info

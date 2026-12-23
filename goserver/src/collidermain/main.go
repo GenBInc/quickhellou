@@ -21,6 +21,12 @@ func main() {
 	log.Printf("Starting collider: tls = %t, port = %d, room-server=%q", *tls, *port, *roomSrv)
 
 	c := collider.NewCollider(*roomSrv)
+	// Shared with the room server, which hands out the client tokens.
+	secret := os.Getenv("COLLIDER_SECRET")
+	c.SetSecret(secret)
+	if secret == "" {
+		log.Printf("WARNING: COLLIDER_SECRET is not set: client tokens are not checked")
+	}
 	c.Run(*port, *tls)
 }
 

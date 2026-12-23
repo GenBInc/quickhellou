@@ -184,7 +184,7 @@ class Communication(models.Model):
         self.save()
 
     def is_closed(self):
-        return self.status in (self.STATUS_REJECTED)
+        return self.status in (self.STATUS_REJECTED,)
 
     def status_verbose(self):
         return dict(Communication.STATUS_CHOICES)[self.status]

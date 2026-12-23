@@ -30,6 +30,9 @@ export class LoadingParams {
       this.wssPostUrl = inlineLoadingParams.wss_post_url
       this.wssUrl = inlineLoadingParams.wss_url
       this.hostUrl = inlineLoadingParams.host_url
+      // Calls go through the LiveKit SFU (SfuCall) instead of the collider.
+      this.sfu =
+        inlineLoadingParams.sfu === true || inlineLoadingParams.sfu === 'true'
 
       if (BaseUtils.isObjectDefined(inlineLoadingParams.room_id)) {
         this.roomID = inlineLoadingParams.room_id
@@ -90,6 +93,7 @@ export class LoadingParams {
   public videoRecvCodec: string
   public videoFec: string
   public hostUrl: string
+  public sfu: boolean = false
 
   public messages: any[]
 

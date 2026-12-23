@@ -4,7 +4,7 @@ export class Enviroment {
   public static PRODUCTION: string = "production";
 
   public static LOCAL_HOSTNAME: string = "Computer";
-  public static SANDBOX_HOSTNAME: string =
-    "elara.genesi.pl" || "test.venturevisa.com";
+  // Was `"elara.genesi.pl" || "test.venturevisa.com"`, which is always the first.
+  public static SANDBOX_HOSTNAME: string = "elara.genesi.pl";
   public static PRODUCTION_HOSTNAME: string = "deposit.venturevisa.com";
 }

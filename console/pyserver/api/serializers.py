@@ -4,6 +4,7 @@ from dashboard.models import (
     Communication,
     CommunicationSession,
 )
+from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 from rest_framework.serializers import (CharField, IntegerField)
 
@@ -41,13 +42,17 @@ class CommunicationSerializer(serializers.ModelSerializer):
 
     def create(self, validated_data):
 
-        widget = Widget.objects.get(uuid=validated_data['widget_uuid'])
+        try:
+            widget = Widget.objects.filter(uuid=validated_data['widget_uuid']).first()
+        except (ValueError, DjangoValidationError):  # not a UUID
+            widget = None
+        if widget is None:
+            raise serializers.ValidationError({'widget_uuid': 'Unknown widget.'})
 
         # get user
-        try:
-            client_user = User.objects.get(id=validated_data['caller_id'])
-        except:
-            print('no user by given id', validated_data['caller_id'])
+        client_user = User.objects.filter(id=validated_data['caller_id']).first()
+        if client_user is None:
+            raise serializers.ValidationError({'caller_id': 'Unknown user.'})
 
         # get or create communication
         try:

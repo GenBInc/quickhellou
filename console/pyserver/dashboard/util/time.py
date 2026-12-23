@@ -1,4 +1,4 @@
-from zoneinfo import ZoneInfo
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from re import (
     search,
     compile,
@@ -20,6 +20,9 @@ from django.utils.timezone import make_aware
 from django.utils import timezone
 
 TIMEZONE_UTC = ZoneInfo('UTC')
+
+# Appointments in these states hold their time slot.
+BLOCKING_STATUSES = (Communication.STATUS_PENDING, Communication.STATUS_OPEN)
 
 TIME_FORMAT: str = '%I:%M %p'
 DAY_TIME_FORMAT: str = '%d %I:%M %p'
@@ -233,7 +236,8 @@ def filter_upcoming_hours(
         working_time_aware: datetime = make_aware(
             working_time, user.tzinfo)
         today_working_time: datetime = now.replace(hour=working_time_aware.hour,
-                                                   minute=working_time_aware.minute)
+                                                   minute=working_time_aware.minute,
+                                                   second=0, microsecond=0)
         if now < today_working_time:
             upcoming_dates.append(today_working_time)
     return upcoming_dates
@@ -245,47 +249,49 @@ def filter_available_hours(
     appointments: list[Communication],
     upcoming_working_hours: list
 ) -> list:
-    """Filters available hours.
+    """Filters out the working hours already taken by an appointment.
 
     Args:
         user (User): the user
         day (datetime): the current day
         appointments (list[Communication]): the appointments list
-        upcoming_working_hours (list): working hours
+        upcoming_working_hours (list): working hours, aware datetimes
 
     Returns:
         list: the hours list
     """
+    # Compare instants: appointments are stored in UTC, working hours are in
+    # the operator's timezone. (This used to compare a datetime with a date,
+    # which never matched, so booked hours were offered again.)
+    busy: set = {
+        appointment.datetime.astimezone(TIMEZONE_UTC)
+        for appointment in appointments
+        if appointment.status in BLOCKING_STATUSES and appointment.datetime
+    }
+    return [
+        working_time for working_time in upcoming_working_hours
+        if working_time.astimezone(TIMEZONE_UTC) not in busy
+    ]
 
-    # Collect appointment from current date
-    appointments = list(filter(lambda appointment: (
-        appointment.datetime.date().__eq__(day)), appointments))
 
-    # If there are no busy appointments for current date, return the upcoming dates list
-    if not appointments.__len__():
-        return upcoming_working_hours
+def is_working_hour(user: User, slot: datetime) -> bool:
+    """True when |slot| starts one of the user's bookable working hours."""
+    local: datetime = slot.astimezone(user.tzinfo)
+    day_hours: list = collect_weekly_hours(user).get(local.strftime('%w')) or []
+    return any(
+        hour.hour == local.hour and hour.minute == local.minute
+        for hour in day_hours
+    )
 
-    now: datetime = datetime.now(user.tzinfo)
 
-    # Create busy, user timezone aware dates list
-    busy_terms: list = []
-    for appointment in appointments:
-        busy_terms.append(appointment.datetime.replace(tzinfo=user.tzinfo))
-
-    available_dates: list = []
-    for working_time in upcoming_working_hours:
-        # Create the today's date out of hour an minute taken from working time and current date
-        today_working_time: datetime = now.replace(year=day.year, month=day.month, day=day.day, hour=working_time.hour,
-                                                   minute=working_time.minute, second=0, microsecond=0)
-        # Check if working hour is busy
-        is_available = list(filter(lambda busy_term: (
-            busy_term.__eq__(today_working_time)), busy_terms)).__len__()
-
-        # If hour is available, add it to the list
-        if not is_available:
-            available_dates.append(today_working_time)
-
-    return available_dates
+def parse_timezone(timezone_key: str):
+    """The ZoneInfo for |timezone_key|, or None if it isn't a valid zone."""
+    if not timezone_key or len(timezone_key) > 64:
+        return None
+    try:
+        return ZoneInfo(timezone_key)
+    except (ZoneInfoNotFoundError, ValueError):
+        return None
 
 
 def set_timezone(timezone_key: str):
@@ -294,8 +300,8 @@ def set_timezone(timezone_key: str):
     Args:
         timezone_key (str): the timezone key
     """
-    if timezone_key:
-        zone_info: ZoneInfo = ZoneInfo(timezone_key)
+    zone_info = parse_timezone(timezone_key)
+    if zone_info:
         timezone.activate(zone_info)
 
 
@@ -303,39 +309,24 @@ def time_left_delta(datetime_to: datetime) -> timedelta:
     """Returns time left to given datetime as time diff.
 
     Args:
-        datetime_to (datetime): end date time 
+        datetime_to (datetime): end date time
 
     Returns:
         str: the time delta
     """
-    datetime_from: datetime = make_aware(datetime.now())
-    return datetime_to - datetime_from
+    return datetime_to - timezone.now()
 
 
 def one_day_left_delta(datetime_to: datetime) -> bool:
-    """Checks if one day left to date.
-
-    Args:
-        datetime_to (datetime): the end date
-
-    Returns:
-        bool: True if one day left
-    """
+    """Checks if about one day (23 to 24 hours) is left to date."""
     delta: timedelta = time_left_delta(datetime_to)
-    return delta.days == 1 and delta.seconds < (60 * 60 * 1.5)
+    return timedelta(hours=23) < delta <= timedelta(hours=24)
 
 
 def one_hour_left_delta(datetime_to: datetime) -> bool:
-    """Checks if one hour left to date.
-
-    Args:
-        datetime_to (datetime): the end date
-
-    Returns:
-        bool: True if one hour left
-    """
+    """Checks if at most one hour is left to date."""
     delta: timedelta = time_left_delta(datetime_to)
-    return delta.days == 0 and delta.seconds in range(60 * 60, (60 * 60 * 1.5) - 1)
+    return timedelta(0) < delta <= timedelta(hours=1)
 
 
 def time_left_verbose(datetime_to: datetime) -> str:

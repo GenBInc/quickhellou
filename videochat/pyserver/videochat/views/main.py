@@ -18,7 +18,6 @@ from email.mime.base import MIMEBase
 from email.utils import COMMASPACE, formatdate, make_msgid
 from email.encoders import encode_base64
 
-import pickle
 import redis
 
 from django.shortcuts import render, redirect
@@ -33,7 +32,9 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
 from .main_classes  import Room
-from .security import is_rate_limited, client_ip, sanitize_message, clean_header
+from .security import (is_rate_limited, client_ip, sanitize_message, clean_header,
+  CLIENT_TOKEN_PARAM, client_token, session_update_token, has_client_token)
+from . import livekit
 
 ###
 
@@ -42,13 +43,25 @@ redis_port = int(os.environ.get('REDIS_PORT'))
 redis_password = os.environ.get('REDIS_PASSWORD') or None
 redis_client = redis.Redis(host=redis_host, port=redis_port, password=redis_password, db=0)
 
-# Mesh calls: every participant sends to every other one, so keep rooms small.
-MAX_ROOM_OCCUPANCY = 8
+
+
+def max_room_occupancy():
+  """People per room: small for mesh calls, larger through the SFU (settings.py)."""
+  if livekit.is_enabled():
+    return settings.SFU_MAX_PARTICIPANTS
+  return settings.MESH_MAX_PARTICIPANTS
+
 # Room ids are UUIDs (console) or short slugs; anything longer is abuse.
 MAX_ROOM_ID_LENGTH = 64
 # Every join can create a room in Redis: cap joins per visitor IP and minute.
-JOIN_RATE_LIMIT = int(os.environ.get('JOIN_RATE_LIMIT', 30))
+# Room for a full 30-person call from one office NAT plus some rejoins.
+JOIN_RATE_LIMIT = int(os.environ.get('JOIN_RATE_LIMIT', 60))
 RESPONSE_RATE_LIMITED = 'RATE_LIMITED'
+RESPONSE_INVALID_TOKEN = 'INVALID_TOKEN'
+
+def invalid_token_response():
+  """For room calls without the client token /join handed out (see security.py)."""
+  return HttpResponse(json.dumps({'result': RESPONSE_INVALID_TOKEN}), status=403)
 
 # Rooms expire after this many seconds without any update (refreshed on every write).
 ROOM_TTL_SECONDS = int(os.environ.get('ROOM_TTL_SECONDS', 86400))
@@ -64,17 +77,14 @@ def room_lock(key):
 
 def load_room(key):
   """Return the Room stored under key, or None. Call inside room_lock(key) when modifying it."""
-  room_bytes = redis_client.get(key)
-  if room_bytes is None:
-    return None
-  return pickle.loads(room_bytes)  # may also be None for legacy keys
+  return Room.from_json(redis_client.get(key))
 
 def save_room(key, room):
   """Store a room with a TTL, or delete the key when the room is gone."""
   if room is None:
     redis_client.delete(key)
   else:
-    redis_client.set(key, pickle.dumps(room), ex=ROOM_TTL_SECONDS)
+    redis_client.set(key, room.to_json(), ex=ROOM_TTL_SECONDS)
 
 class MainPage(View):
   def get(self, request, *args, **kwargs):   
@@ -104,7 +114,7 @@ class JoinPage(View):
 
         # Checked here, under the lock, and not only when the page loads:
         # POST /join is public and can be called directly.
-        if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
+        if room.get_occupancy() >= max_room_occupancy():
           return {'error': settings.RESPONSE_ROOM_FULL, 'sessions': [],
             'messages': [], 'room_state': str(room)}
 
@@ -156,6 +166,12 @@ class JoinPage(View):
     if is_rate_limited(redis_client, 'join', client_ip(request), JOIN_RATE_LIMIT, 60):
       return self.write_response(RESPONSE_RATE_LIMITED, {}, [])
     client_id = self.generate_uuid()
+    if livekit.is_enabled():
+      # SFU calls: LiveKit keeps the room, its participants and the limit
+      # (room.max_participants); nothing is stored here, so there is nothing
+      # to clean up when a tab closes without /leave.
+      print('JoinPage: User %s joins SFU room %s' % (client_id, room_id))
+      return self.write_room_parameters(room_id, client_id, [], [])
     result = self.add_client_to_room(request, room_id, client_id)
     if result['error'] is not None:
       print('JoinPage: Join to room %s refused: %s' % (room_id, result['error']))
@@ -216,6 +232,8 @@ class LeavePage(View):
   def post(self, request, *args, **kwargs):
     room_id = kwargs['room_id']
     client_id = kwargs['client_id']
+    if not has_client_token(request, room_id, client_id):
+      return invalid_token_response()
     print('LeavePage: client %s' % (client_id))
     self.remove_client_from_room(request.META['HTTP_HOST'], room_id, client_id)
     # Notify the collider outside the lock.
@@ -286,7 +304,7 @@ class SchedulerPageWithRoomSelect(View):
     if room is None:
       return render(request, 'scheduler.html')
     print('SchedulerPageWithRoomSelect: Room ' + room_id + ' has state ' + str(room))
-    if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
+    if room.get_occupancy() >= max_room_occupancy():
       print('Room ' + room_id + ' is full')
     params = get_room_parameters(self.request, room_id, None, None)
     return render(request, 'scheduler.html', params)
@@ -299,6 +317,8 @@ class ConsumePage(View):
     room_id = kwargs['room_id']
     session_id = kwargs['session_id']
     client_id = kwargs['client_id']
+    if not has_client_token(request, room_id, client_id):
+      return invalid_token_response()
     host_url = request.META['HTTP_HOST']
     key = get_redis_key_for_room(host_url, room_id)
     with room_lock(key):
@@ -339,6 +359,8 @@ class MessagePage(View):
   def post(self, request, *args, **kwargs):
     room_id = kwargs['room_id']
     client_id = kwargs['client_id']
+    if not has_client_token(request, room_id, client_id):
+      return invalid_token_response()
     room = get_room(request.META['HTTP_HOST'], room_id)
     if room is None:
       logging.warning('MessagePage: Unknown room: ' + room_id)
@@ -369,6 +391,8 @@ class SessionMessagePage(View):
     room_id = kwargs['room_id']
     session_id = kwargs['session_id']
     client_id = kwargs['client_id']
+    if not has_client_token(request, room_id, client_id):
+      return invalid_token_response()
     host_url = request.META['HTTP_HOST']
     message_json = self.request.body
     result = self.save_message_from_session_client(
@@ -554,14 +578,11 @@ class RoomPage(View):
     checkIfRedirect(request)
     # Check if room is full.
     key = get_redis_key_for_room(request.META['HTTP_HOST'], room_id)
-    room_bytes = redis_client.get(key)  
-    room = None
-    if room_bytes is not None:
-      room = pickle.loads(room_bytes)
+    room = load_room(key)
     if room is not None:
       print('RoomPage: Room ' + room_id + ' has state ' + str(room))
       check_clients_availability('RoomPage', room.get_clients())
-      if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
+      if room.get_occupancy() >= max_room_occupancy():
         print('Room ' + room_id + ' is full')
         return render(request, 'full_template.html', {})
     else:
@@ -581,11 +602,10 @@ class RoomPageWithAdditionalParam(View):
     checkIfRedirect(request)
     # Check if room is full.
     key = get_redis_key_for_room(request.META['HTTP_HOST'], room_id)      
-    room_bytes = redis_client.get(key)  
-    if room_bytes is not None:
-      room = pickle.loads(room_bytes)
+    room = load_room(key)
+    if room is not None:
       print('RoomPageWithAdditionalParam: Room ' + room_id + ' has state ' + str(room))
-      if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
+      if room.get_occupancy() >= max_room_occupancy():
         print('Room ' + room_id + ' is full')
         return render(request, 'full_template.html', {})
     else:
@@ -754,7 +774,9 @@ def get_room_parameters(request, room_id, client_id, sessions):
         'wss_post_url': wss_post_url,
         'host_url': host_url,
         'bypass_join_confirmation': json.dumps(bypass_join_confirmation),
-        'version_info': json.dumps(get_version_info())
+        'version_info': json.dumps(get_version_info()),
+        # Calls go through the LiveKit SFU; the client then skips the collider.
+        'sfu': json.dumps(livekit.is_enabled()),
     }
 
     if room_id is not None:
@@ -772,6 +794,10 @@ def get_room_parameters(request, room_id, client_id, sessions):
 
     if client_id is not None:
         params['client_id'] = client_id
+        if room_id is not None:
+            params['client_token'] = client_token(room_id, client_id)
+            params.update(livekit.room_parameters(
+              room_id, client_id, request.GET.get('name')))
     if sessions is not None:
         params['sessions'] = sessions
     else:
@@ -931,11 +957,10 @@ def append_url_arguments(request, link):
   return link
 def get_room(host, room_id):
   key = get_redis_key_for_room(host, room_id)
-  room_bytes = redis_client.get(key)
-  if room_bytes is None:
+  room = load_room(key)
+  if room is None:
     logging.warning("Room for key %s doesn't exists in the Redis store." % key)
-    return None
-  return pickle.loads(room_bytes)
+  return room
 
 def _post_to_collider(url, message):
   """POST to the collider over a pooled connection; returns None on network error/timeout."""
@@ -948,12 +973,15 @@ def _post_to_collider(url, message):
 def post_request_to_collider(request, url, message):
   wss_url, wss_post_url = get_wss_parameters(request)
   post_url = wss_post_url + '/' + url + '?y=1'
+  if url.startswith('session-update/'):
+    post_url += '&%s=%s' % (CLIENT_TOKEN_PARAM, session_update_token(url[len('session-update/'):]))
   print('Post request to collider with url', post_url)
   return _post_to_collider(post_url, message)
 
 def send_message_to_collider(request, room_id, client_id, message):
   wss_url, wss_post_url = get_wss_parameters(request)
-  url = wss_post_url + '/' + room_id + '/' + client_id + '?x=1'
+  url = wss_post_url + '/' + room_id + '/' + client_id + '?x=1&%s=%s' % (
+    CLIENT_TOKEN_PARAM, client_token(room_id, client_id))
   print('Forwarding message to collider for room ' + room_id +
          ' client ', client_id, 'with url', url )
   return _post_to_collider(url, message)

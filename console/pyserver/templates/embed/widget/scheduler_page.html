@@ -27,7 +27,7 @@
     {% for hour in day.time %}
       <div
           class="fc scheduler__button scheduler__button--time scheduler__time"
-          data-time="{{ day.date }} {{ hour|date:'h:i A' }}"
+          data-time="{{ hour|date:'Y-m-d h:i A' }}"
         >
           <span class="scheduler__button-text">{{ hour|date:"h:i A" }}</span>
         </div>      

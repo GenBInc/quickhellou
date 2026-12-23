@@ -96,6 +96,14 @@ turn
 ```
 [Read docs/turn.md](docs/turn.md) for installation guidelines.
 
+### LiveKit SFU
+
+Media server for group calls (up to 30 people), with its own TURN server.
+```
+livekit
+```
+[Read docs/livekit.md](docs/livekit.md) for setup, ports and load tests.
+
 
 ## Quick Hellou Install and Run
 

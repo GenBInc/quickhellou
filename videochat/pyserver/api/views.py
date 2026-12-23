@@ -14,6 +14,8 @@ from rest_framework.decorators import (action, api_view, permission_classes)
 
 from django.conf import settings
 
+from videochat.views import livekit
+
 # Create your views here.
 
 
@@ -153,7 +155,9 @@ def get_room_parameters(request, room_id, client_id, sessions):
         'wss_post_url': wss_post_url,
         'bypass_join_confirmation': bypass_join_confirmation,
         'host_url': host_url,
-        'version_info': get_version_info()
+        'version_info': get_version_info(),
+        # Calls go through the LiveKit SFU; the client then skips the collider.
+        'sfu': livekit.is_enabled(),
     }
 
     if room_id is not None:

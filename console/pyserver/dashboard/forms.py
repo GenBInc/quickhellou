@@ -3,6 +3,9 @@ from re import (
     Pattern,
 )
 from zoneinfo import ZoneInfo
+from django.db import transaction
+from django.utils import timezone
+from accounts.backends import is_console_operator
 from django.conf import settings
 from django.utils.timezone import make_aware
 from django import forms
@@ -36,7 +39,13 @@ from dashboard.emails import (
     message_url,
     cancel_url,
 )
-from dashboard.util.time import DATETIME_FORMAT
+from dashboard.util.time import (
+    DATETIME_FORMAT,
+    BLOCKING_STATUSES,
+    TIMEZONE_UTC,
+    is_working_hour,
+    parse_timezone,
+)
 import datetime
 
 
@@ -480,72 +489,120 @@ class ScheduleDatetimeForm(forms.Form):
     datetime = forms.CharField(required=True)
 
 
+class SlotTaken(Exception):
+    """The chosen time was booked by someone else."""
+
+
 class ContactInformationForm(forms.Form):
     """Contact information form
     """
-    datetime = forms.CharField(required=True)
-    timezone = forms.CharField(required=True)
-    name = forms.CharField(required=True, initial='')
+    datetime = forms.CharField(required=True, max_length=32)
+    timezone = forms.CharField(required=True, max_length=64)
+    name = forms.CharField(required=True, initial='', max_length=256)
     email_address = forms.EmailField(required=True, initial='')
     phone_number = PhoneNumberField(required=False, max_length=15, initial='')
-    message = forms.CharField(required=False, initial='')
+    message = forms.CharField(required=False, initial='', max_length=4000)
+
+    def __init__(self, *args, widget: Widget = None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.widget = widget
+
+    def clean(self):
+        cleaned_data = super().clean()
+        datetime_str: str = cleaned_data.get('datetime')
+        timezone_str: str = cleaned_data.get('timezone')
+        if not datetime_str or not timezone_str:
+            return cleaned_data
+
+        zone = parse_timezone(timezone_str)
+        if zone is None:
+            raise ValidationError('Unknown timezone.')
+        try:
+            # The calendar shows the slots in the visitor's timezone.
+            local = datetime.datetime.strptime(datetime_str, DATETIME_FORMAT)
+        except ValueError:
+            raise ValidationError('Invalid date.')
+        schedule_datetime_utc = local.replace(tzinfo=zone).astimezone(TIMEZONE_UTC)
+
+        if schedule_datetime_utc <= timezone.now():
+            raise ValidationError('This time has already passed. Please choose another one.')
+        operator = self.widget.last_editor if self.widget else None
+        if operator is None or not is_working_hour(operator, schedule_datetime_utc):
+            raise ValidationError('This time is not available. Please choose another one.')
+
+        cleaned_data['schedule_datetime_utc'] = schedule_datetime_utc
+        return cleaned_data
 
     def create_appointment(
         self,
         widget: Widget,
     ):
+        """Books the appointment and sends the notifications.
+
+        Raises SlotTaken if the time was booked in the meantime.
+        """
         client_name: str = self.cleaned_data['name']
         email_address: str = self.cleaned_data['email_address']
         phone_number: str = self.cleaned_data['phone_number']
         message: str = self.cleaned_data['message']
         datetime_str: str = self.cleaned_data['datetime']
         timezone_str: str = self.cleaned_data['timezone']
+        schedule_datetime_utc = self.cleaned_data['schedule_datetime_utc']
 
-        # Get or create user
-        client_user, created = User.objects.get_or_create(
-            email=email_address,
-            defaults={
-                'client_board': widget.client_board
-            }
-        )
+        with transaction.atomic():
+            # Bookings of a board are serialized on its widget row, so two
+            # visitors can't both take the same time.
+            Widget.objects.select_for_update().get(pk=widget.pk)
+            if Communication.objects.filter(
+                client_board=widget.client_board,
+                datetime=schedule_datetime_utc,
+                status__in=BLOCKING_STATUSES,
+            ).exists():
+                raise SlotTaken()
 
-        # Get or create user profile
-        Profile.objects.get_or_create(
-            user_id=client_user.id,
-            defaults={
-                'phone': phone_number,
-                'full_name': client_name
-            }
-        )
-
-        # Convert front user specific timezone for schedule date into UTC
-        schedule_datetime: datetime = datetime.datetime.strptime(
-            datetime_str, DATETIME_FORMAT).replace(tzinfo=ZoneInfo(timezone_str))
-        schedule_datetime_utc: datetime = schedule_datetime.astimezone(
-            tz=TIMEZONE_UTC)
-
-        # Get or create communication
-        appointment: Communication = Communication.objects.create(
-            caller=client_user,
-            caller_name=client_name,
-            client_board=widget.client_board,
-            status=Communication.STATUS_PENDING,
-            widget=widget,
-            datetime=schedule_datetime_utc,
-        )
-
-        # Encode communication short URL for videochat room id.
-        appointment.encode_short_url()
-
-        if message:
-            # Create communication session
-            message_session: CommunicationSession = CommunicationSession.objects.create_message(
-                communication=appointment,
-                attendant=client_user,
-                message=message,
-                type=2
+            # Get or create user
+            client_user, created = User.objects.get_or_create(
+                email=email_address,
+                defaults={
+                    'client_board': widget.client_board
+                }
             )
-            message_session.save()
+
+            # Get or create user profile
+            profile, profile_created = Profile.objects.get_or_create(
+                user_id=client_user.id,
+                defaults={
+                    'phone': phone_number,
+                    'full_name': client_name
+                }
+            )
+            # Reminders show the time in the visitor's timezone.
+            if not is_console_operator(client_user) and profile.timezone != timezone_str:
+                profile.timezone = timezone_str
+                profile.save(update_fields=['timezone'])
+
+            # Get or create communication
+            appointment: Communication = Communication.objects.create(
+                caller=client_user,
+                caller_name=client_name,
+                client_board=widget.client_board,
+                status=Communication.STATUS_PENDING,
+                widget=widget,
+                datetime=schedule_datetime_utc,
+            )
+
+            # Encode communication short URL for videochat room id.
+            appointment.encode_short_url()
+
+            if message:
+                # Create communication session
+                message_session: CommunicationSession = CommunicationSession.objects.create_message(
+                    communication=appointment,
+                    attendant=client_user,
+                    message=message,
+                    type=2
+                )
+                message_session.save()
 
         # Send notifications
         return send_create_appointment_notifications(

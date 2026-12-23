@@ -5,6 +5,9 @@ import { BaseUtils } from '../../genb/base/utils/BaseUtils'
 import { RemoteVideosEvent } from './model/RemoteVideosEvent'
 import { Log } from '../../genb/base/utils/Log'
 import { RegisterOptions } from './model/RegisterOptions'
+import { LayoutMode, LayoutPlan, VideoGrid } from './VideoGrid'
+import { ParticipantInfo } from './model/ParticipantInfo'
+import { DisplayName } from './DisplayName'
 
 /**
  * Remote videos controller
@@ -36,6 +39,31 @@ export class RemoteVideos extends EventDispatcherService {
   private static MAX_ADD_STREAM_ATTEMPTS: number = 30
   private static ADD_STREAM_RETRY_MS: number = 2000
 
+  // --- Layout (VideoGrid) ---------------------------------------------------
+  /** Tile ids in display order: arrival order, recent speakers moved up. */
+  private order: string[] = []
+  /** Mode chosen with the layout button. */
+  private userMode: LayoutMode = 'grid'
+  private page: number = 0
+  /** Tile clicked to be shown large. */
+  private pinnedId: string = null
+  /** Tile of whoever shares a screen (SFU calls). */
+  private screenSharerId: string = null
+  /** Screen share the user switched away from with the layout button. */
+  private screenDismissedId: string = null
+  /** Current speaker shown large in spotlight mode. */
+  private speakerStageId: string = null
+  private speaking: string[] = []
+  private lastSpoke: Map<string, number> = new Map<string, number>()
+  private layoutBar: HTMLElement
+  private layoutFrame: number = 0
+
+  // --- Names and muted state (SFU calls) ------------------------------------
+  private infos: Map<string, ParticipantInfo> = new Map<string, ParticipantInfo>()
+  /** This user's name; the name button is shown while renameHandler is set. */
+  private localName: string = ''
+  private renameHandler: (name: string) => void = null
+
   /**
    * Creates an instance of RemoteVideos.
    *
@@ -66,6 +94,9 @@ export class RemoteVideos extends EventDispatcherService {
       },
       false
     )
+    window.addEventListener('resize', (): void => {
+      this.scheduleLayout()
+    })
   }
 
   /**
@@ -77,6 +108,109 @@ export class RemoteVideos extends EventDispatcherService {
    */
   public remove(videoId: string) {
     this.videos.delete(videoId)
+    this.infos.delete(videoId)
+    this.order = this.order.filter((id: string) => id !== videoId)
+    this.lastSpoke.delete(videoId)
+    if (this.pinnedId === videoId) {
+      this.pinnedId = null
+    }
+    if (this.screenSharerId === videoId) {
+      this.screenSharerId = null
+    }
+    if (this.speakerStageId === videoId) {
+      this.speakerStageId = null
+    }
+  }
+
+  /**
+   * Marks who is speaking now (SFU calls): their tiles are highlighted, the
+   * spotlight follows them, and a speaker on another page is brought onto
+   * the current one in place of whoever spoke least recently.
+   *
+   * @param {string[]} ids tile ids of the remote speakers, loudest first
+   * @memberof RemoteVideos
+   */
+  public setActiveSpeakers(ids: string[]): void {
+    const now: number = Date.now()
+    this.speaking = ids.filter((id: string) => this.videos.has(id))
+    this.speaking.forEach((id: string) => this.lastSpoke.set(id, now))
+    this.videos.forEach((video: RemoteVideo, id: string) => {
+      const wrap: HTMLElement = video.element.parentElement
+      if (wrap) {
+        wrap.classList.toggle('is-speaking', this.speaking.indexOf(id) >= 0)
+      }
+    })
+    // Keep the speaker on stage until they stop: no flicker between two.
+    if (this.speaking.length > 0 && this.speaking.indexOf(this.speakerStageId) < 0) {
+      this.speakerStageId = this.speaking[0]
+    }
+    this.speaking.forEach((id: string) => {
+      const plan: LayoutPlan = this.planLayout()
+      if (plan.visible.indexOf(id) < 0) {
+        this.swapWithLeastRecentSpeaker(id, plan)
+      }
+    })
+    this.updateVideoElementsLayout()
+  }
+
+  /**
+   * Shows a screen share large while it lasts (SFU calls).
+   *
+   * @param {string} id tile id of the sharer
+   * @param {boolean} sharing
+   * @memberof RemoteVideos
+   */
+  public setScreenSharing(id: string, sharing: boolean): void {
+    if (sharing) {
+      this.screenSharerId = id
+    } else if (this.screenSharerId === id) {
+      this.screenSharerId = null
+    }
+    this.updateVideoElementsLayout()
+  }
+
+  /**
+   * Shows a participant's name and muted microphone / camera on its tile.
+   *
+   * @param {ParticipantInfo} info
+   * @memberof RemoteVideos
+   */
+  public setParticipantInfo(info: ParticipantInfo): void {
+    this.infos.set(info.sessionId, info)
+    this.applyParticipantInfo(info.sessionId)
+  }
+
+  /**
+   * Shows this user's name in the layout bar, where clicking it changes it.
+   *
+   * @param {string} name current name ('' for none); null ends the call's
+   *   name button
+   * @param {function} [onRename] called with the new name the user typed;
+   *   kept from an earlier call when left out
+   * @memberof RemoteVideos
+   */
+  public setLocalName(name: string, onRename?: (name: string) => void): void {
+    if (name === null) {
+      this.localName = ''
+      this.renameHandler = null
+    } else {
+      this.localName = name
+      if (onRename) {
+        this.renameHandler = onRename
+      }
+    }
+    this.updateVideoElementsLayout()
+  }
+
+  /**
+   * Shows a tile large, or back in the grid when it already is.
+   *
+   * @param {string} id
+   * @memberof RemoteVideos
+   */
+  public togglePin(id: string): void {
+    this.pinnedId = this.pinnedId === id ? null : id
+    this.updateVideoElementsLayout()
   }
 
   /**
@@ -232,6 +366,14 @@ export class RemoteVideos extends EventDispatcherService {
       }
     })
     this.add(registerOptions.clientId, registerOptions.sessionId)
+    if (registerOptions.displayName && !this.infos.has(registerOptions.sessionId)) {
+      this.setParticipantInfo({
+        sessionId: registerOptions.sessionId,
+        displayName: registerOptions.displayName,
+        audioMuted: false,
+        videoMuted: false,
+      })
+    }
 
     this.updateVideoElementsLayout()
 
@@ -345,29 +487,35 @@ export class RemoteVideos extends EventDispatcherService {
    * @memberof RemoteVideos
    */
   public updateVideoElementsLayout(): void {
-    const activeVideoElementsSize: number = HTMLUtils.list(
-      'video.remote-video.active'
-    ).length
+    const container: HTMLElement = this.getContainer()
+    if (!container) {
+      return
+    }
+    const plan: LayoutPlan = this.planLayout()
+    this.page = plan.page
 
-    this.videos.forEach((video: RemoteVideo, sessionId: string) => {
-      const videoElement: HTMLElement = video.element.parentElement
-      videoElement.classList.remove(
-        'size--single',
-        'size--double',
-        'size--multi'
-      )
-      let sizeClass: string = 'size--single'
-      if (activeVideoElementsSize === 2) {
-        sizeClass = 'size--double'
+    container.classList.add('js-grid')
+    container.classList.toggle('js-mode--spotlight', plan.mode === 'spotlight')
+    container.style.gridTemplateColumns = `repeat(${plan.cols}, minmax(0, 1fr))`
+    container.style.gridTemplateRows =
+      plan.mode === 'spotlight'
+        ? 'minmax(0, 4fr) minmax(0, 1fr)'
+        : `repeat(${plan.rows}, minmax(0, 1fr))`
+
+    this.videos.forEach((video: RemoteVideo, id: string) => {
+      const wrap: HTMLElement = video.element.parentElement
+      if (!wrap) {
+        return
       }
-      if (activeVideoElementsSize > 2 && activeVideoElementsSize <= 4) {
-        sizeClass = 'size--multi'
-      }
-      if (activeVideoElementsSize > 4) {
-        sizeClass = 'size--large'
-      }
-      videoElement.classList.add(sizeClass)
+      const index: number = plan.visible.indexOf(id)
+      // display: none, so the SFU stops sending this video
+      wrap.classList.toggle('is-offstage', index < 0)
+      wrap.classList.toggle('is-stage', id === plan.stageId)
+      wrap.classList.toggle('is-pinned', id === this.pinnedId)
+      wrap.style.order = String(Math.max(index, 0))
+      wrap.style.gridColumn = id === plan.stageId ? '1 / -1' : ''
     })
+    this.updateLayoutBar(plan)
   }
 
   /**
@@ -394,7 +542,12 @@ export class RemoteVideos extends EventDispatcherService {
       const videoElementHtml: string = `<div class="remote-video-wrap ${videoElementClassName}--wrap">
         <div class="remote-video-fullscreen ${videoElementClassName}--fullscreen">
         </div><div class="video-loader js-active">
-        </div><video class="remote-video ${videoElementClassName}" autoplay playsinline></video></div>`
+        </div><video class="remote-video ${videoElementClassName}" autoplay playsinline></video>
+        <div class="remote-video-avatar" aria-hidden="true"></div>
+        <div class="remote-video-label">
+          <span class="remote-video-label__mic" title="Microphone off"></span>
+          <span class="remote-video-label__name"></span>
+        </div></div>`
       const videoElementContainerElement = HTMLUtils.get(
         '.videos-wrap'
       ) as HTMLElement
@@ -426,6 +579,17 @@ export class RemoteVideos extends EventDispatcherService {
       videoElement
     )
     this.videos.set(sessionId, remoteVideo)
+    this.order = this.order.filter((id: string) => id !== sessionId).concat(sessionId)
+
+    const wrapElement: HTMLElement = videoElement.parentElement
+    wrapElement.title = 'Click to show large'
+    wrapElement.addEventListener('click', (event: MouseEvent): void => {
+      const target: HTMLElement = event.target as HTMLElement
+      if (target && target.closest && target.closest('.remote-video-fullscreen')) {
+        return
+      }
+      this.togglePin(sessionId)
+    })
 
     const videoLoader: HTMLElement = HTMLUtils.get(
       `.${videoElementClassName}--wrap .video-loader`
@@ -443,8 +607,223 @@ export class RemoteVideos extends EventDispatcherService {
       videoElement.srcObject = knownStream
     }
 
+    this.applyParticipantInfo(sessionId)
     Log.info('RemoteVideos::add Remote video added ', sessionId)
     return remoteVideo
+  }
+
+  /** Name label, muted microphone icon and camera-off avatar of a tile. */
+  private applyParticipantInfo(id: string): void {
+    const video: RemoteVideo = this.videos.get(id)
+    const info: ParticipantInfo = this.infos.get(id)
+    const wrap: HTMLElement = video ? video.element.parentElement : null
+    if (!wrap || !info) {
+      return
+    }
+    const name: string = DisplayName.clean(info.displayName) || DisplayName.fallback(id)
+    wrap.classList.add('has-info')
+    wrap.classList.toggle('is-audio-muted', info.audioMuted)
+    wrap.classList.toggle('is-video-muted', info.videoMuted)
+    // textContent only: names come from other participants.
+    const label: HTMLElement = wrap.querySelector('.remote-video-label__name')
+    if (label) {
+      label.textContent = name
+    }
+    const avatar: HTMLElement = wrap.querySelector('.remote-video-avatar')
+    if (avatar) {
+      avatar.textContent = RemoteVideos.initials(name)
+    }
+    wrap.title = `${name}: click to show large`
+  }
+
+  /** Up to two letters for the camera-off placeholder ("Ann Smith" -> "AS"). */
+  private static initials(name: string): string {
+    const words: string[] = name.split(' ').filter((word: string) => word.length > 0)
+    const letters: string[] = words.slice(0, 2).map((word: string) => Array.from(word)[0])
+    return letters.join('').toUpperCase()
+  }
+
+  /** Layout input from the current state. */
+  private planLayout(): LayoutPlan {
+    const container: HTMLElement = this.getContainer()
+    const width: number = (container && container.clientWidth) || window.innerWidth
+    const height: number = (container && container.clientHeight) || window.innerHeight
+    let mode: LayoutMode = this.userMode
+    let stageId: string = this.speakerStageId
+    const sharer: string =
+      this.screenSharerId !== this.screenDismissedId ? this.screenSharerId : null
+    if (this.pinnedId) {
+      mode = 'spotlight'
+      stageId = this.pinnedId
+    } else if (sharer) {
+      mode = 'spotlight'
+      stageId = sharer
+    }
+    const ids: string[] = this.order.filter((id: string) => this.videos.has(id))
+    return VideoGrid.plan({ ids, width, height, mode, stageId, page: this.page })
+  }
+
+  /** Swaps a speaker that is off the page with a visible, quiet tile. */
+  private swapWithLeastRecentSpeaker(id: string, plan: LayoutPlan): void {
+    let quietest: string = null
+    plan.visible.forEach((visibleId: string) => {
+      if (visibleId === plan.stageId || this.speaking.indexOf(visibleId) >= 0) {
+        return
+      }
+      if (
+        quietest === null ||
+        (this.lastSpoke.get(visibleId) || 0) < (this.lastSpoke.get(quietest) || 0)
+      ) {
+        quietest = visibleId
+      }
+    })
+    if (quietest === null) {
+      return
+    }
+    const from: number = this.order.indexOf(id)
+    const to: number = this.order.indexOf(quietest)
+    this.order[from] = quietest
+    this.order[to] = id
+  }
+
+  private getContainer(): HTMLElement {
+    return document.querySelector('.videos-wrap') as HTMLElement
+  }
+
+  /** Relayout once per frame at most (window resizing). */
+  private scheduleLayout(): void {
+    if (this.layoutFrame) {
+      return
+    }
+    this.layoutFrame = window.requestAnimationFrame((): void => {
+      this.layoutFrame = 0
+      this.updateVideoElementsLayout()
+    })
+  }
+
+  /** Page buttons and the grid / speaker view switch above the tiles. */
+  private updateLayoutBar(plan: LayoutPlan): void {
+    const bar: HTMLElement = this.getLayoutBar()
+    if (!bar) {
+      return
+    }
+    const count: number = plan.visible.length === 0 ? 0 : this.order.length
+    const showPages: boolean = plan.pages > 1
+    const showMode: boolean = count >= 3 || plan.mode === 'spotlight'
+    const showName: boolean = this.renameHandler !== null
+    bar.classList.toggle('hidden', !showPages && !showMode && !showName)
+    ;['prev', 'page', 'next'].forEach((part: string) => {
+      bar.querySelector(`.video-layout-bar__${part}`).classList.toggle('hidden', !showPages)
+    })
+    bar.querySelector('.video-layout-bar__page').textContent = `${plan.page + 1} / ${plan.pages}`
+    const prev = bar.querySelector('.video-layout-bar__prev') as HTMLButtonElement
+    const next = bar.querySelector('.video-layout-bar__next') as HTMLButtonElement
+    prev.disabled = plan.page === 0
+    next.disabled = plan.page >= plan.pages - 1
+    const mode: HTMLElement = bar.querySelector('.video-layout-bar__mode')
+    mode.classList.toggle('hidden', !showMode)
+    mode.textContent = plan.mode === 'spotlight' ? 'Grid view' : 'Speaker view'
+    const nameButton: HTMLElement = bar.querySelector('.video-layout-bar__name')
+    const nameInput: HTMLInputElement = bar.querySelector('.video-layout-bar__name-input')
+    const editing: boolean = !nameInput.classList.contains('hidden')
+    nameButton.classList.toggle('hidden', !showName || editing)
+    if (!showName) {
+      nameInput.classList.add('hidden')
+    }
+    nameButton.textContent = this.localName ? `\u270e ${this.localName}` : 'Set your name'
+    nameButton.title = 'The name others see on your video'
+  }
+
+  private getLayoutBar(): HTMLElement {
+    const container: HTMLElement = this.getContainer()
+    if (!container) {
+      return null
+    }
+    if (this.layoutBar && this.layoutBar.parentElement === container) {
+      return this.layoutBar
+    }
+    container.insertAdjacentHTML(
+      'beforeend',
+      `<div class="video-layout-bar hidden">
+        <button type="button" class="video-layout-bar__prev" aria-label="Previous page">&lsaquo;</button>
+        <span class="video-layout-bar__page"></span>
+        <button type="button" class="video-layout-bar__next" aria-label="Next page">&rsaquo;</button>
+        <button type="button" class="video-layout-bar__mode"></button>
+        <button type="button" class="video-layout-bar__name hidden"></button>
+        <input type="text" class="video-layout-bar__name-input hidden"
+          maxlength="${DisplayName.MAX_LENGTH}" placeholder="Your name" aria-label="Your name">
+      </div>`
+    )
+    this.layoutBar = container.querySelector('.video-layout-bar') as HTMLElement
+    const on = (part: string, handler: () => void): void => {
+      this.layoutBar.querySelector(`.video-layout-bar__${part}`).addEventListener(
+        'click',
+        (event: Event): void => {
+          event.stopPropagation()
+          handler()
+          this.updateVideoElementsLayout()
+        }
+      )
+    }
+    on('prev', (): void => {
+      this.page -= 1
+    })
+    on('next', (): void => {
+      this.page += 1
+    })
+    on('mode', (): void => {
+      if (this.planLayout().mode === 'spotlight') {
+        // back to the grid, also away from a pin or a screen share
+        this.userMode = 'grid'
+        this.pinnedId = null
+        this.screenDismissedId = this.screenSharerId
+      } else {
+        this.userMode = 'spotlight'
+        this.screenDismissedId = null
+      }
+      this.page = 0
+    })
+    this.setupNameEditing(this.layoutBar)
+    return this.layoutBar
+  }
+
+  /** Name button: click to type a new name, Enter or leaving the field saves. */
+  private setupNameEditing(bar: HTMLElement): void {
+    const button: HTMLElement = bar.querySelector('.video-layout-bar__name')
+    const input: HTMLInputElement = bar.querySelector('.video-layout-bar__name-input')
+    const finish = (save: boolean): void => {
+      if (input.classList.contains('hidden')) {
+        return
+      }
+      input.classList.add('hidden')
+      const name: string = DisplayName.clean(input.value)
+      if (save && this.renameHandler && name !== this.localName) {
+        this.renameHandler(name)
+      }
+      this.updateVideoElementsLayout()
+    }
+    button.addEventListener('click', (event: Event): void => {
+      event.stopPropagation()
+      input.value = this.localName
+      input.classList.remove('hidden')
+      button.classList.add('hidden')
+      input.focus()
+      input.select()
+    })
+    input.addEventListener('click', (event: Event): void => {
+      event.stopPropagation()
+    })
+    input.addEventListener('keydown', (event: KeyboardEvent): void => {
+      event.stopPropagation() // no app shortcuts while typing
+      if (event.key === 'Enter') {
+        finish(true)
+      } else if (event.key === 'Escape') {
+        finish(false)
+      }
+    })
+    input.addEventListener('blur', (): void => {
+      finish(true)
+    })
   }
 
   /**

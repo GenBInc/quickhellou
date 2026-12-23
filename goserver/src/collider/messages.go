@@ -25,6 +25,8 @@ type wsClientMsg struct {
 	OtherID    string `json:"otherid"`
 	Msg        string `json:"msg"`
 	Persistant string `json:"persistant"`
+	// Token is the client token of a video room registration (see tokens.go).
+	Token string `json:"token"`
 }
 
 // wsServerMsg is a message sent to a client on behalf of another client.

@@ -75,13 +75,15 @@ class ClientSession:
   
   def get_initiator(self):
     for key, client in self.clients.items():
-      if (client.get_is_initiator):
+      if client.get_is_initiator():
         return client
-    return None;
+    # A session always has an initiator in practice; fall back to the first
+    # client, which is what this returned before.
+    return self.get_any_client()
 
   def get_other_client(self, client_id):
     for key, client in self.clients.items():
-      if key is not client_id:
+      if key != client_id:
         return client
     return None
 
@@ -416,3 +418,48 @@ class Room:
 
   def __str__(self):
     return self.clientSessions.get_state()
+
+  # Rooms are stored in Redis as JSON (they used to be pickled: loading a
+  # pickle runs code, so anyone able to write to Redis could run code here).
+  def to_dict(self):
+    sessions = []
+    for session_id, session in self.clientSessions.sessions.items():
+      sessions.append({
+        'id': session_id,
+        'messages': session.messages,
+        'clients': [
+          {'id': client.id, 'is_initiator': client.is_initiator, 'messages': client.messages}
+          for client in session.clients.values()
+        ],
+      })
+    return {'v': 1, 'sessions': sessions}
+
+  def to_json(self):
+    return json.dumps(self.to_dict())
+
+  @classmethod
+  def from_dict(cls, data):
+    room = cls()
+    for session_data in data['sessions']:
+      session = ClientSession(session_data['id'])
+      session.messages = list(session_data.get('messages', []))
+      for client_data in session_data['clients']:
+        client = Client(client_data['id'], bool(client_data['is_initiator']))
+        client.messages = list(client_data.get('messages', []))
+        session.add_client(client.id, client)
+      room.clientSessions.add_session(session.id, session)
+    return room
+
+  @classmethod
+  def from_json(cls, raw):
+    """The room stored in |raw|, or None if it isn't a JSON room (such as a
+    room pickled by an older version, which is ignored, not unpickled)."""
+    if raw is None:
+      return None
+    try:
+      data = json.loads(raw)
+    except (ValueError, UnicodeDecodeError):
+      return None
+    if not isinstance(data, dict) or data.get('v') != 1:
+      return None
+    return cls.from_dict(data)

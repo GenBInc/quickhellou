@@ -18,6 +18,23 @@ import { MediaConstraints } from '../model/MediaConstraints'
 import { MediaEvent } from '../model/MediaEvent'
 import { VideoTrackEventOptions } from '../model/VideoTrackEventOptions'
 import { ShareScreenEvent } from '../model/ShareScreenEvent'
+import { SfuCall, loadLiveKit } from './SfuCall'
+import { DisplayName } from '../DisplayName'
+import { RemoteVideos } from '../RemoteVideos'
+import { RemoteVideo } from '../RemoteVideo'
+
+/** What the facade needs from a call, mesh (Call) or SFU (SfuCall). */
+interface MediaCall {
+  setLocalStream(stream: MediaStream): void
+  toggleAudioUnMute(): void
+  toggleAudioMute(): void
+  toggleVideoMute(): void
+  getStartTime(): number
+  addDisplayMediaTracks(track: MediaStreamTrack): void
+  stopDisplayMedia(): void
+  broadcast(type: string, message: any): void
+  hangup(async: boolean): any
+}
 
 /**
  * MediaCommunication and media facade.
@@ -28,6 +45,8 @@ import { ShareScreenEvent } from '../model/ShareScreenEvent'
  */
 export class MediaCommunication extends EventDispatcherService {
   public call: Call
+  /** Set instead of call when loadingParams.sfu is on. */
+  private sfuCall: SfuCall
   private loadingParams: LoadingParams
   private colliderService: ColliderService
   private room: Room
@@ -36,6 +55,9 @@ export class MediaCommunication extends EventDispatcherService {
   /** Resolves when the last hangup (leave, bye, channel close) has finished. */
   private hangupPromise: Promise<any> = Promise.resolve()
   private isRestarting: boolean = false
+  /** Delays before each attempt to reopen a dropped signaling channel. */
+  private static RECONNECT_DELAYS_MS: number[] = [500, 1000, 2000, 4000]
+  private isReconnecting: boolean = false
   /** Remote clients that were already in the room when this client joined. */
   private clientIdsPresentAtJoin: Set<string> = new Set<string>()
 
@@ -100,6 +122,20 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public createCall(): Call {
+    if (this.loadingParams.sfu) {
+      if (!BaseUtils.isObjectDefined(this.sfuCall)) {
+        this.sfuCall = new SfuCall((identity: string): HTMLVideoElement => {
+          const tile: RemoteVideo = RemoteVideos.getInstance().get(identity)
+          return tile ? tile.element : null
+        })
+        this.setupSfuCallEvents()
+        // Fetch the SDK while the camera starts; connectSfu() waits for it.
+        loadLiveKit().catch((reason: any): void => {
+          Log.warn('LiveKit SDK preload failed', reason)
+        })
+      }
+      return this.call
+    }
     if (!BaseUtils.isObjectDefined(this.call)) {
       this.call = new Call(this.loadingParams)
       this.setupCallEvents()
@@ -108,11 +144,27 @@ export class MediaCommunication extends EventDispatcherService {
   }
 
   /**
+   * The current call: SFU or mesh.
+   *
+   * @readonly
+   * @private
+   * @type {MediaCall}
+   * @memberof MediaCommunication
+   */
+  private get media(): MediaCall {
+    return this.sfuCall || this.call
+  }
+
+  /**
    * Connects to remote services.
    *
    * @memberof MediaCommunication
    */
   public connect(): void {
+    if (this.loadingParams.sfu) {
+      this.connectSfu()
+      return
+    }
     this.clientIdsPresentAtJoin.clear()
     // Asynchronously open a WebSocket connection to the Collider service.
     const connectColliderPromise: Promise<any> = this.colliderService
@@ -136,6 +188,7 @@ export class MediaCommunication extends EventDispatcherService {
       .then((results: any): void => {
         const roomPyParams: any = results[1]
         this.loadingParams.clientID = roomPyParams.client_id
+        Util.clientToken = roomPyParams.client_token || ''
         const sessions: any[] = roomPyParams.sessions
         const sessionInit: SessionInit = new SessionInit()
         sessions.forEach((sessionObj: any) => {
@@ -182,6 +235,56 @@ export class MediaCommunication extends EventDispatcherService {
   }
 
   /**
+   * Joins through /join (client id, LiveKit token), then the LiveKit room.
+   * No collider: LiveKit does the signalling, presence and the room limit.
+   *
+   * @private
+   * @memberof MediaCommunication
+   */
+  private connectSfu(): void {
+    this.clientIdsPresentAtJoin.clear()
+    const sfuCall: SfuCall = this.sfuCall
+    let url: string = ''
+    let token: string = ''
+    const name: string = DisplayName.get()
+    this.joinRoom(DisplayName.joinQuery(window.location.search, name))
+      .then(async (params: any): Promise<void> => {
+        this.loadingParams.clientID = params.client_id
+        Util.clientToken = params.client_token || ''
+        url = params.livekit_url
+        token = params.livekit_token
+        if (!url || !token) {
+          throw new Error('The join response has no SFU credentials.')
+        }
+        // Publish the camera right away instead of renegotiating later.
+        await this.getMediaPromise.catch((): void => undefined)
+        const count: number = await sfuCall.join(url, token, (identity: string): void => {
+          this.clientIdsPresentAtJoin.add(identity)
+        })
+        RemoteVideos.getInstance().setLocalName(name, (newName: string): void => {
+          const cleaned: string = DisplayName.save(newName)
+          sfuCall.setDisplayName(cleaned).catch((reason: any): void => {
+            this.onError(`Changing the name failed: ${reason && reason.message ? reason.message : reason}`)
+          })
+          RemoteVideos.getInstance().setLocalName(cleaned)
+        })
+        this.dispatchEvent(CallEvent.JOINED_ROOM, count)
+      })
+      .catch(async (reason: any): Promise<void> => {
+        if (sfuCall.isHungUp()) {
+          return // left while joining
+        }
+        if (token && (await SfuCall.isRoomFull(url, token, reason))) {
+          window.location.assign(`${this.room.server}/full`)
+          return
+        }
+        this.onError(`SFU join error: ${reason && reason.message ? reason.message : reason}`)
+        // Ends the call in the UI and offers to rejoin.
+        this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED)
+      })
+  }
+
+  /**
    * Checks if a remote client was already in the room when this client
    * joined (as opposed to having joined later).
    *
@@ -218,7 +321,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public async stopSendingDisplayMedia() {
-    this.call.stopDisplayMedia()
+    this.media.stopDisplayMedia()
   }
 
   /**
@@ -268,10 +371,13 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public hangupCall(async: boolean) {
-    if (!BaseUtils.isObjectDefined(this.call)) {
+    if (!BaseUtils.isObjectDefined(this.media)) {
       return
     }
-    this.hangupPromise = Promise.resolve(this.call.hangup(async)).catch(
+    if (this.sfuCall) {
+      RemoteVideos.getInstance().setLocalName(null)
+    }
+    this.hangupPromise = Promise.resolve(this.media.hangup(async)).catch(
       (reason: any): void => {
         Log.warn('Hangup cleanup failed', reason)
       }
@@ -284,7 +390,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public toggleAudioUnMute() {
-    this.call.toggleAudioUnMute()
+    this.media.toggleAudioUnMute()
   }
 
   /**
@@ -293,7 +399,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public toggleAudioMute() {
-    this.call.toggleAudioMute()
+    this.media.toggleAudioMute()
   }
 
   /**
@@ -302,7 +408,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public toggleVideoMute() {
-    this.call.toggleVideoMute()
+    this.media.toggleVideoMute()
   }
 
   /**
@@ -312,7 +418,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public getCallStartTime() {
-    return this.call.getStartTime()
+    return this.media.getStartTime()
   }
 
   /**
@@ -323,7 +429,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   public sendLocalChatMessage(message: string): void {
-    this.call.broadcast(PeerConnectionResponseType.TEXT_CHAT_MESSAGE, message)
+    this.media.broadcast(PeerConnectionResponseType.TEXT_CHAT_MESSAGE, message)
   }
 
   /**
@@ -344,7 +450,7 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   private async onUserDisplayMediaSuccess(displayStream: MediaStream) {
-    if (!BaseUtils.isObjectDefined(this.call)) {
+    if (!BaseUtils.isObjectDefined(this.media)) {
       Log.error('Call instance is not defined.')
       return
     }
@@ -354,7 +460,7 @@ export class MediaCommunication extends EventDispatcherService {
     }
     this.dispatchEvent(MediaEvent.DISPLAY_MEDIA_DISPLAYED)
 
-    this.call.addDisplayMediaTracks(displayStream.getTracks()[0])
+    this.media.addDisplayMediaTracks(displayStream.getTracks()[0])
   }
 
   /**
@@ -375,13 +481,13 @@ export class MediaCommunication extends EventDispatcherService {
    * @returns {Promise<any>}
    * @memberof MediaCommunication
    */
-  private joinRoom(): Promise<any> {
+  private joinRoom(query: string = window.location.search): Promise<any> {
     return new Promise((resolve: any, reject: any): any => {
       if (!BaseUtils.isObjectDefined(this.room.id)) {
         reject(Error('Missing room ID.'))
       }
 
-      const path: string = `${this.room.server}/join/${this.room.id}${window.location.search}`
+      const path: string = `${this.room.server}/join/${this.room.id}${query}`
       Util.sendAsyncUrlRequest('POST', path)
         .then((response: any): void => {
           const responseObj: any = Util.parseJSON(response)
@@ -479,11 +585,11 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   private onUserMediaSuccess(stream: MediaStream): void {
-    if (!BaseUtils.isObjectDefined(this.call)) {
+    if (!BaseUtils.isObjectDefined(this.media)) {
       Log.warn('Call instance is not defined.')
       return
     }
-    this.call.setLocalStream(stream)
+    this.media.setLocalStream(stream)
     this.dispatchEvent(CallEvent.LOCAL_STREAM_ADDED, stream)
   }
 
@@ -511,6 +617,8 @@ export class MediaCommunication extends EventDispatcherService {
    */
   private maybeGetIceServers(): Promise<any> {
     const shouldRequestIceServers =
+      // LiveKit hands out its own TURN servers and credentials.
+      !this.loadingParams.sfu &&
       this.loadingParams.iceServerRequestUrl &&
       this.loadingParams.iceServerRequestUrl.length > 0 &&
       this.loadingParams.peerConnectionConfig.iceServers &&
@@ -623,7 +731,52 @@ export class MediaCommunication extends EventDispatcherService {
    * @memberof MediaCommunication
    */
   private onColliderChannelClose(): void {
-    this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED)
+    if (this.isReconnecting) {
+      return // a reconnect attempt's socket closed; the loop goes on
+    }
+    const roomId: string = this.room ? this.room.id : null
+    const clientId: string = this.loadingParams.clientID
+    if (!roomId || !clientId) {
+      this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED)
+      return
+    }
+    // The peer connections don't need the channel while media flows: reopen
+    // it with the same client id instead of ending the call. The collider
+    // keeps the client for a few seconds after a disconnect.
+    this.reconnectColliderChannel(roomId, clientId)
+  }
+
+  /**
+   * Reopens the signaling channel and registers again; hangs up if that fails.
+   *
+   * @private
+   * @param {string} roomId
+   * @param {string} clientId
+   * @memberof MediaCommunication
+   */
+  private async reconnectColliderChannel(roomId: string, clientId: string) {
+    this.isReconnecting = true
+    try {
+      for (const delay of MediaCommunication.RECONNECT_DELAYS_MS) {
+        await new Promise((resolve: any): void => {
+          window.setTimeout(resolve, delay)
+        })
+        if (this.loadingParams.clientID !== clientId) {
+          return // hung up or rejoined meanwhile
+        }
+        try {
+          await this.colliderService.open()
+          await this.colliderService.register(roomId, clientId)
+          Log.log('Signaling channel reconnected.')
+          return
+        } catch (reason) {
+          Log.warn('Signaling channel reconnect failed', reason)
+        }
+      }
+      this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED)
+    } finally {
+      this.isReconnecting = false
+    }
   }
 
   /**
@@ -749,6 +902,45 @@ export class MediaCommunication extends EventDispatcherService {
       CallEvent.LOCAL_VIDEO_MEDIA_CHANGE,
       (options: VideoTrackEventOptions) => {
         this.dispatchEvent(CallEvent.LOCAL_VIDEO_MEDIA_CHANGE, options)
+      },
+      this
+    )
+  }
+
+  /**
+   * Forwards the SFU call's events; they carry the same data as Call's.
+   *
+   * @private
+   * @memberof MediaCommunication
+   */
+  private setupSfuCallEvents(): void {
+    const forwarded: string[] = [
+      CallEvent.REMOTE_CLIENT_REGISTERED,
+      CallEvent.REMOTE_STREAM_ADDED,
+      CallEvent.REMOTE_SDP_PROTOCOL_RECEIVED,
+      CallEvent.REMOTE_HANGUP,
+      CallEvent.REMOTE_TEXT_CHAT_MESSAGE,
+      CallEvent.LOCAL_VIDEO_MEDIA_CHANGE,
+      CallEvent.STATUS_MESSAGE,
+      CallEvent.ERROR,
+      CallEvent.WEBSOCKET_CLOSED,
+      CallEvent.ACTIVE_SPEAKERS_CHANGED,
+      CallEvent.REMOTE_SCREEN_SHARE,
+      CallEvent.REMOTE_PARTICIPANT_INFO,
+    ]
+    forwarded.forEach((type: string) => {
+      this.sfuCall.addEventListener(
+        type,
+        (data: any): void => {
+          this.dispatchEvent(type, data)
+        },
+        this
+      )
+    })
+    this.sfuCall.addEventListener(
+      CallEvent.CALLER_STARTED,
+      (): void => {
+        this.dispatchEvent(CallEvent.CALLER_STARTED, this.room)
       },
       this
     )

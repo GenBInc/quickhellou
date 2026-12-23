@@ -9,6 +9,27 @@ import { HTMLUtils } from '../genb/base/utils/HTMLUtils'
  * @class Util
  */
 export class Util {
+  /**
+   * The token /join handed this client. The room server and the collider
+   * require it, as the "ct" query parameter, on calls made for the client.
+   */
+  public static clientToken: string = ''
+
+  /**
+   * Appends the client token to a URL. A query parameter and not a header:
+   * navigator.sendBeacon, used when the page closes, can't set headers.
+   */
+  public static withClientToken(
+    url: string,
+    token: string = Util.clientToken
+  ): string {
+    if (!token) {
+      return url
+    }
+    const separator: string = url.indexOf('?') === -1 ? '?' : '&'
+    return `${url}${separator}ct=${encodeURIComponent(token)}`
+  }
+
   public static sendAsyncUrlRequest(
     method: string,
     url: string,

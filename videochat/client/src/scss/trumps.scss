@@ -192,123 +192,179 @@ div.privacy a {
   left:0 !important;
 }
 
-.remote-video-wrap.size--single {
-  width:100%;
-  height:100%;
-  max-height: 100%;
-  max-width: 100%;
+// Tiles in a CSS grid laid out by RemoteVideos/VideoGrid.ts: the columns,
+// rows and the order of tiles are set inline from the number of people and
+// the size of .videos-wrap.
+.videos-wrap.js-grid {
+  display: grid;
+  gap: 4px;
+  padding: 4px;
+  box-sizing: border-box;
 }
 
-.remote-video-wrap.size--double {
-  width:100%;
-  height:50%;
-  max-height: 50%;
-  max-width: 100%;
-  @media (min-width: $s-lg) {
-    width:50%;
-    height:100%;
-    max-height: 100%;
-    max-width: 50%;
-  }
+// Out of the grid's cells: the local preview stays behind the tiles.
+.videos-wrap.js-grid > .local-video {
+  position: absolute;
+  top: 0;
+  left: 0;
 }
 
-.remote-video-wrap.size--double:nth-child(1) {
-  top:0;
-  left:0;
-  @media (min-width: $s-lg) {
-    top:0;
-    left:0;
-  }
+.videos-wrap.js-grid > .remote-video-wrap {
+  position: relative;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  min-width: 0;
+  min-height: 0;
+  top: auto;
+  left: auto;
+  cursor: pointer;
 }
 
-.remote-video-wrap.size--double:nth-child(2) {
-  top:50%;
-  left:0;
-  @media (min-width: $s-lg) {
-    top:0;
-    left:50%;
-  }
+.videos-wrap.js-grid > .remote-video-wrap.js-fullscreen {
+  position: absolute !important;
 }
 
-.remote-video-wrap.size--multi {
-  width:50%;
-  height:50%;
-  max-height: 50%;
-  max-width: 50%;
+// Off the current page: display none, so the SFU sends no video for it.
+.videos-wrap.js-grid > .remote-video-wrap.is-offstage {
+  display: none;
 }
 
-.remote-video-wrap.size--multi:nth-child(1) {
- top:0;
- left:50%; 
+.remote-video-wrap.is-speaking .remote-video {
+  border-color: #4285f4;
 }
 
-.remote-video-wrap.size--multi:nth-child(2) {
-  top:0;
-  left:0; 
- }
-
- .remote-video-wrap.size--multi:nth-child(3) {
-  top:50%;
-  left:50%; 
- }
-
- .remote-video-wrap.size--multi:nth-child(4) {
-  top:50%;
-  left:0; 
- }
-
-
-.remote-video-wrap.size--large {
-  width:33.3%;
-  height:33.3%;
-  max-height: 33.3%;
-  max-width: 33.3%;
+// Name and muted microphone of a participant (SFU calls: .has-info).
+.remote-video-label {
+  display: none;
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  z-index: 2;
+  max-width: calc(100% - 20px);
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 18px;
+  pointer-events: none;
 }
 
-.remote-video-wrap.size--large:nth-child(1) {
-  top:0;
-  left:66.6%; 
- }
+.remote-video-wrap.has-info .remote-video-label {
+  display: flex;
+}
 
- .remote-video-wrap.size--large:nth-child(2) {
-  top:0;
-  left:33.3%; 
- }
+.remote-video-label__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 
- .remote-video-wrap.size--large:nth-child(3) {
-  top:0;
-  left:0;
- }
+.remote-video-label__mic {
+  display: none;
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23ff5252' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cline x1='2' y1='2' x2='22' y2='22'/%3E%3Cpath d='M18.9 13.4A7 7 0 0 0 19 12v-2'/%3E%3Cpath d='M5 10v2a7 7 0 0 0 12 5'/%3E%3Cpath d='M15 9.3V5a3 3 0 0 0-5.7-1.3'/%3E%3Cpath d='M9 9v3a3 3 0 0 0 5.1 2.1'/%3E%3Cline x1='12' y1='19' x2='12' y2='22'/%3E%3C/svg%3E") no-repeat center / contain;
+}
 
- .remote-video-wrap.size--large:nth-child(4) {
-  top:33.3%;
-  left:66.6%; 
- }
+.remote-video-wrap.is-audio-muted .remote-video-label__mic {
+  display: block;
+}
 
- .remote-video-wrap.size--large:nth-child(5) {
-  top:33.3%;
-  left:33.3%; 
- }
+// Camera off: initials instead of a black (or frozen) picture.
+.remote-video-avatar {
+  display: none;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: 30%;
+  max-width: 96px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background-color: #4285f4;
+  color: #ffffff;
+  font-size: 28px;
+  font-weight: bold;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
 
- .remote-video-wrap.size--large:nth-child(6) {
-  top:33.3%;
-  left:0; 
- }
+.remote-video-wrap.has-info.is-video-muted .remote-video-avatar {
+  display: flex;
+}
 
- .remote-video-wrap.size--large:nth-child(7) {
-  top:66.6%;
-  left:66.6%; 
- }
+.remote-video-wrap.has-info.is-video-muted .remote-video {
+  visibility: hidden;
+}
 
- .remote-video-wrap.size--large:nth-child(8) {
-  top:66.6%;
-  left:33.3%; 
- }
+.remote-video-wrap.has-info.is-video-muted .video-loader {
+  display: none;
+}
 
- .remote-video-wrap.size--large:nth-child(9) {
-  top:66.6%;
-  left:0; 
- }
+.video-layout-bar {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 18px;
+  background-color: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.video-layout-bar.hidden,
+.video-layout-bar > .hidden {
+  display: none;
+}
+
+.video-layout-bar button {
+  border: 0;
+  border-radius: 14px;
+  background-color: #4285f4;
+  color: #ffffff;
+  cursor: pointer;
+  font-size: 14px;
+  line-height: 1;
+  min-width: 28px;
+  padding: 6px 10px;
+}
+
+.video-layout-bar button:hover {
+  background-color: #001588;
+}
+
+.video-layout-bar button:disabled {
+  background-color: #555555;
+  cursor: default;
+}
+
+.video-layout-bar__name {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.video-layout-bar__name-input {
+  width: 180px;
+  border: 0;
+  border-radius: 14px;
+  padding: 6px 10px;
+  font-size: 14px;
+}
 
 .remote-video.active {
   opacity: 1;

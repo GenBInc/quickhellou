@@ -10,6 +10,7 @@
     {% include "messages.html" %}
     <div class="df f1 frow qh-widget__form contact-information__form">
       <div class="qh-widget__form--inputs">
+        {{ form.non_field_errors }}
         {{ form.name.errors }}
         <div class="fc fcol widget-extension__form-group">
           <input name="datetime" type="hidden" value="{{ date.datetime }}" />

@@ -26,7 +26,23 @@ export class PeerConnectionClient extends FormService {
     offerToReceiveVideo: 1,
     voiceActivityDetection: false,
   }
+  /** How long a 'disconnected' connection may recover on its own. */
+  private static ICE_RESTART_DELAY_MS: number = 3000
+  /** How long one ICE restart may take before the next one. */
+  private static ICE_RESTART_TIMEOUT_MS: number = 10000
+  private static MAX_ICE_RESTARTS: number = 5
+
   public requireDataConsume: boolean = false
+
+  /**
+   * Set by the call: whether signaling messages reach the other peer right
+   * now. An ICE restart offer sent while the signaling channel is down would
+   * be lost.
+   */
+  public canSignal: () => boolean = (): boolean => true
+
+  private iceRestartTimer: number = null
+  private iceRestarts: number = 0
 
   private params: LoadingParams
   private startTime: number
@@ -261,6 +277,7 @@ export class PeerConnectionClient extends FormService {
       return
     }
 
+    this.cancelIceRestart()
     this.peerConnection.close()
     window.dispatchEvent(
       new CustomEvent('pcclosed', {
@@ -447,6 +464,77 @@ export class PeerConnectionClient extends FormService {
   public onRemoteIceComplete(candidateMessages: any[]) {
     Log.log('state', this.peerConnection.connectionState)
     Log.log('candidates', candidateMessages)
+  }
+
+  /**
+   * Schedules an ICE restart check, unless one is pending.
+   *
+   * @private
+   * @param {number} delayMs
+   * @memberof PeerConnectionClient
+   */
+  private scheduleIceRestart(delayMs: number): void {
+    if (this.iceRestartTimer !== null) {
+      return
+    }
+    this.iceRestartTimer = window.setTimeout((): void => {
+      this.iceRestartTimer = null
+      this.maybeRestartIce()
+    }, delayMs)
+  }
+
+  private cancelIceRestart(): void {
+    if (this.iceRestartTimer !== null) {
+      window.clearTimeout(this.iceRestartTimer)
+      this.iceRestartTimer = null
+    }
+  }
+
+  /**
+   * Restarts ICE of a connection that failed or stays disconnected, so the
+   * call survives network changes. The initiator sends a new offer with fresh
+   * ICE credentials; the other side answers it as usual.
+   *
+   * @private
+   * @memberof PeerConnectionClient
+   */
+  private maybeRestartIce(): void {
+    if (!BaseUtils.isObjectDefined(this.peerConnection) || !this.started) {
+      return
+    }
+    const state: string = this.peerConnection.iceConnectionState
+    if (state !== 'disconnected' && state !== 'failed') {
+      return
+    }
+    if (!this.session.isInitiator) {
+      return // the initiator restarts; this side answers its offer
+    }
+    if (this.iceRestarts >= PeerConnectionClient.MAX_ICE_RESTARTS) {
+      Log.warn('ICE restart: giving up after', this.iceRestarts, 'attempts')
+      return
+    }
+    if (!this.canSignal() || this.peerConnection.signalingState !== 'stable') {
+      // Wait for the signaling channel, or for a negotiation in progress.
+      this.scheduleIceRestart(PeerConnectionClient.ICE_RESTART_DELAY_MS)
+      return
+    }
+    this.iceRestarts++
+    Log.log('Restarting ICE, attempt', this.iceRestarts)
+    // mergeConstraints changes its first argument: pass a copy.
+    const options: RTCOfferOptions = SDPUtils.mergeConstraints(
+      { ...PeerConnectionClient.DEFAULT_SDP_OFFER_OPTIONS },
+      { iceRestart: true }
+    )
+    this.peerConnection
+      .createOffer(options)
+      .then((description: RTCSessionDescriptionInit): Promise<void> =>
+        this.setLocalSdpAndNotify(description)
+      )
+      .catch((reason: any): void => {
+        Log.warn('ICE restart offer failed', reason)
+      })
+    // Try again if this restart doesn't bring the connection back.
+    this.scheduleIceRestart(PeerConnectionClient.ICE_RESTART_TIMEOUT_MS)
   }
 
   /**
@@ -779,6 +867,13 @@ export class PeerConnectionClient extends FormService {
     const iceState: string = this.peerConnection.iceConnectionState
     if (iceState === 'connected' || iceState === 'completed') {
       this.applyQualitySettings()
+      this.iceRestarts = 0
+      this.cancelIceRestart()
+    } else if (iceState === 'failed') {
+      this.scheduleIceRestart(0)
+    } else if (iceState === 'disconnected') {
+      // Often transient (a network switch): give it a moment first.
+      this.scheduleIceRestart(PeerConnectionClient.ICE_RESTART_DELAY_MS)
     }
     if (
       StringUtils.equals(this.peerConnection.iceConnectionState, 'completed')

@@ -18,6 +18,8 @@ services:
       - COLLIDER_TLS=${COLLIDER_TLS:-true}
       # Room server notified about clients and rooms that go away; empty = off.
       - COLLIDER_ROOM_SERVER=${COLLIDER_ROOM_SERVER:-}
+      # Shared with videochat_pyserver; without it client tokens are not checked here.
+      - COLLIDER_SECRET=${COLLIDER_SECRET:-}
     volumes:
       - "./goserver:/goserver"
       - "${LETSENCRYPT_DIR:-./temp/letsencrypt}:/etc/letsencrypt:ro"

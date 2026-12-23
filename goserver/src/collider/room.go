@@ -367,6 +367,10 @@ func (rm *room) checkClientReachability() {
 		for _, oc := range rm.clients {
 			rm.push(oc, string(msg))
 		}
-		rm.notifyRoomServer("/leave/" + url.PathEscape(rm.id) + "/" + url.PathEscape(id))
+		leave := "/leave/" + url.PathEscape(rm.id) + "/" + url.PathEscape(id)
+		if rm.parent.tokens.enabled() {
+			leave += "?ct=" + rm.parent.tokens.clientToken(rm.id, id)
+		}
+		rm.notifyRoomServer(leave)
 	}
 }
