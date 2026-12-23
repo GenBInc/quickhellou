@@ -26,7 +26,7 @@
     <div class="frc">
       <div class="m-form form__container form--user-activation__container">
         <p class="form__header">Please enter your password.</p>
-        <form class="fcol site-form" action="{% url 'accounts:activate_user' user_id=user.id %}" method="post" novalidate>
+        <form class="fcol site-form" action="{% url 'accounts:activate_user' uidb64=uidb64 token=token %}" method="post" novalidate>
           {% csrf_token %}
           {% if request.GET.next %}
           <input type="hidden" name="next" value="{{request.GET.next}}">

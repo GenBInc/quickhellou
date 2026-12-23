@@ -9,10 +9,13 @@ from django.conf import settings
 from django.shortcuts import render
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.template.loader import render_to_string
+from django.utils.encoding import force_bytes
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
 
@@ -178,7 +181,7 @@ def forgot_password_view(
                 subject = 'QuickHellou - Reset Your Password'
                 recipients = [receiver_email]
                 email_params = {
-                    'username': user.first_name, 'user_id': user.id, 'console_app_url': settings.CONSOLE_APP_URL}
+                    'username': user.first_name, 'console_app_url': settings.CONSOLE_APP_URL} | user_token_params(user)
                 send_email_notification(subject, recipients, email_params,
                                         'accounts/email/forgot-password.txt', 'accounts/email/forgot-password.html')
                 messages.success(
@@ -191,20 +194,51 @@ def forgot_password_view(
     return render(request, 'accounts/forgot-password.html', {'form': form})
 
 
+def user_token_params(user: User) -> dict:
+    """Builds the uidb64/token pair used in password reset and activation links.
+
+    The token is signed with SECRET_KEY and bound to the user's current
+    password hash and last login, so it stops working once the password
+    is set and expires after settings.PASSWORD_RESET_TIMEOUT.
+    """
+    return {
+        'uidb64': urlsafe_base64_encode(force_bytes(user.pk)),
+        'token': default_token_generator.make_token(user),
+    }
+
+
+def get_user_from_token(uidb64: str, token: str):
+    """Returns the user the link was issued for, or None if it is invalid."""
+    try:
+        user_id = urlsafe_base64_decode(uidb64).decode()
+        user = User.objects.get(pk=user_id)
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        return None
+    if not default_token_generator.check_token(user, token):
+        return None
+    return user
+
+
 def reset_password_view(
     request: HttpRequest,
-    user_id: int
+    uidb64: str,
+    token: str
 ) -> HttpResponse:
     """Reset password view.
 
     Args:
         request (HttpRequest): the HTTP request
-        user_id (HttpRequest): the user id
+        uidb64 (str): the base64 encoded user id
+        token (str): the password reset token
 
     Returns:
         HttpResponse: the HTTP response
     """
-    user: User = User.objects.get(id=user_id)
+    user = get_user_from_token(uidb64, token)
+    if user is None:
+        messages.error(
+            request, 'This password reset link is invalid or has expired. Please request a new one.')
+        return redirect('accounts:forgot-password')
     if request.method == 'POST':
         form: ResetPasswordForm = ResetPasswordForm(data=request.POST)
         if form.is_valid():
@@ -217,7 +251,8 @@ def reset_password_view(
             messages.error(request, 'Please correct the errors below.')
     else:
         form = ResetPasswordForm()
-    return render(request, 'accounts/reset-password.html', context={'user_id': user_id, 'form': form})
+    return render(request, 'accounts/reset-password.html', context={
+        'uidb64': uidb64, 'token': token, 'form': form})
 
 
 def upload_thumbnail(
@@ -258,10 +293,13 @@ def delete_thumbnail(
 
 def activate_user_view(
     request: HttpRequest,
-    user_id: int
+    uidb64: str,
+    token: str
 ) -> HttpResponse:
-    user = User.objects.get(id=user_id)
-    if user.is_password_set:
+    user = get_user_from_token(uidb64, token)
+    if user is None or user.is_password_set:
+        messages.error(
+            request, 'This activation link is invalid, expired or already used.')
         return redirect('accounts:login')
     if request.method == 'POST':
         form = ResetPasswordForm(data=request.POST)
@@ -276,6 +314,8 @@ def activate_user_view(
         form = ResetPasswordForm()
     return render(request, 'accounts/activate-user.html', context={
         'user': user,
+        'uidb64': uidb64,
+        'token': token,
         'form': form,
     })
 

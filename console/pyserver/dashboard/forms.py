@@ -119,6 +119,13 @@ class WidgetForm(forms.ModelForm):
         model = Widget
         fields = ('name', 'url', 'lang', 'template', 'header', 'content')
 
+    def __init__(self, *args, client_board=None, **kwargs):
+        super(WidgetForm, self).__init__(*args, **kwargs)
+        # Only templates edited within the editor's own client board can be used.
+        if client_board is not None:
+            self.fields['template'].queryset = WidgetTemplate.objects.filter(
+                last_editor__client_board=client_board)
+
 
 class CheckboxInput(forms.CheckboxInput):
     def __init__(self, default=False, *args, **kwargs):
@@ -298,9 +305,11 @@ class AssigneesForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, client_board=None, **kwargs):
         super(AssigneesForm, self).__init__(*args, **kwargs)
-        self.fields['assignee'].queryset = User.objects.all()
+        # Only users of the editor's own client board can be assigned.
+        self.fields['assignee'].queryset = User.objects.filter(
+            client_board=client_board) if client_board is not None else User.objects.none()
 
 
 class AssignedWidgetsForm(forms.Form):
@@ -310,9 +319,11 @@ class AssignedWidgetsForm(forms.Form):
         widget=forms.CheckboxSelectMultiple,
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, client_board=None, **kwargs):
         super(AssignedWidgetsForm, self).__init__(*args, **kwargs)
-        self.fields['widget'].queryset = Widget.objects.all()
+        # Only widgets of the editor's own client board can be assigned.
+        self.fields['widget'].queryset = Widget.objects.filter(
+            client_board=client_board) if client_board is not None else Widget.objects.none()
 
 
 def generate_template_code(widget_template):

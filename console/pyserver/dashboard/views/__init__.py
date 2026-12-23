@@ -22,6 +22,7 @@ from accounts.models import (
     Profile,
     User,
 )
+from accounts.views import user_token_params
 from dashboard.emails import send_email_notification
 from dashboard.util.time import (
     HOURS,
@@ -50,6 +51,31 @@ from dashboard.models import (
     WidgetTemplate,
     UserWorkingHours,
 )
+
+
+def get_board_appointment(request: HttpRequest, appointment_id) -> Communication:
+    """Returns an appointment of the current user's client board, or 404."""
+    return get_object_or_404(
+        Communication, id=appointment_id, client_board=request.user.client_board)
+
+
+def get_board_widget(request: HttpRequest, widget_id) -> Widget:
+    """Returns a widget of the current user's client board, or 404."""
+    return get_object_or_404(
+        Widget, id=widget_id, client_board=request.user.client_board)
+
+
+def get_board_widget_template(request: HttpRequest, widget_template_id) -> WidgetTemplate:
+    """Returns a widget template edited within the current user's client board, or 404."""
+    return get_object_or_404(
+        WidgetTemplate, id=widget_template_id,
+        last_editor__client_board=request.user.client_board)
+
+
+def get_board_user(request: HttpRequest, user_id) -> User:
+    """Returns a user of the current user's client board, or 404."""
+    return get_object_or_404(
+        User, id=user_id, client_board=request.user.client_board)
 
 
 @login_required
@@ -103,8 +129,8 @@ def appointment_edit_view(
     """
     form: CommunicationForm = None
     if appointment_id is not None:
-        appointment: Communication = Communication.objects.get(
-            id=appointment_id)
+        appointment: Communication = get_board_appointment(
+            request, appointment_id)
         com_sessions: list[CommunicationSession] = appointment.communicationsession_set.all(
         )
         form = CommunicationForm(instance=appointment)
@@ -126,11 +152,14 @@ def appointment_edit_view(
     })
 
 
+@login_required
 def communication_session_edit_view(
     request: HttpRequest,
     session_id: int
 ) -> HttpResponse:
-    instance = get_object_or_404(CommunicationSession, id=session_id)
+    instance = get_object_or_404(
+        CommunicationSession, id=session_id,
+        communication__client_board=request.user.client_board)
     form = CommunicationSessionForm(request.POST or None, instance=instance)
     if form.is_valid():
         instance = form.save(commit=False)
@@ -158,11 +187,8 @@ def change_appointment_status(
     appointment_id: str,
     status: int,
 ) -> HttpResponseRedirect:
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
-
-    if not appointment:
-        raise Http404
+    appointment: Communication = get_board_appointment(
+        request, appointment_id)
 
     form: AppointmentActivationForm = AppointmentActivationForm(
         request.POST, instance=appointment)
@@ -232,15 +258,13 @@ def cancel_appointment(
     })
 
 
+@login_required
 def send_appointment_reminder(
     request: HttpRequest,
     appointment_id: str,
 ) -> HttpResponseRedirect:
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
-
-    if not appointment:
-        raise Http404
+    appointment: Communication = get_board_appointment(
+        request, appointment_id)
 
     form: SendAppointmentReminderForm = SendAppointmentReminderForm(
         request.POST)
@@ -358,8 +382,10 @@ def widget_create_view(
         active=True, last_editor=request.user
     ).order_by('id')
     if request.method == 'POST':
-        form: WidgetForm = WidgetForm(request.POST)
-        assignees_form: AssigneesForm = AssigneesForm(request.POST)
+        form: WidgetForm = WidgetForm(
+            request.POST, client_board=request.user.client_board)
+        assignees_form: AssigneesForm = AssigneesForm(
+            request.POST, client_board=request.user.client_board)
         if form.is_valid() and assignees_form.is_valid():
             instance = form.save(commit=False)
             instance.client_board = request.user.client_board
@@ -376,7 +402,8 @@ def widget_create_view(
             messages.error(request, 'Please correct the errors below.')
     else:
         form = WidgetForm()
-        assignees_form = AssigneesForm()
+        assignees_form = AssigneesForm(
+            client_board=request.user.client_board)
     return render(request, 'dashboard/widget_create.html', {
         'assignees_form': assignees_form,
         'form': form,
@@ -396,14 +423,16 @@ def widget_edit_view(
     users: list[User] = User.objects.filter(
         client_board=request.user.client_board, is_admin=True)
     if widget_id is not None:
-        widget = Widget.objects.get(id=widget_id)
+        widget = get_board_widget(request, widget_id)
         widget_code = '<script>{}</script>'.format(
             create_widget_embed_script(widget))
     else:
         return redirect('dashboard:widgets')
     if request.method == 'POST':
-        form = WidgetForm(request.POST, instance=widget)
-        assignees_form = AssigneesForm(request.POST)
+        form = WidgetForm(
+            request.POST, instance=widget, client_board=request.user.client_board)
+        assignees_form = AssigneesForm(
+            request.POST, client_board=request.user.client_board)
         if form.is_valid() and assignees_form.is_valid():
             instance = form.save(commit=False)
             instance.last_change = make_aware(datetime.now())
@@ -420,7 +449,8 @@ def widget_edit_view(
             messages.error(request, 'Please correct the errors below.')
     else:
         form = WidgetForm()
-        assignees_form = AssigneesForm()
+        assignees_form = AssigneesForm(
+            client_board=request.user.client_board)
     return render(request, 'dashboard/widget_edit.html', {
         'form': form,
         'assignees_form': assignees_form,
@@ -508,7 +538,8 @@ def widget_template_edit_view(
     widget_template_id: int = None
 ) -> HttpResponse:
     if widget_template_id is not None:
-        widget_template = WidgetTemplate.objects.get(id=widget_template_id)
+        widget_template = get_board_widget_template(
+            request, widget_template_id)
     else:
         return redirect('dashboard:templates')
     if request.method == 'POST':
@@ -537,7 +568,8 @@ def widget_template_del_icon_view(
     widget_template_id: int = None
 ) -> HttpResponse:
     if widget_template_id is not None:
-        widget_template = WidgetTemplate.objects.get(id=widget_template_id)
+        widget_template = get_board_widget_template(
+            request, widget_template_id)
     else:
         return redirect('dashboard:widget_template_edit')
     if request.method == 'POST':
@@ -563,7 +595,7 @@ def widget_template_delete(
     request: HttpRequest,
     widget_template_id: int
 ) -> HttpResponseRedirect:
-    widget_template = WidgetTemplate.objects.get(id=widget_template_id)
+    widget_template = get_board_widget_template(request, widget_template_id)
     widget_template.active = False
     widget_template.save()
     messages.success(
@@ -585,8 +617,8 @@ def appointment_delete(
     Returns:
         HttpResponseRedirect: the HTTP redirect response
     """
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
+    appointment: Communication = get_board_appointment(
+        request, appointment_id)
     appointment.active = False
     appointment.save()
     messages.success(
@@ -599,7 +631,7 @@ def widget_delete(
     request: HttpRequest,
     widget_id: int
 ) -> HttpResponseRedirect:
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_board_widget(request, widget_id)
     widget.active = False
     widget.save()
     messages.success(
@@ -612,7 +644,7 @@ def widget_pause(
     request: HttpRequest,
     widget_id: int
 ) -> HttpResponseRedirect:
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_board_widget(request, widget_id)
     widget.paused = True
     widget.save()
     messages.success(
@@ -625,7 +657,7 @@ def widget_unpause(
     request: HttpRequest,
     widget_id: int
 ) -> HttpResponseRedirect:
-    widget: Widget = Widget.objects.get(id=widget_id)
+    widget: Widget = get_board_widget(request, widget_id)
     widget.paused = False
     widget.save()
     messages.success(
@@ -797,10 +829,10 @@ def client_user_edit_view(
         HttpResponse: the HTTP response
     """
     if user_id is not None:
-        client_user: User = User.objects.get(id=user_id)
+        client_user: User = get_board_user(request, user_id)
         board_widgets = Widget.objects.filter(
             client_board=request.user.client_board)
-        user_widgets: list[Widget] = Widget.objects.filter(
+        user_widgets: list[Widget] = board_widgets.filter(
             assignees__id=user_id)
     else:
         return redirect('dashboard:team')
@@ -809,7 +841,8 @@ def client_user_edit_view(
         profile_form: ProfileForm = ProfileForm(
             request.POST, request.FILES, instance=client_user.profile)
         profile_meta_form = ProfileMetaForm(request.POST)
-        widgets_form = AssignedWidgetsForm(request.POST)
+        widgets_form = AssignedWidgetsForm(
+            request.POST, client_board=request.user.client_board)
         if user_form.is_valid() and profile_form.is_valid() and widgets_form.is_valid():
             client_user = user_form.save()
             client_user.is_admin = True
@@ -852,7 +885,8 @@ def client_user_create_view(
         profile_form = ProfileForm(
             request.POST, request.FILES)
         profile_meta_form = ProfileMetaForm(request.POST)
-        widgets_form = AssignedWidgetsForm(request.POST)
+        widgets_form = AssignedWidgetsForm(
+            request.POST, client_board=request.user.client_board)
         if user_form.is_valid() and profile_form.is_valid() and widgets_form.is_valid():
             client_user = user_form.save()
             # Attach user to client board.
@@ -871,8 +905,7 @@ def client_user_create_view(
             # send activation email
             subject = 'QuickHellou - Account Activation'
             recipients = [client_user.email]
-            email_params = app_params() | {
-                'user_id': client_user.id,
+            email_params = app_params() | user_token_params(client_user) | {
                 'username': profile.full_name,
             }
             send_email_notification(subject, recipients, email_params,
@@ -901,7 +934,7 @@ def user_delete(
     request: HttpRequest,
     user_id: int
 ) -> HttpResponseRedirect:
-    user: User = User.objects.get(id=user_id)
+    user: User = get_board_user(request, user_id)
     user.is_active = False
     user.save()
     messages.success(
@@ -914,7 +947,8 @@ def user_deactivate(
     request: HttpRequest,
     user_id: int
 ) -> HttpResponseRedirect:
-    profile = Profile.objects.get(user_id=user_id)
+    profile = get_object_or_404(
+        Profile, user_id=user_id, user__client_board=request.user.client_board)
     profile.available = False
     profile.save()
     messages.success(
@@ -927,7 +961,8 @@ def user_activate(
     request: HttpRequest,
     user_id: int
 ) -> HttpResponseRedirect:
-    profile = Profile.objects.get(user_id=user_id)
+    profile = get_object_or_404(
+        Profile, user_id=user_id, user__client_board=request.user.client_board)
     profile.available = True
     profile.save()
     messages.success(
