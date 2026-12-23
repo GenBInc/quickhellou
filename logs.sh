@@ -18,7 +18,7 @@ set -u
 source "$(dirname "$0")/scripts/common.sh"
 require_env_file
 
-ALL="goserver videochat_pyserver redis videochat_client console_pyserver console_db pgadmin4_qh"
+ALL="goserver videochat_pyserver redis videochat_client livekit sni_router console_pyserver console_db pgadmin4_qh"
 
 LINES=50
 FOLLOW=""
