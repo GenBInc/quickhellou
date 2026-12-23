@@ -75,7 +75,8 @@ module.exports = () => {
     minimizer: [new TerserPlugin(), new CssMinimizerPlugin()],
   }
 
-  config.watch = true
+  // No config.watch here: `npm run watch` passes --watch, and `npm run build`
+  // (build.sh, deploy.sh) must exit once the bundles are written.
   config.watchOptions = {
     aggregateTimeout: 200,
     poll: 1000,
