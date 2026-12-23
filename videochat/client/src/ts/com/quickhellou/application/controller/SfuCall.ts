@@ -112,6 +112,8 @@ export class SfuCall extends EventDispatcherService {
   private cameraOffAfterShare: boolean = false
   private startTime: number
   private isHangingUp: boolean = false
+  /** The current room's connect() succeeded. */
+  private isRoomConnected: boolean = false
   private findTileElement: TileElementLookup
   private registered: Set<string> = new Set<string>()
   /** Remote participants whose screen share is shown. */
@@ -246,9 +248,11 @@ export class SfuCall extends EventDispatcherService {
     this.room = room
     this.setupRoomEvents()
 
+    this.isRoomConnected = false
     try {
       await room.connect(url, token)
     } catch (reason) {
+      Log.warn('SfuCall: connecting to LiveKit failed', reason && reason.message ? reason.message : reason)
       // join() may retry with a new Room: this one must not report anything.
       room.removeAllListeners()
       if (this.room === room) {
@@ -256,6 +260,7 @@ export class SfuCall extends EventDispatcherService {
       }
       throw reason
     }
+    this.isRoomConnected = true
     this.startTime = window.performance.now()
     Log.log('SfuCall: connected to', this.room.name)
     // Before any track event can create their tiles (during the publish).
@@ -676,7 +681,10 @@ export class SfuCall extends EventDispatcherService {
       })
       .on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
         Log.log('SfuCall: disconnected', reason)
-        if (!this.isHangingUp && room === this.room &&
+        // Only a call that was up can drop. A failed connect also emits
+        // Disconnected, before connect() rejects: join() handles that (retry
+        // or error), so it must not end the call here.
+        if (!this.isHangingUp && room === this.room && this.isRoomConnected &&
             reason !== lk.DisconnectReason.CLIENT_INITIATED) {
           // LiveKit already retried; the call is over (like a closed collider).
           this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED, reason)

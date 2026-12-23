@@ -1,6 +1,7 @@
 import { RoomSelection } from '../../RoomSelection'
 import { EventDispatcherService } from '../../../../com/genb/base/services/EventDispatcherService'
 import { RoomSelectionEvent } from '../../RoomSelectionEvent'
+import { StartedRoom } from '../../StartedRoom'
 
 /**
  * Home view controller.
@@ -36,6 +37,8 @@ export class HomeController extends EventDispatcherService {
    */
   private roomSelectedHander(roomId: string): void {
     const roomLink: string = `${window.location.protocol}//${window.location.host}/r/${roomId}`
+    // Whoever starts the room goes straight in and sees the invitation overlay.
+    StartedRoom.mark(roomId)
     document.location.href = roomLink
   }
 }

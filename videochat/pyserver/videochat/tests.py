@@ -101,6 +101,13 @@ class PageTests(RedisTestCase):
             self.assertIn(title, page)
         self.assertIn('Up to 8 people in one room', page)
 
+    def test_full_page_renders(self):
+        with self.settings(VIDEOCHAT_SFU=False):
+            response = self.client.get('/full')
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'this room is full')
+        self.assertContains(response, 'up to 8 people')
+
     @override_settings(QH_VERSION='9.8.7')
     def test_footers_show_the_version(self):
         self.assertIn('Version 9.8.7', self.client.get('/').content.decode())

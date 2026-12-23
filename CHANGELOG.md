@@ -20,8 +20,16 @@ git.
   sound is sent too, and with several shares the newest is shown large.
   Fixed: sharing a tab with sound sent the sound instead of the screen. The
   call's own tab and the whole system's sound can no longer be shared.
+- "Start a video chat" goes straight into the call and shows the invitation
+  overlay; there is no "Join" step for whoever started the room. People
+  opening the shared link are still asked to join.
 - The LiveKit SDK loads only when a call starts, so the page opens faster.
 - Joining retries briefly when two people race for the last place in a room.
+- Fixed: in the built (minified) client, joining a group call failed, so after
+  "Join" the invitation overlay never appeared. The old minifier broke the
+  LiveKit SDK; it is updated, and the e2e tests now run minified code. A
+  failed join is no longer taken for a closed call, and the "room is full"
+  page works again.
 - Mesh calls recover after short network drops (ICE restart), and the
   signalling connection reconnects by itself.
 - LiveKit's built-in TURN on UDP 443 helps on restrictive networks; TURN over

@@ -25,6 +25,7 @@ import { UIConstants } from './UIConstants'
 import { FormService } from '../../com/genb/base/services/FormService'
 import { ColliderServiceEvent } from './application/model/ColliderServiceEvent'
 import { ParticipantNotifier } from './application/ParticipantNotifier'
+import { StartedRoom } from './StartedRoom'
 
 /**
  * Quick Hellou controller.
@@ -391,9 +392,12 @@ export class AppController extends EventDispatcherService {
         if (this.loadingParams.bypassJoinConfirmation) {
           this.hide(confirmJoinDiv)
           this.setupCall()
-        }
-
-        if (this.initType === 'instant') {
+        } else if (
+          this.initType === 'instant' ||
+          StartedRoom.consume(this.loadingParams.roomID)
+        ) {
+          // Started from the home page in this tab: no "Join" step; once in
+          // the call, the waiting overlay offers the invitation.
           this.confirmJoin(confirmJoinDiv)
         }
       }

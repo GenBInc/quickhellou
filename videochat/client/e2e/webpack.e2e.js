@@ -1,7 +1,9 @@
 // Bundles the e2e test pages (SfuCall, tile layout, mesh) for the browser tests.
 const path = require('path')
 module.exports = {
-  mode: 'development',
+  // Minified like the real bundles (npm run production): a minifier bug that
+  // breaks livekit-client must fail these tests.
+  mode: 'production',
   devtool: false,
   entry: {
     harness: path.resolve(__dirname, 'harness.ts'),

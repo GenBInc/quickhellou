@@ -4,6 +4,8 @@ from django.shortcuts import render, redirect
 from django.http import HttpResponse
 from django.views import View
 
+from .main import max_room_occupancy
+
 
 class ProblemPage(View):
     def get(self, request, *args, **kwargs):
@@ -27,7 +29,8 @@ class PolicyPage(View):
 
 class FullRoomPage(View):
     def get(self, request, *args, **kwargs):
-        return render(request, 'full_template.html', {})
+        return render(request, 'full_template.html',
+                      {'max_participants': max_room_occupancy()})
 
 
 class WidgetTest(View):
