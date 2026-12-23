@@ -107,9 +107,14 @@ export class Call extends FormService {
    * Adds display media tracks to peer connection clients.
    *
    * @param {MediaStreamTrack} track
+   * @param {MediaStreamTrack} [audio] a shared tab's sound: not sent in mesh
+   *   calls, so it is stopped (the browser then stops capturing it)
    * @memberof Call
    */
-  public addDisplayMediaTracks(track: MediaStreamTrack): void {
+  public addDisplayMediaTracks(track: MediaStreamTrack, audio?: MediaStreamTrack): void {
+    if (audio) {
+      audio.stop()
+    }
     // mute video track
     this.cameraTrack.enabled = false
 

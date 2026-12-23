@@ -6,10 +6,11 @@
 </h3>
 
 <p align="center">
-    Super easy for integrations! No accounts to setup and no hoops to jump through, with a single click of the mouse, you’re up and running with a sharable link to a private video chat room.
+    Free, open source video chat in the browser, plus a scheduler and website widgets for your business.
+    No accounts to set up for a call: one click and you have a link to a private video chat room.
 </p>
 <p align="center">
-    <a href="https://github.com/GenBInc/quickhellou">
+    <a href="https://github.com/GenBInc/quickhellou/blob/main/LICENSE.md">
         <img alt="License" src="https://img.shields.io/github/license/genbinc/quickhellou" />
     </a>
     <a href="https://github.com/GenBInc/quickhellou/pulls">
@@ -26,182 +27,285 @@
   <img src="https://github.com/GenBInc/quickhellou/blob/main/social_assets/qh-screens.png" alt="Quick Hellou Stay Connected"/>
 </div>
 
-The application provides direct video chat and helpdesk solution based on WebRTC video communications.
+Try it at [qhellou.com](https://qhellou.com). Current release: **2.0.0**
+(see [What's new](#whats-new-in-200) and the [changelog](CHANGELOG.md)).
 
-The application includes:
-* creating multi-peer video conference sessions
-* create instalable in-page plugins and create customer service communications.
+## Features
+
+**Video chat** (free, no account)
+
+- **One click to start**: open a room and share the link. No installs.
+- **Group calls up to 30 people** through a LiveKit media server; two-person
+  calls can also run browser to browser.
+- **Screen sharing**, including a browser tab's sound. The newest share is shown
+  large; viewers on weak connections get a lighter version instead of a frozen
+  picture.
+- **Names and mute indicators** on every video tile; rename yourself during the
+  call.
+- **Grid and speaker views**, pinning, text chat, works on desktop and phone
+  browsers.
+- **Steady connections**: calls recover from short network drops, and TURN on
+  port 443 helps on restrictive networks.
+
+**For your business** (the console)
+
+- **Website widget**: a video call button for your site; visitors reach your
+  team live.
+- **Appointment booking**: visitors pick a time from your calendar; invitations
+  and reminders go out by email.
+- **Team console**: operators answer calls and manage widgets, appointments
+  and team members.
+
+**Open source**: MIT licensed, runs on one server with Docker.
 
 <div align="center">
-  <img src="https://github.com/GenBInc/quickhellou/blob/main/social_assets/qh-screens-2.png" alt="Quick Hellou Stay Connected"/>
+  <img src="https://github.com/GenBInc/quickhellou/blob/main/social_assets/qh-screens-2.png" alt="Quick Hellou screens"/>
 </div>
 
-[Demo qhellou.com](http://qhellou.com)
- 
+## What's new in 2.0.0
 
-The application is built upon two modular applications connected with a shared communication server.  
-``
-videochat <-> {goserver - collider}{turn server} <-> helpdesk
-``
+- Group calls of up to 30 people through a LiveKit SFU, with its own TURN server.
+- Names, mute indicators, screen sharing with tab sound, faster page loads.
+- Signed access tokens for every room; apps reachable only through Apache.
+- Video chat on Django 5.2 LTS.
+- Scripts to build, deploy, read logs and audit the server, reading `prod.env`.
 
-### Tech Stack
-Docker, WebRTC, Redis, Collider(Goserver), Coturn, Python (Django), PostgreSQL
+Full list: [CHANGELOG.md](CHANGELOG.md).
+
+## How it fits together
+
+```
+                 browser
+                    |
+          Apache (80/443, TLS)  -------------------------+
+          |         |          \                          |
+   videochat     console      /rtc                        |
+   (Django)      (Django)      |                          |
+      |   \          |       LiveKit SFU  <-- media -->  browsers
+    Redis  \      Postgres   (7881/tcp, 7882/udp, TURN 443/udp)
+            \
+         collider (Go websocket, 8099)  <-- signalling for browser-to-browser calls
+         coturn (TURN for browser-to-browser calls)
+```
+
+| Part | Folder | What it does |
+|---|---|---|
+| Video chat | `videochat/` | Django app (`pyserver`) and TypeScript client (`client`): rooms, joining, the call page |
+| Console | `console/` | Django app and client: helpdesk, widgets, appointments, team |
+| Collider | `goserver/` | Go websocket server for browser-to-browser (mesh) call signalling |
+| LiveKit | `livekit/` | SFU media server for group calls, with built-in TURN |
+| TURN | `turn/` | coturn setup for browser-to-browser calls |
+| Apache | `apache-conf/` | Virtual hosts, `/rtc` proxy to LiveKit, certificate renewal hook |
+| Scripts | repo root, `scripts/` | `build.sh`, `deploy.sh`, `logs.sh`, `security-check.sh` |
+
+Tech stack: Docker, WebRTC, LiveKit, Go, Python (Django), TypeScript,
+Redis, PostgreSQL, Apache.
 
 <div align="center">
   <img src="https://github.com/GenBInc/quickhellou/blob/main/social_assets/techstack.png" alt="Tech Stack"/>
 </div>
 
+## Run it locally
 
-### Video Chat application
+You need [Docker](https://www.docker.com) (Docker Desktop on Windows and
+macOS). Node.js, Python and Go are not needed on the host: everything builds
+in containers.
 
-The WebRTC based video chat application.
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/GenBInc/quickhellou.git
+   cd quickhellou
+   ```
+2. `.env` already holds development values (self-signed `localhost`
+   certificates, dev-only passwords). Leave it as it is for a first run.
+3. Start everything (video chat and console):
+   ```bash
+   docker compose -f docker-compose.yml -f videochat/docker-compose.yml \
+     -f console/docker-compose.yml --env-file .env up --build
+   ```
+   Video chat only:
+   ```bash
+   docker compose -f docker-compose.yml -f videochat/docker-compose.yml \
+     --env-file .env up --build
+   ```
+4. Open <https://localhost:8080> (video chat) and <https://localhost:8081>
+   (console), and accept the self-signed certificate. Open the collider once
+   too, <https://localhost:8099>, so the browser accepts its certificate.
 
-```
-videochat
-```
+Group calls through LiveKit in development: set `VIDEOCHAT_SFU=True` in
+`.env` and turn on host networking in Docker Desktop (Settings > Resources >
+Network > "Enable host networking"); see
+[docs/livekit.md](docs/livekit.md#local-development).
 
-### Helpdesk application
+## Install on a server
 
-It provides installable in-page client plugins and the customer-operator communication services.
+These steps set up a fresh Linux server (Debian or Ubuntu) with a public IP and
+a domain. Replace `example.com` with your domain.
 
-<div align="center">
-  <img src="https://github.com/GenBInc/quickhellou/blob/main/social_assets/helpdesk.png" alt="Quick Hellou Help Desk"/>
-</div>
+### 1. Prerequisites
 
+- Docker with the Compose plugin, git, curl, openssl.
+- Apache 2.4.47 or newer (`apache2 -v`) with the modules
+  `a2enmod proxy proxy_http ssl rewrite`.
+- DNS: `example.com` and `console.example.com` point to the server.
 
-```
-helpdesk
-```
+### 2. Get the code and create `prod.env`
 
-## Execution environment
-
-In order to install the execution environment it's required to install the [Docker](https://www.docker.com) service. 
-
-!!! Please read also for configurion guides!!!
-[Read docs/videochat.md](docs/videochat.md)
-
-
-### Websocket server
-
-Server application to manage user-to-user communications.
-```
-goserver
-```
-
-### TURN/STUN server
-
-The TURN server guidelines for relaying the traffic between peers.
-```
-turn
-```
-[Read docs/turn.md](docs/turn.md) for installation guidelines.
-
-### LiveKit SFU
-
-Media server for group calls (up to 30 people), with its own TURN server.
-```
-livekit
-```
-[Read docs/livekit.md](docs/livekit.md) for setup, ports and load tests.
-
-
-## Quick Hellou Install and Run
-
-##UPDATE/EDIT PARAMS
-
-Edit [.env](https://github.com/GenBInc/quickhellou/blob/main/.env) file
-https://github.com/GenBInc/quickhellou/blob/main/.env
-
-
-##BUILD VIDEOCHAT & HELPDESK
-
-//////////////////////////////////////////////////////////////////////
-
-Build all services for both the videochat and the helpdesk applications.
-```
-docker-compose -f docker-compose.yml -f videochat/docker-compose.yml -f console/docker-compose.yml --env-file ./your-file.env build
-```
-//////////////////////////////////////////////////////////////////////
-
-
-##RUN VIDEOCHAT & HELPDESK
-
-//////////////////////////////////////////////////////////////////////
-
-Run all services for both the videochat and the helpdesk applications.
-```
-docker-compose -f docker-compose.yml -f videochat/docker-compose.yml -f console/docker-compose.yml --env-file ./your-file.env up
-```
-//////////////////////////////////////////////////////////////////////
-
-
-##RUN VIDEOCHAT ONLY
-
-///////////////////////////////////
-
-Run the videochat services only.
-```
-docker-compose -f docker-compose.yml -f videochat/docker-compose.yml --env-file ./your-file.env up
-```
-///////////////////////////////////
-
-
-Run the videochat server services.
-```
-docker-compose -f docker-compose.yml -f videochat/docker-compose.server.yml --env-file ./your-file.env up
-```
-
-Run the videochat client services.
-```
-docker-compose -f docker-compose.yml -f videochat/docker-compose.client.yml --env-file ./your-file.env up
-```
-
-##RUN HELPDESK ONLY
-
-///////////////////////////////////
-
-Run the helpdesk services only.
-```
-docker-compose -f docker-compose.yml -f console/docker-compose.yml --env-file ./your-file.env up
-```
-///////////////////////////////////
-
-
-Run the helpdesk server services.
-```
-docker-compose -f docker-compose.yml -f console/docker-compose.server.yml --env-file ./your-file.env up
-```
-
-Run the helpdesk client services.
-```
-docker-compose -f docker-compose.yml -f console/docker-compose.client.yml --env-file ./your-file.env up
-```
-
-## Production build and deploy
-
-The scripts in the repo root read their settings from `prod.env`, which is
-gitignored. Create it once from the template and fill in the production
-values, including the deploy settings at the end (`GIT_REPO_URL`,
-`GIT_BRANCH`, `GIT_USERNAME`, `GIT_TOKEN`, `QH_STACK`):
-```
+```bash
+git clone https://github.com/GenBInc/quickhellou.git /home/webapps/quickhellou
+cd /home/webapps/quickhellou
 cp .env prod.env
+chmod 600 prod.env
 ```
-Never put real credentials in `.env`: it is committed.
 
+`prod.env` is gitignored and holds every real setting and secret; never put
+real values in `.env`, which is public. Set at least:
+
+| Setting | Value |
+|---|---|
+| `DJANGO_DEBUG` | `False` |
+| `SECRET_KEY` | a long random value, e.g. `openssl rand -hex 33` |
+| `REDIS_PASSWORD`, `POSTGRES_PASSWORD` | long random values |
+| `COLLIDER_SECRET` | `openssl rand -hex 32` |
+| `VIDEOCHAT_APP_HOST`, `HELPDESK_APP_HOST` | `example.com`, `console.example.com` |
+| `VIDEOCHAT_ALLOWED_HOSTS`, `HELPDESK_ALLOWED_HOSTS` | e.g. `example.com,www.example.com` and `console.example.com` |
+| `CERT_FILE`, `KEY_FILE`, `LETSENCRYPT_DIR` | your Let's Encrypt certificate ([docs/letsencrypt.md](docs/letsencrypt.md)) |
+| `EMAIL_*`, `SUPPORT_EMAIL` | your mail server, for invitations and reminders |
+| `GIT_BRANCH` | the branch to deploy |
+| `QH_STACK` | `all` (video chat and console) or `videochat` |
+
+LiveKit settings (`LIVEKIT_*`, keys from
+`docker run --rm livekit/livekit-server:v1.14.1 generate-keys`) are listed in
+[docs/livekit.md](docs/livekit.md#setup-on-the-server).
+
+### 3. Certificates and Apache
+
+Issue the certificate with certbot as described in
+[docs/letsencrypt.md](docs/letsencrypt.md), then install the virtual hosts
+(adjust the domain names in them first):
+
+```bash
+sudo cp apache-conf/quickhellou.conf apache-conf/quickhellou-ssl.conf \
+        apache-conf/console.quickhellou.conf apache-conf/console.quickhellou-ssl.conf \
+        /etc/apache2/sites-available/
+sudo a2ensite quickhellou quickhellou-ssl console.quickhellou console.quickhellou-ssl
+sudo apachectl configtest && sudo systemctl reload apache2
 ```
-./deploy.sh              # fetch GIT_BRANCH, build, restart the services
-./deploy.sh --no-pull    # rebuild and restart the current checkout
-./build.sh               # JS/CSS bundles + Docker images only
-./logs.sh                # status and recent logs (./logs.sh -h for more)
+
+Apache forwards the sites to the apps on `127.0.0.1` and `/rtc` to LiveKit.
+
+### 4. Firewall
+
+Open these ports (in your host firewall and in the provider's network firewall,
+if any):
+
+| Port | Used by |
+|---|---|
+| 22/tcp | SSH |
+| 80/tcp, 443/tcp | Apache |
+| 443/udp, 7881/tcp, 7882/udp | LiveKit media and TURN |
+| 8099/tcp | collider (browser-to-browser calls) |
+| 3478/udp+tcp, 49152-50151/udp | coturn (browser-to-browser calls) |
+
+Everything else (Redis, Postgres, the Django apps, LiveKit signalling) listens
+on `127.0.0.1` only. Details: [docs/server-hardening.md](docs/server-hardening.md).
+
+For large calls, raise the UDP buffers once:
+```bash
+printf 'net.core.rmem_max=5000000\nnet.core.wmem_max=5000000\n' | sudo tee /etc/sysctl.d/90-livekit.conf
+sudo sysctl --system
 ```
-`deploy.sh` only fast-forwards, refuses to run over local changes, and prints
-the previous commit for a rollback. For `GIT_TOKEN`, use a read-only token
-(GitHub: a fine-grained token with "Contents: Read" on this repository).
+
+### 5. Deploy
+
+```bash
+./deploy.sh
+```
+
+This builds the JavaScript bundles and Docker images and starts every service.
+Check with `./logs.sh status` and open `https://example.com`.
+
+### 6. Group calls (LiveKit)
+
+Start with `VIDEOCHAT_SFU=False` and test a two-person call. Then set
+`VIDEOCHAT_SFU=True` in `prod.env` and run `./deploy.sh --no-pull --no-client`.
+`curl -s -o /dev/null -w '%{http_code}\n' https://example.com/rtc/validate`
+must print `401` (Apache reaches LiveKit).
+
+### 7. Certificate renewal and checks
+
+```bash
+sudo install -m 755 apache-conf/letsencrypt-deploy-hook.sh /etc/letsencrypt/renewal-hooks/deploy/quickhellou.sh
+sudo install -m 755 livekit/restart-when-idle.sh /usr/local/sbin/quickhellou-livekit-restart
+echo '*/10 * * * * root /usr/local/sbin/quickhellou-livekit-restart' | sudo tee /etc/cron.d/quickhellou-livekit-restart
+sudo certbot renew --dry-run
+sudo ./security-check.sh
+```
+
+After a renewal LiveKit restarts only when no call is running.
+`security-check.sh` changes nothing; it lists what to fix.
+
+## Day-to-day operation
+
+| Command | What it does |
+|---|---|
+| `./deploy.sh` | Fetch `GIT_BRANCH`, build, restart. Fast-forward only; refuses to run over local changes; prints the previous commit for a rollback |
+| `./deploy.sh --no-pull` | Rebuild and restart the current checkout |
+| `./deploy.sh --no-client` | Skip the JavaScript/CSS bundles |
+| `./build.sh` | Bundles and images only (`--no-client`, `--no-images`) |
+| `./logs.sh` | Container status and recent logs; `./logs.sh -f livekit`, `./logs.sh errors`, `./logs.sh -h` |
+| `sudo ./security-check.sh` | Read-only audit of the server |
+
+**Rollback**: `git checkout <previous commit>` and `./deploy.sh --no-pull`.
+To turn group calls off, set `VIDEOCHAT_SFU=False` and run
+`./deploy.sh --no-pull --no-client`.
+
+For a private fork, `deploy.sh` can fetch with a read-only token: set
+`GIT_USERNAME` and `GIT_TOKEN` in `prod.env` (GitHub: a fine-grained token with
+"Contents: Read").
+
+## Tests
+
+```bash
+# Video chat (Django)
+docker compose -f docker-compose.yml -f videochat/docker-compose.yml --env-file .env \
+  run --rm videochat_pyserver sh -c "pip install -q 'fakeredis[lua]' && python manage.py test"
+
+# Collider (Go)
+cd goserver/src/collider && go test -race ./...
+
+# Browser tests in Docker: SFU calls, screen sharing, layouts with 1-30
+# people, TURN over TLS, browser-to-browser reconnects
+./videochat/client/e2e/run.sh
+```
+
+## Releases
+
+The version is in [VERSION](VERSION) and shows in the page footer. For a
+release, update `VERSION` and [CHANGELOG.md](CHANGELOG.md), commit, and tag:
+
+```bash
+git tag -a v2.0.0 -m "Quick Hellou 2.0.0"
+git push origin v2.0.0
+```
+
+## Documentation
+
+| Topic | File |
+|---|---|
+| Video chat settings | [docs/videochat.md](docs/videochat.md) |
+| Console settings | [docs/console.md](docs/console.md) |
+| LiveKit: calls, ports, TURN, setup, load tests | [docs/livekit.md](docs/livekit.md) |
+| Let's Encrypt certificates | [docs/letsencrypt.md](docs/letsencrypt.md) |
+| Server hardening | [docs/server-hardening.md](docs/server-hardening.md) |
+| coturn (browser-to-browser calls) | [docs/turn.md](docs/turn.md) |
+| Collider | [docs/goserver.md](docs/goserver.md) |
 
 ## Contributing
 
-Please read our [Contributing Guide](https://github.com/GenBInc/quickhellou/blob/main/CONTRIBUTING.md) before submitting a Pull Request to the project.
+Please read the [Contributing Guide](CONTRIBUTING.md) before submitting a pull
+request.
 
-## Licensing
+## License
 
-Quick Hellou source code is released under the [MIT License](https://github.com/GenBInc/quickhellou/blob/main/LICENSE.md).
+Quick Hellou is released under the [MIT License](LICENSE.md).

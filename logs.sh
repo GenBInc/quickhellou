@@ -11,7 +11,7 @@
 #   ./logs.sh check                Redis + video health check
 #
 # Names: goserver, videochat_pyserver, redis, videochat_client,
-#        console_pyserver, console_db, pgadmin4_qh
+#        livekit, sni_router, console_pyserver, console_db, pgadmin4_qh
 # Short aliases: go, video|vp, redis, client|vc, console|cp, db, pgadmin
 
 set -u

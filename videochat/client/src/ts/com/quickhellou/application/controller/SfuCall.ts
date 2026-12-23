@@ -101,6 +101,13 @@ export class SfuCall extends EventDispatcherService {
   private cameraTrack: MediaStreamTrack
   private displayTrack: MediaStreamTrack
   private displayPublication: LocalTrackPublication
+  /** Sound of a shared tab, sent next to the screen. */
+  private displayAudioTrack: MediaStreamTrack
+  private displayAudioPublication: LocalTrackPublication
+  /** Hidden elements playing other people's shared tab sound, by track sid. */
+  private screenAudio: Map<string, HTMLMediaElement> = new Map<string, HTMLMediaElement>()
+  /** The screen share publish in progress, if any. */
+  private displayPublishing: Promise<void> = null
   /** Camera was switched off by the user before or during screen sharing. */
   private cameraOffAfterShare: boolean = false
   private startTime: number
@@ -339,16 +346,21 @@ export class SfuCall extends EventDispatcherService {
   /**
    * Shares the screen as its own track; viewers show it instead of the camera.
    *
-   * @param {MediaStreamTrack} track
+   * @param {MediaStreamTrack} track the screen
+   * @param {MediaStreamTrack} [audio] a shared tab's sound
    * @memberof SfuCall
    */
-  public async addDisplayMediaTracks(track: MediaStreamTrack): Promise<void> {
+  public async addDisplayMediaTracks(
+    track: MediaStreamTrack,
+    audio?: MediaStreamTrack
+  ): Promise<void> {
     if (this.cameraTrack && !this.displayTrack) {
       this.cameraOffAfterShare = !this.cameraTrack.enabled
       // Not muted through LiveKit: viewers show the screen, not a muted camera.
       this.cameraTrack.enabled = false
     }
     this.displayTrack = track
+    this.displayAudioTrack = audio || null
     MediaQuality.setContentHint(track, true)
     track.addEventListener('ended', () => {
       this.stopDisplayMedia()
@@ -357,15 +369,8 @@ export class SfuCall extends EventDispatcherService {
       CallEvent.LOCAL_VIDEO_MEDIA_CHANGE,
       new VideoTrackEventOptions(track, VideoTrackEventOptions.SCREEN_CAPTURE)
     )
-    if (!this.isConnected()) {
-      return
-    }
     try {
-      this.displayPublication = await this.room.localParticipant.publishTrack(track, {
-        source: lk.Track.Source.ScreenShare,
-        // One sharp layer: screen text must not be scaled down.
-        simulcast: false,
-      })
+      await this.publishDisplayTracks()
     } catch (reason) {
       Log.warn('SfuCall: screen share publish failed', reason)
       this.stopDisplayMedia()
@@ -378,16 +383,27 @@ export class SfuCall extends EventDispatcherService {
       return
     }
     this.displayTrack = null
-    const publication: LocalTrackPublication = this.displayPublication
+    const audio: MediaStreamTrack = this.displayAudioTrack
+    this.displayAudioTrack = null
+    const publications: LocalTrackPublication[] = [
+      this.displayPublication,
+      this.displayAudioPublication,
+    ]
     this.displayPublication = null
-    if (publication && publication.track && this.isConnected()) {
-      this.room.localParticipant.unpublishTrack(publication.track).catch(
-        (reason: any): void => {
-          Log.warn('SfuCall: screen share unpublish failed', reason)
-        }
-      )
-    }
+    this.displayAudioPublication = null
+    publications.forEach((publication: LocalTrackPublication) => {
+      if (publication && publication.track && this.isConnected()) {
+        this.room.localParticipant.unpublishTrack(publication.track).catch(
+          (reason: any): void => {
+            Log.warn('SfuCall: screen share unpublish failed', reason)
+          }
+        )
+      }
+    })
     track.stop()
+    if (audio) {
+      audio.stop()
+    }
     if (this.cameraTrack) {
       this.setPublishedTrackOn(this.cameraTrack, !this.cameraOffAfterShare)
       this.dispatchEvent(
@@ -429,7 +445,19 @@ export class SfuCall extends EventDispatcherService {
     if (this.displayTrack) {
       this.displayTrack.stop()
       this.displayTrack = null
+      if (this.displayAudioTrack) {
+        this.displayAudioTrack.stop()
+        this.displayAudioTrack = null
+      }
+      this.displayPublication = null
+      this.displayAudioPublication = null
+      // Sharing switched the camera off: a rejoin starts with it as it was.
+      if (this.cameraTrack) {
+        this.cameraTrack.enabled = !this.cameraOffAfterShare
+      }
     }
+    this.screenAudio.clear()
+    SfuCall.removeScreenAudioElements()
     if (!this.room) {
       return Promise.resolve()
     }
@@ -516,6 +544,65 @@ export class SfuCall extends EventDispatcherService {
         await publication.mute()
       }
     }
+    // A share started before the connection was up.
+    await this.publishDisplayTracks()
+  }
+
+  /**
+   * Publishes the screen share (and a tab's sound) once connected.
+   *
+   * The screen goes out as simulcast: a sharp full layer plus one at half the
+   * size and a quarter of the bitrate (LiveKit's default for screens). With
+   * 30 people the SFU then sends the sharp layer to whoever shows the share
+   * large and has the bandwidth, and the light one to small tiles and weak
+   * connections, instead of freezing them on a stream they cannot receive.
+   */
+  private publishDisplayTracks(): Promise<void> {
+    // One publish at a time: connect and a new share may both ask for it.
+    if (!this.displayPublishing) {
+      const done = (): void => {
+        this.displayPublishing = null
+      }
+      this.displayPublishing = this.doPublishDisplayTracks().then(done, (reason: any): void => {
+        done()
+        throw reason
+      })
+    }
+    return this.displayPublishing
+  }
+
+  private async doPublishDisplayTracks(): Promise<void> {
+    if (!this.isConnected()) {
+      return
+    }
+    const participant = this.room.localParticipant
+    const track: MediaStreamTrack = this.displayTrack
+    if (track && !this.displayPublication) {
+      const publication: LocalTrackPublication = await participant.publishTrack(track, {
+        source: lk.Track.Source.ScreenShare,
+        simulcast: true,
+      })
+      if (this.displayTrack !== track) {
+        // Sharing stopped while it was being published.
+        await participant.unpublishTrack(publication.track)
+        return
+      }
+      this.displayPublication = publication
+    }
+    const audio: MediaStreamTrack = this.displayAudioTrack
+    if (audio && !this.displayAudioPublication) {
+      const publication: LocalTrackPublication = await participant.publishTrack(audio, {
+        source: lk.Track.Source.ScreenShareAudio,
+        // Music and video sound: no silence gaps, no extra redundancy.
+        dtx: false,
+        red: false,
+      })
+      if (this.displayAudioTrack !== audio) {
+        await participant.unpublishTrack(publication.track)
+        return
+      }
+      this.displayAudioPublication = publication
+    }
   }
 
   private setupRoomEvents(): void {
@@ -554,6 +641,8 @@ export class SfuCall extends EventDispatcherService {
       })
       .on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack, publication: RemoteTrackPublication, participant: RemoteParticipant) => {
         track.detach()
+        // LiveKit may have detached it already: find the element by track.
+        this.removeScreenAudio(publication.trackSid)
         if (track.kind === lk.Track.Kind.Video) {
           // e.g. screen sharing ended: show the camera again. The
           // publication is still listed at this point, so skip it.
@@ -561,6 +650,7 @@ export class SfuCall extends EventDispatcherService {
         }
       })
       .on(RoomEvent.TrackUnpublished, (publication: RemoteTrackPublication, participant: RemoteParticipant) => {
+        this.removeScreenAudio(publication.trackSid)
         if (publication.kind === lk.Track.Kind.Video) {
           this.attachVideo(participant)
         }
@@ -645,6 +735,11 @@ export class SfuCall extends EventDispatcherService {
       return
     }
     this.sendParticipantInfo(participant)
+    if (publication.source === lk.Track.Source.ScreenShareAudio) {
+      // Its own element: attached to the tile it would replace the microphone.
+      this.attachScreenAudio(publication.trackSid, track)
+      return
+    }
     if (track.kind === lk.Track.Kind.Audio) {
       track.attach(element)
       if (!this.hasVideo(participant)) {
@@ -703,6 +798,33 @@ export class SfuCall extends EventDispatcherService {
         sharing: isSharing,
       })
     }
+  }
+
+  /** Marks the hidden elements that play shared tabs' sound. */
+  private static readonly SCREEN_AUDIO_ATTRIBUTE: string = 'data-qh-screen-audio'
+
+  private attachScreenAudio(trackSid: string, track: RemoteTrack): void {
+    this.removeScreenAudio(trackSid)
+    const element: HTMLMediaElement = track.attach()
+    element.setAttribute(SfuCall.SCREEN_AUDIO_ATTRIBUTE, '')
+    element.style.display = 'none'
+    document.body.appendChild(element)
+    this.screenAudio.set(trackSid, element)
+  }
+
+  private removeScreenAudio(trackSid: string): void {
+    const element: HTMLMediaElement = this.screenAudio.get(trackSid)
+    if (element) {
+      this.screenAudio.delete(trackSid)
+      element.srcObject = null
+      element.remove()
+    }
+  }
+
+  private static removeScreenAudioElements(): void {
+    document
+      .querySelectorAll('[' + SfuCall.SCREEN_AUDIO_ATTRIBUTE + ']')
+      .forEach((element: Element) => element.remove())
   }
 
   private subscribedTrack(participant: Participant, source: Track.Source): RemoteTrack {

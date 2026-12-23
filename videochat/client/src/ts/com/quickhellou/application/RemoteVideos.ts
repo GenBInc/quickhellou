@@ -47,8 +47,11 @@ export class RemoteVideos extends EventDispatcherService {
   private page: number = 0
   /** Tile clicked to be shown large. */
   private pinnedId: string = null
-  /** Tile of whoever shares a screen (SFU calls). */
-  private screenSharerId: string = null
+  /**
+   * Tiles of everyone sharing a screen (SFU calls), oldest first. The newest
+   * share is on stage; when it ends, the one before it comes back.
+   */
+  private screenSharers: string[] = []
   /** Screen share the user switched away from with the layout button. */
   private screenDismissedId: string = null
   /** Current speaker shown large in spotlight mode. */
@@ -114,9 +117,7 @@ export class RemoteVideos extends EventDispatcherService {
     if (this.pinnedId === videoId) {
       this.pinnedId = null
     }
-    if (this.screenSharerId === videoId) {
-      this.screenSharerId = null
-    }
+    this.screenSharers = this.screenSharers.filter((id: string) => id !== videoId)
     if (this.speakerStageId === videoId) {
       this.speakerStageId = null
     }
@@ -161,12 +162,18 @@ export class RemoteVideos extends EventDispatcherService {
    * @memberof RemoteVideos
    */
   public setScreenSharing(id: string, sharing: boolean): void {
+    this.screenSharers = this.screenSharers.filter((other: string) => other !== id)
     if (sharing) {
-      this.screenSharerId = id
-    } else if (this.screenSharerId === id) {
-      this.screenSharerId = null
+      this.screenSharers.push(id)
     }
     this.updateVideoElementsLayout()
+  }
+
+  /** The share shown on stage: the newest one still running. */
+  private get screenSharerId(): string {
+    return this.screenSharers.length > 0
+      ? this.screenSharers[this.screenSharers.length - 1]
+      : null
   }
 
   /**

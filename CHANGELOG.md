@@ -15,6 +15,11 @@ git.
   the call. Links can carry `?name=`.
 - Mute indicators: a mic icon for muted microphones, initials when the camera
   is off.
+- Screen sharing for large calls: the screen goes out as simulcast (a sharp
+  layer and a light one for small tiles and weak connections), a shared tab's
+  sound is sent too, and with several shares the newest is shown large.
+  Fixed: sharing a tab with sound sent the sound instead of the screen. The
+  call's own tab and the whole system's sound can no longer be shared.
 - The LiveKit SDK loads only when a call starts, so the page opens faster.
 - Joining retries briefly when two people race for the last place in a room.
 - Mesh calls recover after short network drops (ICE restart), and the

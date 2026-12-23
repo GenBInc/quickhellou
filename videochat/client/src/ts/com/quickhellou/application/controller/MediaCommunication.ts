@@ -30,7 +30,8 @@ interface MediaCall {
   toggleAudioMute(): void
   toggleVideoMute(): void
   getStartTime(): number
-  addDisplayMediaTracks(track: MediaStreamTrack): void
+  /** @param audio a shared tab's sound, or null */
+  addDisplayMediaTracks(track: MediaStreamTrack, audio?: MediaStreamTrack): void
   stopDisplayMedia(): void
   broadcast(type: string, message: any): void
   hangup(async: boolean): any
@@ -303,7 +304,7 @@ export class MediaCommunication extends EventDispatcherService {
    */
   public async displayMedia() {
     ;(navigator.mediaDevices as any)
-      .getDisplayMedia({ video: true, audio: true })
+      .getDisplayMedia(MediaCommunication.DISPLAY_MEDIA_OPTIONS)
       .then((stream: MediaStream) => {
         this.onUserDisplayMediaSuccess(stream)
       })
@@ -454,13 +455,47 @@ export class MediaCommunication extends EventDispatcherService {
       Log.error('Call instance is not defined.')
       return
     }
-    if (displayStream.getTracks().length === 0) {
-      Log.error('Display screen has no tracks attached.')
+    const { video, audio } = MediaCommunication.displayTracks(displayStream)
+    if (!video) {
+      Log.error('Display screen has no video track.')
+      displayStream.getTracks().forEach((track: MediaStreamTrack) => track.stop())
+      this.dispatchEvent(ShareScreenEvent.NOT_ALLOWED)
       return
     }
     this.dispatchEvent(MediaEvent.DISPLAY_MEDIA_DISPLAYED)
 
-    this.media.addDisplayMediaTracks(displayStream.getTracks()[0])
+    this.media.addDisplayMediaTracks(video, audio)
+  }
+
+  /**
+   * What the browser offers to share. The call's own tab is left out (it
+   * would show itself over and over), and so is the whole system's sound,
+   * which would play the call back to everyone; a tab's sound is fine.
+   */
+  public static readonly DISPLAY_MEDIA_OPTIONS: any = {
+    video: { frameRate: { ideal: 15, max: 30 } },
+    audio: true,
+    selfBrowserSurface: 'exclude',
+    systemAudio: 'exclude',
+    surfaceSwitching: 'include',
+  }
+
+  /**
+   * The screen and, when the user shared a tab's sound, its audio. The order
+   * of getTracks() is not the video first: Chrome lists audio tracks first,
+   * so taking the first track shared the sound instead of the screen.
+   *
+   * @param {MediaStream} stream from getDisplayMedia
+   * @returns {{video: MediaStreamTrack, audio: MediaStreamTrack}} either may be null
+   * @memberof MediaCommunication
+   */
+  public static displayTracks(
+    stream: MediaStream
+  ): { video: MediaStreamTrack; audio: MediaStreamTrack } {
+    return {
+      video: stream.getVideoTracks()[0] || null,
+      audio: stream.getAudioTracks()[0] || null,
+    }
   }
 
   /**

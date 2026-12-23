@@ -1,6 +1,7 @@
 // Test page for SfuCall: e2e/run.sh loads it in headless Chrome (not part of the app).
 import { SfuCall, loadLiveKit } from '../src/ts/com/quickhellou/application/controller/SfuCall'
 import { CallEvent } from '../src/ts/com/quickhellou/CallEvent'
+import { MediaCommunication } from '../src/ts/com/quickhellou/application/controller/MediaCommunication'
 
 const w: any = window
 w.log = []
@@ -43,7 +44,30 @@ w.tileState = (identity: string) => {
     readyState: v.readyState, width: v.videoWidth, height: v.videoHeight,
     tracks: s ? s.getTracks().map((t) => t.kind + ':' + t.readyState) : [],
     videoTrackId: s && s.getVideoTracks()[0] ? s.getVideoTracks()[0].id : null,
+    audioTrackId: s && s.getAudioTracks()[0] ? s.getAudioTracks()[0].id : null,
   }
+}
+
+// A shared tab's sound: a tone, as a track like getDisplayMedia gives.
+w.toneTrack = () => {
+  const ctx = new AudioContext()
+  const osc = ctx.createOscillator(); const dest = ctx.createMediaStreamDestination()
+  osc.connect(dest); osc.start()
+  return dest.stream.getAudioTracks()[0]
+}
+
+// Screen sound plays from its own hidden element, not from the tile.
+w.screenAudio = () => [...document.querySelectorAll('[data-qh-screen-audio]')].map((e: any) =>
+  e.srcObject ? e.srcObject.getAudioTracks().map((t: any) => t.readyState).join(',') : 'no-stream')
+
+// getDisplayMedia with a tab's sound: Chrome lists the audio track first.
+w.displayTrackKinds = (audioFirst: boolean) => {
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64
+  const video = (c as any).captureStream(1).getVideoTracks()[0]
+  const audio = w.toneTrack()
+  const stream = new MediaStream(audioFirst ? [audio, video] : [video, audio])
+  const picked = MediaCommunication.displayTracks(stream)
+  return { first: stream.getTracks()[0].kind, video: picked.video && picked.video.kind, audio: picked.audio && picked.audio.kind }
 }
 
 w.startScreen = async () => {
@@ -51,7 +75,7 @@ w.startScreen = async () => {
   const ctx = c.getContext('2d')
   setInterval(() => { ctx.fillStyle = '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'); ctx.fillRect(0, 0, 1280, 720) }, 100)
   const track = (c as any).captureStream(10).getVideoTracks()[0]
-  await w.call.addDisplayMediaTracks(track)
+  await w.call.addDisplayMediaTracks(track, w.toneTrack())
 }
 
 w.tryJoin = async (url: string, token: string) => {
