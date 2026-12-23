@@ -11,7 +11,8 @@
   <p class="fc top-header-block__text">Send Message</p>  
 </div>
 
-<form class="fcol f1 fc" action="{% url 'dashboard:send_appointment_message' appointment_id=appointment.id %}" method="post" novalidate>
+<form class="fcol f1 fc" action="{% url 'dashboard:send_appointment_message' appointment_uuid=appointment.uuid %}" method="post" novalidate>
+  {% csrf_token %}
 
   <div>
     <br/>

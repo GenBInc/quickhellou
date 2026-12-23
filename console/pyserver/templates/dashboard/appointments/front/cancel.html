@@ -20,10 +20,19 @@
   <div>
     <br/>
   </div>
+  {% if cancelled %}
   <div class="frow flc info-content--status-icon">
     {% svg 'status-cancelled' %}
     <p>Your appointment scheduled to <b>{{ appointment.datetime|date:"m/d/Y H:i" }}</b> has been cancelled.</p>
   </div>
+  {% else %}
+  <form class="fcol fc" action="{% url 'dashboard:cancel_appointment' appointment_uuid=appointment.uuid %}" method="post">
+    {% csrf_token %}
+    <p>Do you want to cancel your appointment scheduled to <b>{{ appointment.datetime|date:"m/d/Y H:i" }}</b>?</p>
+    <br/>
+    <input type="submit" class="form__submit" value="Cancel appointment">
+  </form>
+  {% endif %}
 </div>
 {% include "messages.html" %}
 {% endblock %}

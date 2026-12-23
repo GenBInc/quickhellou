@@ -229,7 +229,8 @@ STATICFILES_DIRS = []
 AUTH_USER_MODEL = 'accounts.User'
 
 AUTHENTICATION_BACKENDS = (
-    'django.contrib.auth.backends.ModelBackend',
+    # ModelBackend that refuses widget visitors (non-operator users).
+    'accounts.backends.ConsoleUserBackend',
 )
 
 CORS_ALLOW_ALL_ORIGINS = True

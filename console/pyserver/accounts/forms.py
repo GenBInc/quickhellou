@@ -39,6 +39,9 @@ class UserAuthorizationForm(forms.Form):
 
     def login(self, request):
         user = self.get_user()
+        if user is None:
+            self.add_error('username', 'Username or password is invalid.')
+            return False
 
         password: str = self.cleaned_data.get('password')
         user = authenticate(request, username=user.email,
@@ -54,7 +57,7 @@ class UserAuthorizationForm(forms.Form):
     def get_user(self):
         cleaned_data = super().clean()
         email = cleaned_data.get('username')
-        return User.objects.filter(email=email).first()
+        return User.objects.filter(email__iexact=email).first()
 
 
 class ProfileMetaForm(forms.Form):
@@ -119,10 +122,38 @@ class ProfileForm(forms.ModelForm):
         return profile
 
 
+# Raster formats only: SVG and HTML can carry script and would run on the
+# console's origin when served from /media/.
+THUMBNAIL_SIGNATURES = {
+    'png': (b'\x89PNG\r\n\x1a\n',),
+    'jpg': (b'\xff\xd8\xff',),
+    'jpeg': (b'\xff\xd8\xff',),
+    'gif': (b'GIF87a', b'GIF89a'),
+    'webp': (b'RIFF',),
+}
+THUMBNAIL_MAX_BYTES = 2 * 1024 * 1024
+
+
 class ProfileThumbnailForm(forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ('id', 'thumbnail')
+        fields = ('thumbnail',)
+
+    def clean_thumbnail(self):
+        thumbnail = self.cleaned_data.get('thumbnail')
+        if not thumbnail or not hasattr(thumbnail, 'read'):
+            raise ValidationError('Please choose an image.')
+        if thumbnail.size > THUMBNAIL_MAX_BYTES:
+            raise ValidationError('The image must be smaller than 2 MB.')
+        extension = thumbnail.name.rsplit('.', 1)[-1].lower() if '.' in thumbnail.name else ''
+        signatures = THUMBNAIL_SIGNATURES.get(extension)
+        if signatures is None:
+            raise ValidationError('Use a PNG, JPEG, GIF or WebP image.')
+        head = thumbnail.read(12)
+        thumbnail.seek(0)
+        if not head.startswith(signatures) or (extension == 'webp' and head[8:12] != b'WEBP'):
+            raise ValidationError('The file is not a valid image.')
+        return thumbnail
 
 
 class ForgotPasswordForm(forms.Form):

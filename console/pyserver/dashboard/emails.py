@@ -7,30 +7,33 @@ from dashboard.models import (
 )
 
 
-def message_url(appointment_id: int) -> str:
+def message_url(appointment_uuid) -> str:
     """Appointment message view URL
 
+    The public link uses the appointment's random UUID, not its sequential
+    id, so links can't be guessed.
+
     Args:
-        appointment_id (int): the appointment id
+        appointment_uuid (UUID): the appointment uuid
 
     Returns:
         str: the URL
     """
     return '{}/dashboard/appointment/message/{}'.format(
-        settings.CONSOLE_APP_URL, appointment_id)
+        settings.CONSOLE_APP_URL, appointment_uuid)
 
 
-def cancel_url(appointment_id: int) -> str:
+def cancel_url(appointment_uuid) -> str:
     """Appointment cancellation view URL
 
     Args:
-        appointment_id (int): the appointment id
+        appointment_uuid (UUID): the appointment uuid
 
     Returns:
         str: the URL
     """
     return '{}/dashboard/appointment/cancel/{}'.format(
-        settings.CONSOLE_APP_URL, appointment_id)
+        settings.CONSOLE_APP_URL, appointment_uuid)
 
 
 def send_appointment_reminder(

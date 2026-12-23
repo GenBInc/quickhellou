@@ -53,9 +53,9 @@
             name="activate_user"
             type="checkbox"
             {% if user.profile.available %}
-              onclick="javascript:window.location.href='{% url 'dashboard:user_deactivate' user_id=user.id  %}'"
+              data-post-url="{% url 'dashboard:user_deactivate' user_id=user.id %}"
             {% else %}
-              onclick="javascript:window.location.href='{% url 'dashboard:user_activate' user_id=user.id  %}'"
+              data-post-url="{% url 'dashboard:user_activate' user_id=user.id %}"
             {% endif %}
             {% if user.profile.available %}
             checked
@@ -101,7 +101,7 @@
         >
           <img class="list-link--icon" src="{% static '/images/edit.svg' %}" alt="edit">
         </a>
-        <a class="fc df-f1 team__list-link list-link--delete" href="{% url 'dashboard:user_delete' user_id=user.id  %}"
+        <a class="fc df-f1 team__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:user_delete' user_id=user.id %}" data-confirm="Delete this user?"
           aria-label="Delete"
           data-microtip-position="bottom"
           data-role="tooltip"              

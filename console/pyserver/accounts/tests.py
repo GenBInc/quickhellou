@@ -14,6 +14,8 @@ class PasswordResetTokenTests(TestCase):
     def setUp(self):
         self.user = User.objects.create_user(
             'owner@example.com', password='old-password')
+        self.user.is_admin = True
+        self.user.save()
 
     def reset_link_path(self) -> str:
         self.client.post('/forgot-password/', {'email': self.user.email})
@@ -94,3 +96,123 @@ class ActivationTokenTests(TestCase):
         self.user.refresh_from_db()
         self.assertFalse(self.user.is_password_set)
         self.assertTrue(self.user.check_password('initial'))
+
+
+class VisitorLoginTests(TestCase):
+    """Widget visitors are User rows but must never get a console session."""
+
+    def setUp(self):
+        self.visitor = User.objects.create(email='visitor@example.com')
+        self.visitor.set_password('visitor-pass')
+        self.visitor.save()
+
+    def test_visitor_cannot_log_in(self):
+        self.client.post('/login/', {
+            'username': 'visitor@example.com', 'password': 'visitor-pass'})
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    @override_settings(EMAIL_BACKEND='django.core.mail.backends.locmem.EmailBackend')
+    def test_visitor_gets_no_reset_link(self):
+        self.client.post('/forgot-password/', {'email': 'visitor@example.com'})
+        self.assertEqual(len(mail.outbox), 0)
+
+
+class LoginTests(TestCase):
+
+    def setUp(self):
+        self.operator = User.objects.create_user('op@example.com', password='pw')
+        self.operator.is_admin = True
+        self.operator.save()
+
+    def login(self, **extra):
+        return self.client.post('/login/', {
+            'username': 'op@example.com', 'password': 'pw', **extra})
+
+    def test_operator_can_log_in(self):
+        response = self.login()
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+
+    def test_email_is_case_insensitive(self):
+        response = self.client.post('/login/', {
+            'username': 'OP@example.com', 'password': 'pw'})
+        self.assertEqual(response.status_code, 302)
+
+    def test_unknown_email_does_not_crash(self):
+        response = self.client.post('/login/', {
+            'username': 'nobody@example.com', 'password': 'pw'})
+        self.assertEqual(response.status_code, 200)
+
+    def test_local_next_is_followed(self):
+        response = self.login(next='/dashboard/widgets/')
+        self.assertRedirects(response, '/dashboard/widgets/', fetch_redirect_response=False)
+
+    def test_external_next_is_ignored(self):
+        response = self.login(next='https://evil.example/phish')
+        self.assertRedirects(response, '/dashboard/', fetch_redirect_response=False)
+
+    def test_login_requires_csrf_token(self):
+        from django.test import Client
+        response = Client(enforce_csrf_checks=True).post('/login/', {
+            'username': 'op@example.com', 'password': 'pw'})
+        self.assertEqual(response.status_code, 403)
+
+
+PNG_BYTES = (b'\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01'
+             b'\x08\x06\x00\x00\x00\x1f\x15\xc4\x89\x00\x00\x00\rIDATx\x9cc\xf8\x0f'
+             b'\x00\x00\x01\x01\x00\x05\x18\xd8N\x00\x00\x00\x00IEND\xaeB`\x82')
+
+
+class ThumbnailUploadTests(TestCase):
+
+    def setUp(self):
+        import tempfile
+        from accounts.models import Profile
+        self.media = tempfile.mkdtemp()
+        self.override = override_settings(MEDIA_ROOT=self.media)
+        self.override.enable()
+        self.user = User.objects.create_user('op@example.com', password='pw')
+        self.user.is_admin = True
+        self.user.save()
+        self.profile = Profile.objects.create(user=self.user, full_name='Op Erator')
+        other = User.objects.create_user('other@example.com', password='pw')
+        self.other_profile = Profile.objects.create(user=other, full_name='Other User')
+
+    def tearDown(self):
+        import shutil
+        self.override.disable()
+        shutil.rmtree(self.media, ignore_errors=True)
+
+    def upload(self, profile_id, name, content):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        return self.client.post(f'/upload_thumbnail/{profile_id}/', {
+            'thumbnail': SimpleUploadedFile(name, content)})
+
+    def test_anonymous_upload_is_refused(self):
+        response = self.upload(self.profile.id, 'a.png', PNG_BYTES)
+        self.assertEqual(response.status_code, 302)
+        self.assertIn('/login', response['Location'])
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.thumbnail.name, 'images/user.svg')
+
+    def test_cannot_upload_to_other_profile(self):
+        self.client.force_login(self.user)
+        response = self.upload(self.other_profile.id, 'a.png', PNG_BYTES)
+        self.assertEqual(response.status_code, 404)
+
+    def test_svg_is_rejected(self):
+        self.client.force_login(self.user)
+        self.upload(self.profile.id, 'x.svg', b'<svg onload="alert(1)"/>')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.thumbnail.name, 'images/user.svg')
+
+    def test_html_renamed_as_png_is_rejected(self):
+        self.client.force_login(self.user)
+        self.upload(self.profile.id, 'x.png', b'<html><script>alert(1)</script>')
+        self.profile.refresh_from_db()
+        self.assertEqual(self.profile.thumbnail.name, 'images/user.svg')
+
+    def test_png_is_accepted(self):
+        self.client.force_login(self.user)
+        self.upload(self.profile.id, 'me.png', PNG_BYTES)
+        self.profile.refresh_from_db()
+        self.assertTrue(self.profile.thumbnail.name.startswith('users/images/me'))

@@ -21,6 +21,7 @@ from django.template.loader import render_to_string
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
 from django_ratelimit.decorators import ratelimit
+from accounts.backends import is_console_operator
 from accounts.models import (
     Profile,
     User,
@@ -470,9 +471,10 @@ def widget_active_operator(
                 profile.phone = clientPhone
                 profile.save()
 
-            # update profile data
-            profile.full_name = form.cleaned_data['name']
-            profile.save()
+            # update profile data; never let a visitor rename an operator
+            if not is_console_operator(client_user):
+                profile.full_name = form.cleaned_data['name']
+                profile.save()
 
             status = 'ok'
             # set success message
@@ -534,7 +536,8 @@ def widget_schedule_view(
                 profile: Profile = Profile.objects.create(user=client_user)
                 profile.phone = phone_number
 
-            profile.full_name = client_name
+            if not is_console_operator(client_user):
+                profile.full_name = client_name
             profile.save()
 
             # get or create communication

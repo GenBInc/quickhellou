@@ -100,6 +100,26 @@
       </main>
     </div>
   </div>
+<script>
+  // Links and switches marked with data-post-url change data, so they are
+  // sent as POST with the CSRF token instead of a plain GET navigation.
+  document.addEventListener('click', function (event) {
+    var el = event.target.closest('[data-post-url]');
+    if (!el) return;
+    event.preventDefault();
+    if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) return;
+    var form = document.createElement('form');
+    form.method = 'post';
+    form.action = el.dataset.postUrl;
+    var token = document.createElement('input');
+    token.type = 'hidden';
+    token.name = 'csrfmiddlewaretoken';
+    token.value = '{{ csrf_token }}';
+    form.appendChild(token);
+    document.body.appendChild(form);
+    form.submit();
+  });
+</script>
 </body>
 
 </html>

@@ -169,6 +169,27 @@ Run the helpdesk client services.
 docker-compose -f docker-compose.yml -f console/docker-compose.client.yml --env-file ./your-file.env up
 ```
 
+## Production build and deploy
+
+The scripts in the repo root read their settings from `prod.env`, which is
+gitignored. Create it once from the template and fill in the production
+values, including the deploy settings at the end (`GIT_REPO_URL`,
+`GIT_BRANCH`, `GIT_USERNAME`, `GIT_TOKEN`, `QH_STACK`):
+```
+cp .env prod.env
+```
+Never put real credentials in `.env`: it is committed.
+
+```
+./deploy.sh              # fetch GIT_BRANCH, build, restart the services
+./deploy.sh --no-pull    # rebuild and restart the current checkout
+./build.sh               # JS/CSS bundles + Docker images only
+./logs.sh                # status and recent logs (./logs.sh -h for more)
+```
+`deploy.sh` only fast-forwards, refuses to run over local changes, and prints
+the previous commit for a rollback. For `GIT_TOKEN`, use a read-only token
+(GitHub: a fine-grained token with "Contents: Read" on this repository).
+
 ## Contributing
 
 Please read our [Contributing Guide](https://github.com/GenBInc/quickhellou/blob/main/CONTRIBUTING.md) before submitting a Pull Request to the project.

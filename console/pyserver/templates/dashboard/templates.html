@@ -61,7 +61,7 @@
                 >
                   <img class="list-link--icon" src="{% static '/images/edit.svg' %}" alt="edit">
                 </a>
-                <a class="fc df-f1 team__list-link list-link--delete" href="{% url 'dashboard:widget_template_delete' widget_template_id=widget_template.id %}"
+                <a class="fc df-f1 team__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_template_delete' widget_template_id=widget_template.id %}" data-confirm="Delete this template?"
                   aria-label="Delete"
                   data-microtip-position="bottom"
                   data-role="tooltip"              

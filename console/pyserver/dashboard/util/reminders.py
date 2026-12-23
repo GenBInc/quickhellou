@@ -45,8 +45,8 @@ def send_reminders():
                 caller.profile.full_name,
                 caller.email,
                 caller.profile.phone,
-                message_url(appointment.id),
-                cancel_url(appointment.id),
+                message_url(appointment.uuid),
+                cancel_url(appointment.uuid),
             )
 
             appointment.one_day_reminder_sent = True
@@ -60,8 +60,8 @@ def send_reminders():
                 caller.profile.full_name,
                 caller.email,
                 caller.profile.phone,
-                message_url(appointment.id),
-                cancel_url(appointment.id),
+                message_url(appointment.uuid),
+                cancel_url(appointment.uuid),
             )
 
             appointment.one_hour_reminder_sent = True

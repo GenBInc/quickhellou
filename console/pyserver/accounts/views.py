@@ -9,16 +9,19 @@ from django.conf import settings
 from django.shortcuts import render
 from django.contrib import messages
 from django.contrib.auth import login, logout
+from django.contrib.auth.decorators import login_required
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import send_mail
 from django.db import transaction
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
-from django.views.decorators.csrf import csrf_exempt
 from django_ratelimit.decorators import ratelimit
 
+from accounts.backends import is_console_operator
 from accounts.models import User, Profile
 from accounts.forms import (
     ForgotPasswordForm,
@@ -103,7 +106,6 @@ def signup_view(
         'profile_meta_form': profile_meta_form})
 
 
-@csrf_exempt
 @ratelimit(key='ip', rate='10/5m', method='POST', block=True)
 def login_view(
     request: HttpRequest
@@ -120,8 +122,12 @@ def login_view(
         form: UserAuthorizationForm = UserAuthorizationForm(data=request.POST)
         if form.is_valid():
             is_authenticated: bool = form.login(request)
-            if is_authenticated and 'next' in request.POST:
-                return redirect(request.POST.get('next'))
+            next_url: str = request.POST.get('next', '')
+            # Only follow `next` within this site (no open redirect).
+            if is_authenticated and next_url and url_has_allowed_host_and_scheme(
+                    next_url, allowed_hosts={request.get_host()},
+                    require_https=request.is_secure()):
+                return redirect(next_url)
             elif is_authenticated:
                 return redirect('dashboard:home')
             
@@ -176,7 +182,11 @@ def forgot_password_view(
         form: ForgotPasswordForm = ForgotPasswordForm(data=request.POST)
         if form.is_valid():
             receiver_email: str = form.cleaned_data['email']
-            user: User = User.objects.filter(email=receiver_email).first()
+            user: User = User.objects.filter(
+                email__iexact=receiver_email, is_active=True).first()
+            # Only console operators can log in, so only they get reset links.
+            if user is not None and not is_console_operator(user):
+                user = None
             if user is not None:
                 subject = 'QuickHellou - Reset Your Password'
                 recipients = [receiver_email]
@@ -255,39 +265,36 @@ def reset_password_view(
         'uidb64': uidb64, 'token': token, 'form': form})
 
 
+def get_own_profile(request: HttpRequest, profile_id: int) -> Profile:
+    """Returns the logged in user's profile; any other id is a 404."""
+    return get_object_or_404(Profile, id=profile_id, user=request.user)
+
+
+@require_POST
+@login_required
 def upload_thumbnail(
     request: HttpRequest,
     profile_id: int
 ) -> HttpResponseRedirect:
-    if request.method == 'POST':
-        form = ProfileThumbnailForm(request.POST, request.FILES)
-        if form.is_valid():
-            profile = Profile.objects.get(id=profile_id)
-            profile.thumbnail = request.FILES['thumbnail']
-            profile.save()
-            return redirect('dashboard:home')
-        else:
-            form = ProfileThumbnailForm()
+    profile = get_own_profile(request, profile_id)
+    form = ProfileThumbnailForm(request.POST, request.FILES, instance=profile)
+    if form.is_valid():
+        form.save()
     else:
-        form = ProfileThumbnailForm()
+        for error in form.errors.get('thumbnail', []):
+            messages.error(request, error)
     return redirect('dashboard:home')
 
 
+@require_POST
+@login_required
 def delete_thumbnail(
     request: HttpRequest,
     profile_id: int
 ) -> HttpResponseRedirect:
-    if request.method == 'POST':
-        form = ProfileThumbnailForm(request.POST, request.FILES)
-        if form.is_valid():
-            profile = Profile.objects.get(id=profile_id)
-            profile.thumbnail = "images/user.svg"
-            profile.save()
-            return redirect('dashboard:home')
-        else:
-            form = ProfileThumbnailForm()
-    else:
-        form = ProfileThumbnailForm()
+    profile = get_own_profile(request, profile_id)
+    profile.thumbnail = "images/user.svg"
+    profile.save()
     return redirect('dashboard:home')
 
 

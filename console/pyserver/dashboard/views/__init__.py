@@ -206,6 +206,7 @@ def change_appointment_status(
     return redirect('dashboard:appointments')
 
 
+@require_POST
 @login_required
 def accept_appointment(
     request: HttpRequest,
@@ -229,13 +230,16 @@ def accept_appointment(
 
 def cancel_appointment(
     request: HttpRequest,
-    appointment_id: str,
+    appointment_uuid,
 ) -> HttpResponse:
-    """Cancel appointment view.
+    """Cancel appointment view (public link from the caller's email).
+
+    GET shows a confirmation form and POST cancels, so mail scanners that
+    prefetch links don't cancel appointments.
 
     Args:
         request (HttpRequest): the HTTP request
-        appointment_id (str): the appointment id
+        appointment_uuid (UUID): the appointment uuid
 
     Raises:
         Http404: the error
@@ -243,18 +247,19 @@ def cancel_appointment(
     Returns:
         HttpResponse: the HTTP response
     """
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
+    appointment: Communication = get_object_or_404(
+        Communication, uuid=appointment_uuid, active=True)
 
-    if not appointment:
-        raise Http404
-
-    appointment.status = Communication.STATUS_CANCELLED
-    appointment.save()
+    cancelled = appointment.status == Communication.STATUS_CANCELLED
+    if request.method == 'POST' and not cancelled:
+        appointment.status = Communication.STATUS_CANCELLED
+        appointment.save()
+        cancelled = True
 
     return render(request, 'dashboard/appointments/front/cancel.html', {
         'username': appointment.caller.profile.full_name,
         'appointment': appointment,
+        'cancelled': cancelled,
     })
 
 
@@ -285,16 +290,16 @@ def send_appointment_reminder(
     })
 
 
-@csrf_exempt
+@require_POST
 def send_appointment_message(
     request: HttpRequest,
-    appointment_id: str,
+    appointment_uuid,
 ) -> HttpResponseRedirect:
     """Handles appointment message sent by caller.
 
     Args:
         request (HttpRequest): the HTTP request
-        appointment_id (str): the appointment id
+        appointment_uuid (UUID): the appointment uuid
 
     Raises:
         Http404: the error
@@ -302,11 +307,8 @@ def send_appointment_message(
     Returns:
         HttpResponseRedirect: the HTTP response redirect
     """
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
-
-    if not appointment:
-        raise Http404
+    appointment: Communication = get_object_or_404(
+        Communication, uuid=appointment_uuid, active=True)
 
     form: SendAppointmentMessageForm = SendAppointmentMessageForm(request.POST)
     if form.is_valid():
@@ -323,13 +325,13 @@ def send_appointment_message(
 
 def appointment_message_view(
     request: HttpRequest,
-    appointment_id: str,
+    appointment_uuid,
 ) -> HttpResponse:
     """Appointment message view.
 
     Args:
         request (HttpRequest): the HTTP request
-        appointment_id (str): the appointment id
+        appointment_uuid (UUID): the appointment uuid
 
     Raises:
         Http404: the error
@@ -337,11 +339,8 @@ def appointment_message_view(
     Returns:
         HttpResponse: the HTTP response
     """
-    appointment: Communication = Communication.objects.get(
-        id=appointment_id)
-
-    if not appointment:
-        raise Http404
+    appointment: Communication = get_object_or_404(
+        Communication, uuid=appointment_uuid, active=True)
 
     return render(request, 'dashboard/appointments/front/message.html', {
         'username': appointment.caller.profile.full_name,
@@ -349,6 +348,7 @@ def appointment_message_view(
     })
 
 
+@require_POST
 @login_required
 def reject_appointment(
     request: HttpRequest,
@@ -590,6 +590,7 @@ def widget_template_del_icon_view(
     })
 
 
+@require_POST
 @login_required
 def widget_template_delete(
     request: HttpRequest,
@@ -603,6 +604,7 @@ def widget_template_delete(
     return redirect('dashboard:templates')
 
 
+@require_POST
 @login_required
 def appointment_delete(
     request: HttpRequest,
@@ -626,6 +628,7 @@ def appointment_delete(
     return redirect('dashboard:appointments')
 
 
+@require_POST
 @login_required
 def widget_delete(
     request: HttpRequest,
@@ -639,6 +642,7 @@ def widget_delete(
     return redirect('dashboard:widgets')
 
 
+@require_POST
 @login_required
 def widget_pause(
     request: HttpRequest,
@@ -652,6 +656,7 @@ def widget_pause(
     return redirect('dashboard:widgets')
 
 
+@require_POST
 @login_required
 def widget_unpause(
     request: HttpRequest,
@@ -929,6 +934,7 @@ def client_user_create_view(
     })
 
 
+@require_POST
 @login_required
 def user_delete(
     request: HttpRequest,
@@ -942,6 +948,7 @@ def user_delete(
     return redirect('dashboard:team')
 
 
+@require_POST
 @login_required
 def user_deactivate(
     request: HttpRequest,
@@ -956,6 +963,7 @@ def user_deactivate(
     return redirect('dashboard:team')
 
 
+@require_POST
 @login_required
 def user_activate(
     request: HttpRequest,

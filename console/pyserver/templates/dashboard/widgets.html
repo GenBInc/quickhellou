@@ -50,9 +50,9 @@
             name="activate_user"
             type="checkbox"
             {% if widget.paused %}
-              onclick="javascript:window.location.href='{% url 'dashboard:widget_unpause' widget_id=widget.id  %}'"
+              data-post-url="{% url 'dashboard:widget_unpause' widget_id=widget.id %}"
             {% else %}
-              onclick="javascript:window.location.href='{% url 'dashboard:widget_pause' widget_id=widget.id  %}'"
+              data-post-url="{% url 'dashboard:widget_pause' widget_id=widget.id %}"
             {% endif %}
             {% if not widget.paused %}
             checked
@@ -99,7 +99,7 @@
           data-role="tooltip"        
               
         >{% svg "edit" %}</a>
-        <a class="fc df-f1 widgets__list-link list-link--delete" href="{% url 'dashboard:widget_delete' widget_id=widget.id  %}"
+        <a class="fc df-f1 widgets__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_delete' widget_id=widget.id %}" data-confirm="Delete this widget?"
         aria-label="Delete"
         data-microtip-position="bottom"
         data-role="tooltip"                   

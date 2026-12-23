@@ -364,8 +364,8 @@ class SendAppointmentReminderForm(forms.Form):
             caller.profile.full_name,
             caller.email,
             caller.profile.phone,
-            message_url(appointment.id),
-            cancel_url(appointment.id),
+            message_url(appointment.uuid),
+            cancel_url(appointment.uuid),
         )
 
 
@@ -428,8 +428,8 @@ class AppointmentActivationForm(forms.ModelForm):
             message,
             date,
             appointment.link_url,
-            message_url(appointment.id),
-            cancel_url(appointment.id),
+            message_url(appointment.uuid),
+            cancel_url(appointment.uuid),
         )
 
         return appointment
@@ -554,6 +554,6 @@ class ContactInformationForm(forms.Form):
             phone_number,
             message,
             datetime_str,
-            message_url(appointment.id),
-            cancel_url(appointment.id),
+            message_url(appointment.uuid),
+            cancel_url(appointment.uuid),
         )

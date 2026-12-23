@@ -3,6 +3,7 @@
 #
 # Usage:
 #   ./logs.sh                      status + last 50 lines of every container
+#   ./logs.sh status               container status only
 #   ./logs.sh <name...>            last 50 lines of the given containers
 #   ./logs.sh -f <name...>         follow (live) logs, Ctrl+C to stop
 #   ./logs.sh -n 200 <name...>     last 200 lines
@@ -14,11 +15,10 @@
 # Short aliases: go, video|vp, redis, client|vc, console|cp, db, pgadmin
 
 set -u
-cd "$(dirname "$0")"
+source "$(dirname "$0")/scripts/common.sh"
+require_env_file
 
 ALL="goserver videochat_pyserver redis videochat_client console_pyserver console_db pgadmin4_qh"
-ENV_FILE="./prod.env"
-[ -f "$ENV_FILE" ] || ENV_FILE="./.env"
 
 LINES=50
 FOLLOW=""
@@ -112,8 +112,9 @@ while [ $# -gt 0 ]; do
     -f|--follow) FOLLOW=1 ;;
     -n) shift; LINES="$1" ;;
     errors) errors; exit 0 ;;
+    status) status; exit 0 ;;
     check)  check;  exit 0 ;;
-    -h|--help) sed -n '2,15p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
     *) NAMES="$NAMES $(resolve "$1")" ;;
   esac
   shift

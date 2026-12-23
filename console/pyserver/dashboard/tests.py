@@ -44,13 +44,13 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertEqual(self.bob.email, 'bob@example.com')
 
     def test_cannot_delete_other_board_user(self):
-        response = self.client.get(f'/dashboard/users/delete/{self.bob.id}/')
+        response = self.client.post(f'/dashboard/users/delete/{self.bob.id}/')
         self.assertEqual(response.status_code, 404)
         self.bob.refresh_from_db()
         self.assertTrue(self.bob.is_active)
 
     def test_cannot_deactivate_other_board_user(self):
-        response = self.client.get(f'/dashboard/users/deactivate/{self.bob.id}/')
+        response = self.client.post(f'/dashboard/users/deactivate/{self.bob.id}/')
         self.assertEqual(response.status_code, 404)
 
     def test_cannot_open_other_board_widget(self):
@@ -58,7 +58,7 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_cannot_delete_other_board_widget(self):
-        response = self.client.get(f'/dashboard/widgets/delete/{self.bob_widget.id}/')
+        response = self.client.post(f'/dashboard/widgets/delete/{self.bob_widget.id}/')
         self.assertEqual(response.status_code, 404)
         self.bob_widget.refresh_from_db()
         self.assertTrue(self.bob_widget.active)
@@ -69,7 +69,7 @@ class DashboardTenantIsolationTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_cannot_delete_other_board_appointment(self):
-        response = self.client.get(
+        response = self.client.post(
             f'/dashboard/appointment/delete/{self.bob_appointment.id}')
         self.assertEqual(response.status_code, 404)
         self.bob_appointment.refresh_from_db()
@@ -100,3 +100,78 @@ class DashboardTenantIsolationTests(TestCase):
             client_board=self.alice.client_board)
         response = self.client.get(f'/dashboard/widgets/edit/{own.id}/')
         self.assertEqual(response.status_code, 200)
+
+
+class StateChangingActionsRequirePostTests(TestCase):
+    """Delete/pause/activate links can't be triggered by a plain GET (CSRF)."""
+
+    def setUp(self):
+        self.alice = make_admin('alice@example.com')
+        self.widget = Widget.objects.create(
+            name='w', url='https://example.com', client_board=self.alice.client_board)
+        self.client.force_login(self.alice)
+
+    def test_get_does_not_delete_widget(self):
+        response = self.client.get(f'/dashboard/widgets/delete/{self.widget.id}/')
+        self.assertEqual(response.status_code, 405)
+        self.widget.refresh_from_db()
+        self.assertTrue(self.widget.active)
+
+    def test_get_does_not_pause_widget(self):
+        response = self.client.get(f'/dashboard/widgets/unpause/{self.widget.id}/')
+        self.assertEqual(response.status_code, 405)
+
+    def test_post_deletes_own_widget(self):
+        response = self.client.post(f'/dashboard/widgets/delete/{self.widget.id}/')
+        self.assertEqual(response.status_code, 302)
+        self.widget.refresh_from_db()
+        self.assertFalse(self.widget.active)
+
+    def test_get_does_not_delete_user(self):
+        response = self.client.get(f'/dashboard/users/delete/{self.alice.id}/')
+        self.assertEqual(response.status_code, 405)
+
+
+class PublicAppointmentLinkTests(TestCase):
+    """Caller-facing links use the random uuid and cancel only on POST."""
+
+    def setUp(self):
+        owner = make_admin('owner@example.com')
+        caller = User.objects.create(email='caller@example.com', client_board=owner.client_board)
+        Profile.objects.create(user=caller, full_name='Caller Person')
+        self.appointment = Communication.objects.create(
+            client_board=owner.client_board, caller=caller, caller_name='caller',
+            datetime='2030-01-01T10:00:00Z')
+
+    def test_sequential_id_links_are_gone(self):
+        response = self.client.post(f'/dashboard/appointment/cancel/{self.appointment.id}')
+        self.assertEqual(response.status_code, 404)
+        self.appointment.refresh_from_db()
+        self.assertNotEqual(self.appointment.status, Communication.STATUS_CANCELLED)
+
+    def test_get_only_asks_for_confirmation(self):
+        response = self.client.get(f'/dashboard/appointment/cancel/{self.appointment.uuid}')
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertNotEqual(self.appointment.status, Communication.STATUS_CANCELLED)
+
+    def test_post_cancels(self):
+        response = self.client.post(f'/dashboard/appointment/cancel/{self.appointment.uuid}')
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.status, Communication.STATUS_CANCELLED)
+
+    def test_message_page_opens_by_uuid(self):
+        response = self.client.get(f'/dashboard/appointment/message/{self.appointment.uuid}')
+        self.assertEqual(response.status_code, 200)
+
+
+class VisitorProfileTests(TestCase):
+    """A widget visitor typing an operator's email can't rename the operator."""
+
+    def test_is_console_operator(self):
+        from accounts.backends import is_console_operator
+        operator = make_admin('op@example.com')
+        visitor = User.objects.create(email='visitor@example.com')
+        self.assertTrue(is_console_operator(operator))
+        self.assertFalse(is_console_operator(visitor))
