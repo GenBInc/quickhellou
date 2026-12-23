@@ -602,7 +602,7 @@ export class MediaCommunication extends EventDispatcherService {
     if (PeerConnectionResponseType.isResponse(type)) {
       let body: any = messageJson.body
       if (typeof messageJson.body === 'string') {
-        body = JSON.parse(messageJson.body)
+        body = Util.parseJSON(messageJson.body)
       }
       if (BaseUtils.isObjectDefined(body)) {
         const name: string = body.name

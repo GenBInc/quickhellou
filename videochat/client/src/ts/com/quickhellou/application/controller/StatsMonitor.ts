@@ -13,6 +13,7 @@ import { BandwidthLevel } from "../model/BandwidthLevel";
  */
 export class StatsMonitor extends EventDispatcherService {
   private monitorInterval: number;
+  private startTimeout: number;
 
   private peerConnection: RTCPeerConnection;
 
@@ -130,7 +131,9 @@ export class StatsMonitor extends EventDispatcherService {
    * @memberof StatsMonitor
    */
   public run(): void {
-    setTimeout(() => {
+    this.stop();
+    this.startTimeout = window.setTimeout(() => {
+      this.startTimeout = undefined;
       this.monitorInterval = window.setInterval(() => {
         this.monitorCycle();
       }, 1000);
@@ -144,7 +147,12 @@ export class StatsMonitor extends EventDispatcherService {
    * @memberof StatsMonitor
    */
   public stop(): void {
+    // Also cancel a pending start, or a connection closed within the first
+    // 10 seconds would be polled forever.
+    window.clearTimeout(this.startTimeout);
+    this.startTimeout = undefined;
     window.clearInterval(this.monitorInterval);
+    this.monitorInterval = undefined;
   }
 
   /**

@@ -364,6 +364,14 @@ export class Call extends FormService {
       this.localStream = null
     }
 
+    // During screen sharing the camera track is not in localStream any more,
+    // so stop both explicitly or the camera stays on after hanging up.
+    if (this.cameraTrack) {
+      this.cameraTrack.stop()
+    }
+    if (this.displayTrack) {
+      this.displayTrack.stop()
+    }
     this.cameraTrack = null
     this.displayTrack = null
     this.stopAllRetryConsumeManagers()

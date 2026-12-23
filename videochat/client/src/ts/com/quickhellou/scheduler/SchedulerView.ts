@@ -222,7 +222,7 @@ export class SchedulerView extends HTMLComponent {
 
 		let sendInvitationResultMessageElement: HTMLElement = HTMLUtils.get('.overlay--scheduler__result-message');
 		sendInvitationResultMessageElement.classList.remove('js-error');
-		sendInvitationResultMessageElement.innerHTML = resolve;
+		sendInvitationResultMessageElement.textContent = resolve;
 	}
 
 	private goBackToFormView(event: MouseEvent): void {

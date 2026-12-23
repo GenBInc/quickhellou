@@ -332,7 +332,10 @@ export class RemoteVideos extends EventDispatcherService {
    * @memberof RemoteVideos
    */
   public getRemoteVideoClassName(sessionId: string): string {
-    return `remote-video--${sessionId}`
+    // Session ids arrive from other peers via the signalling server and end
+    // up in HTML and CSS selectors: keep only characters valid in both.
+    const safeId: string = String(sessionId).replace(/[^A-Za-z0-9_-]/g, '')
+    return `remote-video--${safeId}`
   }
 
   /**

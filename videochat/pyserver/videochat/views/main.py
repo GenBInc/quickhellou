@@ -42,6 +42,11 @@ redis_port = int(os.environ.get('REDIS_PORT'))
 redis_password = os.environ.get('REDIS_PASSWORD') or None
 redis_client = redis.Redis(host=redis_host, port=redis_port, password=redis_password, db=0)
 
+# Mesh calls: every participant sends to every other one, so keep rooms small.
+MAX_ROOM_OCCUPANCY = 8
+# Room ids are UUIDs (console) or short slugs; anything longer is abuse.
+MAX_ROOM_ID_LENGTH = 64
+
 # Rooms expire after this many seconds without any update (refreshed on every write).
 ROOM_TTL_SECONDS = int(os.environ.get('ROOM_TTL_SECONDS', 86400))
 
@@ -82,9 +87,9 @@ class JoinPage(View):
         'params': params
       }))
   def generate_uuid(self):
-      user_agent = self.request.headers['User-Agent']
-      key = generate_random(8)
-      return str(uuid.uuid3(uuid.NAMESPACE_DNS, key))
+      # The client id is the only proof of identity for leave/consume/message
+      # calls, so it must be unguessable (it was uuid3 of 8 random digits).
+      return str(uuid.uuid4())
   def write_room_parameters(self, room_id, client_id, sessions, messages):
       params = get_room_parameters(
       self.request, room_id, client_id, sessions)
@@ -93,6 +98,12 @@ class JoinPage(View):
       key = get_redis_key_for_room(request.META['HTTP_HOST'], room_id)
       with room_lock(key):
         room = load_room(key) or Room()
+
+        # Checked here, under the lock, and not only when the page loads:
+        # POST /join is public and can be called directly.
+        if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
+          return {'error': settings.RESPONSE_ROOM_FULL, 'sessions': [],
+            'messages': [], 'room_state': str(room)}
 
         if room.has_client(client_id):
           return {'error': settings.RESPONSE_DUPLICATE_CLIENT, 'sessions': [],
@@ -137,8 +148,13 @@ class JoinPage(View):
     room_id = kwargs['room_id']
     if room_id is None:
       return redirect('videochat:main')
+    if len(room_id) > MAX_ROOM_ID_LENGTH:
+      return self.write_response(settings.RESPONSE_INVALID_REQUEST, {}, [])
     client_id = self.generate_uuid()
     result = self.add_client_to_room(request, room_id, client_id)
+    if result['error'] is not None:
+      print('JoinPage: Join to room %s refused: %s' % (room_id, result['error']))
+      return self.write_response(result['error'], {}, [])
 
     print('JoinPage: User ' + client_id + ' joined room ' + room_id)
     print('JoinPage: Room ' + room_id + ' has state ' + result['room_state'])
@@ -250,7 +266,7 @@ class LeavePage(View):
 
 class SchedulerPage(View):
   def get(self, request, *args, **kwargs):
-    checkIfRedirect(self)
+    checkIfRedirect(request)
     params = get_room_parameters(request, None, None, None)
     return render(request, 'scheduler.html', params)
 
@@ -259,15 +275,13 @@ class SchedulerPageWithRoomSelect(View):
     return HttpResponse("GET is not allowed.")
   def post(self, request, *args, **kwargs):
     room_id = kwargs['room_id']
-    checkIfRedirect(self)
+    checkIfRedirect(request)
     # Check if room is full.
-    room_bytes = redis_client.get(
-      get_redis_key_for_room(self.request.host_url, room_id))
-    if room_bytes is None:
+    room = load_room(get_redis_key_for_room(request.META['HTTP_HOST'], room_id))
+    if room is None:
       return render(request, 'scheduler.html')
-    room = pickle.loads(room_bytes)
     print('SchedulerPageWithRoomSelect: Room ' + room_id + ' has state ' + str(room))
-    if room.get_occupancy() >= 8:
+    if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
       print('Room ' + room_id + ' is full')
     params = get_room_parameters(self.request, room_id, None, None)
     return render(request, 'scheduler.html', params)
@@ -542,7 +556,7 @@ class RoomPage(View):
     if room is not None:
       print('RoomPage: Room ' + room_id + ' has state ' + str(room))
       check_clients_availability('RoomPage', room.get_clients())
-      if room.get_occupancy() >= 8:
+      if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
         print('Room ' + room_id + ' is full')
         return render(request, 'full_template.html', {})
     else:
@@ -566,7 +580,7 @@ class RoomPageWithAdditionalParam(View):
     if room_bytes is not None:
       room = pickle.loads(room_bytes)
       print('RoomPageWithAdditionalParam: Room ' + room_id + ' has state ' + str(room))
-      if room.get_occupancy() >= 8:
+      if room.get_occupancy() >= MAX_ROOM_OCCUPANCY:
         print('Room ' + room_id + ' is full')
         return render(request, 'full_template.html', {})
     else:
@@ -589,18 +603,11 @@ def generate_random(length):
     return word
 
 def checkIfRedirect(request):
-  parsed_args = ''
-  if request.headers['Host'] in settings.REDIRECT_DOMAINS:
-    for argument in request.arguments():
-      parameter = '=' + request.GET.get(argument)
-      if parsed_args == '':
-        parsed_args += '?'
-      else:
-        parsed_args += '&'
-      parsed_args += argument + parameter
-    redirect_url = settings.REDIRECT_URL + request.path + parsed_args
-    print(parsed_args)
-    redirect(redirect_url, permanent=True, abort=True)
+  # Leftover from the App Engine (webapp2) version. REDIRECT_DOMAINS is empty,
+  # and the old body used webapp2-only APIs (request.arguments(), abort=True)
+  # and its redirect was never returned, so it could only crash. Callers that
+  # need the redirect should return it: `return redirect(...)`.
+  return None
 
 # Returns appropriate room parameters based on query parameters in the request.
 # TODO(tkchin): move query parameter parsing to JS code.
@@ -625,8 +632,9 @@ def get_room_parameters(request, room_id, client_id, sessions):
     ice_server_transports = request_get.get('tt')
     # A HTTP server that will be used to find the right ICE servers to use, as
     # described in http://tools.ietf.org/html/draft-uberti-rtcweb-turn-rest-00.
-    ice_server_base_url = request_get.get(
-        'ts', settings.ICE_SERVER_BASE_URL)
+    # Not overridable from the URL (?ts= used to be accepted): a crafted
+    # link could make browsers fetch ICE servers, with the API key, elsewhere.
+    ice_server_base_url = settings.ICE_SERVER_BASE_URL
 
     # Use "audio" and "video" to set the media stream constraints. Defined here:
     # http://goo.gl/V7cZg
@@ -861,13 +869,11 @@ def make_pc_constraints(dtls, dscp, ipv6):
 
 
 def get_wss_parameters(request):
-    request_get = request.GET
-    wss_host_port_pair = request_get.get('wshpp')
+    # The collider host always comes from the settings. It used to be
+    # overridable with ?wshpp=, which let a crafted room link point the
+    # browser's signalling, and this server's POSTs, at any host.
+    wss_host_port_pair = settings.WSS_HOST_PORT_PAIRS[0]
     wss_tls = settings.WSTLS
-    
-    if not wss_host_port_pair:
-        # Single collider instance; no prober writes an active host to Redis.
-        wss_host_port_pair = settings.WSS_HOST_PORT_PAIRS[0]
     if wss_tls == False:
         wss_url = 'ws://' + wss_host_port_pair + '/ws'
         wss_post_url = 'http://' + wss_host_port_pair

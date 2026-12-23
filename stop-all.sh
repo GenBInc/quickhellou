@@ -1,0 +1,1 @@
+docker-compose -f docker-compose.yml -f videochat/docker-compose.yml --env-file ./prod.env down

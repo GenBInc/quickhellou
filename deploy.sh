@@ -14,6 +14,10 @@
 #
 # The token is handed to git through a one-off credential helper, so it is
 # never written to .git/config, the remote URL or the process list.
+#
+# prod.env is never replaced: it is backed up before the pull and restored
+# afterwards, and a commit that tracks prod.env is refused. After the pull
+# all tracked *.sh scripts are made executable.
 
 set -euo pipefail
 source "$(dirname "$0")/scripts/common.sh"
@@ -43,6 +47,25 @@ BUILD_OUTPUTS=(videochat/client/dist videochat/pyserver/static/js videochat/pyse
 
 PREVIOUS="$(git rev-parse --short HEAD)"
 
+# chmod +x below must not count as a local change, or the next deploy would
+# refuse to pull (and git would refuse to update those files).
+git config core.fileMode false
+
+ENV_PATH="${ENV_FILE#./}"
+ENV_BACKUP="temp/$(basename "$ENV_PATH").before-deploy"
+
+# Puts prod.env back if git changed or removed it.
+restore_env_file() {
+  if [ -f "$ENV_BACKUP" ] && ! cmp -s "$ENV_BACKUP" "$ENV_PATH" 2>/dev/null; then
+    cp -p "$ENV_BACKUP" "$ENV_PATH"
+    echo "restored $ENV_PATH from $ENV_BACKUP"
+  fi
+}
+
+make_scripts_executable() {
+  git ls-files -z -- '*.sh' | xargs -0 -r chmod +x
+}
+
 if [ -n "$PULL" ]; then
   REPO_URL="$(envval GIT_REPO_URL)"
   REPO_URL="${REPO_URL:-$(git remote get-url origin)}"
@@ -53,6 +76,9 @@ if [ -n "$PULL" ]; then
   QH_GIT_TOKEN="$(envval GIT_TOKEN)"
 
   step "Fetching $BRANCH from ${REPO_URL}"
+  cp -p "$ENV_PATH" "$ENV_BACKUP"
+  chmod 600 "$ENV_BACKUP"
+  trap restore_env_file EXIT
   git checkout -q -- "${BUILD_OUTPUTS[@]}" 2>/dev/null || true
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git status --short --untracked-files=no
@@ -69,12 +95,19 @@ if [ -n "$PULL" ]; then
   fi
   unset QH_GIT_TOKEN
 
+  if git cat-file -e "FETCH_HEAD:$ENV_PATH" 2>/dev/null; then
+    die "the fetched commit tracks $ENV_PATH; remove it from git (it holds the production secrets) and deploy again"
+  fi
+
   if [ "$(git rev-parse --abbrev-ref HEAD)" != "$BRANCH" ]; then
     git checkout -q "$BRANCH" 2>/dev/null || git checkout -q -b "$BRANCH" FETCH_HEAD
   fi
   git merge --ff-only --quiet FETCH_HEAD \
     || die "$BRANCH can't be fast-forwarded to the fetched commit (local commits on the server?)"
+  restore_env_file
 fi
+
+make_scripts_executable
 
 CURRENT="$(git rev-parse --short HEAD)"
 step "Deploying $CURRENT (was $PREVIOUS)"

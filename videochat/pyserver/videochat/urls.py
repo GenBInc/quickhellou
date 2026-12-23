@@ -6,9 +6,6 @@ from rest_framework.decorators import api_view
 from .views import main
 from . import views
 
-router = routers.DefaultRouter()
-router.register(r'initiate', views.PostInitiateView, basename='initiate')
-router.register(r'other-clients', views.PostClientList, basename='other-clients')
 
 urlpatterns = [
     path('', views.MainPage.as_view(), name='main'),
@@ -32,5 +29,4 @@ urlpatterns = [
     path('scheduler/<slug:room_id>', views.SchedulerPageWithRoomSelect.as_view(), name='scheduler'),
     path('r/<slug:room_id>', views.RoomPage.as_view(), name='r'),
     path('r/<slug:room_id>/<slug:additional_param>', views.RoomPageWithAdditionalParam.as_view(), name='r'),
-    path('s', include(router.urls)),
 ]

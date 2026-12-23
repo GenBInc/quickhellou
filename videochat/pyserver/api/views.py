@@ -36,8 +36,9 @@ def get_room_parameters(request, room_id, client_id, sessions):
     ice_server_transports = request_get.get('tt')
     # A HTTP server that will be used to find the right ICE servers to use, as
     # described in http://tools.ietf.org/html/draft-uberti-rtcweb-turn-rest-00.
-    ice_server_base_url = request_get.get(
-        'ts', settings.ICE_SERVER_BASE_URL)
+    # Not overridable from the URL (?ts= used to be accepted): a crafted
+    # link could make browsers fetch ICE servers, with the API key, elsewhere.
+    ice_server_base_url = settings.ICE_SERVER_BASE_URL
 
     # Use "audio" and "video" to set the media stream constraints. Defined here:
     # http://goo.gl/V7cZg
@@ -273,12 +274,11 @@ def make_pc_constraints(dtls, dscp, ipv6):
 
 
 def get_wss_parameters(request):
-    request_get = request.GET
-    wss_host_port_pair = request_get.get('wshpp')
+    # The collider host always comes from the settings. It used to be
+    # overridable with ?wshpp=, which let a crafted room link point the
+    # browser's signalling, and this server's POSTs, at any host.
+    wss_host_port_pair = settings.WSS_HOST_PORT_PAIRS[0]
     wss_tls = settings.WSTLS
-
-    if not wss_host_port_pair:
-        wss_host_port_pair = settings.WSS_HOST_PORT_PAIRS[0]
     if wss_tls == False:
         wss_url = 'ws://' + wss_host_port_pair + '/ws'
         wss_post_url = 'http://' + wss_host_port_pair

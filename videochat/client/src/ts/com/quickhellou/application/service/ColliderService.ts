@@ -145,9 +145,8 @@ export class ColliderService extends FormService {
         if (this.websocket !== ws) {
           return
         }
-        Log.log('Collider -> Client: ', JSON.parse(event.data))
-
         const message: any = Util.parseJSON(event.data)
+        Log.log('Collider -> Client: ', message)
         if (!BaseUtils.isObjectDefined(message)) {
           Log.log('Failed to parse WSS message: ' + event.data)
           return

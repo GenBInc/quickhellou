@@ -11,6 +11,7 @@ https://docs.djangoproject.com/en/3.2/ref/settings/
 """
 
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 import os
 from distutils.util import strtobool
 
@@ -37,7 +38,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/3.2/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = str(os.environ.get('SECRET_KEY'))
+# Fail at startup instead of silently signing sessions with the string "None".
+# Only a debug (development) run may fall back to a throwaway key.
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip().strip("'\"")
+if not SECRET_KEY or SECRET_KEY in ('None', '<key>'):
+    if os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes'):
+        SECRET_KEY = 'django-insecure-development-only-key'
+    else:
+        raise ImproperlyConfigured('Set SECRET_KEY in the env file (prod.env) to a long random value.')
 
 # SECURITY WARNING: don't run with debug turned on in production!
 # Set DJANGO_DEBUG=True only for local development.
@@ -76,12 +84,13 @@ MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
 	'whitenoise.middleware.WhiteNoiseMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
+    # Must come before CommonMiddleware (django-cors-headers docs).
+    'corsheaders.middleware.CorsMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
-	'corsheaders.middleware.CorsMiddleware',
 ]
 
 ROOT_URLCONF = 'qhv2.urls'
@@ -254,4 +263,8 @@ RESPONSE_DUPLICATE_CLIENT = 'DUPLICATE_CLIENT'
 RESPONSE_SUCCESS = 'SUCCESS'
 RESPONSE_INVALID_REQUEST = 'INVALID_REQUEST'
 
-CORS_ORIGIN_ALLOW_ALL = True
+# The videochat pages call only their own origin. Other sites must not be able
+# to read join/leave responses (they carry client and session ids), so CORS
+# is off unless origins are listed, e.g. VIDEOCHAT_CORS_ORIGINS=https://a.com,https://b.com
+CORS_ORIGIN_ALLOW_ALL = False
+CORS_ALLOWED_ORIGINS = [o.strip() for o in os.environ.get('VIDEOCHAT_CORS_ORIGINS', '').split(',') if o.strip()]

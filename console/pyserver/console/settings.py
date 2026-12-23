@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/2.1/ref/settings/
 import os
 
 from pathlib import Path
+from django.core.exceptions import ImproperlyConfigured
 from distutils.util import strtobool
 from django.utils.translation import gettext_lazy as _
 
@@ -24,7 +25,14 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = str(os.environ.get('SECRET_KEY'))
+# Fail at startup instead of silently signing sessions with the string "None".
+# Only a debug (development) run may fall back to a throwaway key.
+SECRET_KEY = os.environ.get('SECRET_KEY', '').strip().strip("'\"")
+if not SECRET_KEY or SECRET_KEY in ('None', '<key>'):
+    if os.environ.get('DJANGO_DEBUG', 'False').strip().lower() in ('1', 'true', 'yes'):
+        SECRET_KEY = 'django-insecure-development-only-key'
+    else:
+        raise ImproperlyConfigured('Set SECRET_KEY in the env file (prod.env) to a long random value.')
 
 
 # SECURITY WARNING: don't run with debug turned on in production!

@@ -1046,7 +1046,7 @@ export class AppController extends EventDispatcherService {
 
   private setIconTimeout(): void {
     if (this.hideIconsAfterTimeout) {
-      window.clearTimeout.bind(this, this.hideIconsAfterTimeout)
+      window.clearTimeout(this.hideIconsAfterTimeout)
     }
     this.hideIconsAfterTimeout = window.setTimeout((): void => {
       this.hideIcons()

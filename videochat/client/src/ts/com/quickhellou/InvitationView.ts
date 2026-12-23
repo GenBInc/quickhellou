@@ -82,7 +82,7 @@ export class InvitationView extends HTMLComponent {
             ".send-invitation__result-message"
           );
           sendInvitationResultMessageElement.classList.remove("js-error");
-          sendInvitationResultMessageElement.innerHTML = request.responseText;
+          sendInvitationResultMessageElement.textContent = request.responseText;
         });
         request.send(formData);
       } else {

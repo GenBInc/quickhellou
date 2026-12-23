@@ -351,7 +351,10 @@ class Room:
       self.clientSessions.remove_session(session_id)
 
   def get_occupancy(self):
-    return len(self.clients)
+    # Clients live in the sessions; self.clients is never filled, so counting
+    # it always gave 0 and the "room is full" checks never triggered. Each
+    # client is in one session per other participant, so count distinct ids.
+    return len(set(self.clientSessions.get_distinct_clients()))
 
   def get_sessions_count(self):
     return self.clientSessions.get_sessions_count()
