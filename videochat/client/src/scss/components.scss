@@ -96,6 +96,12 @@ a.footer__button-have-problem {
   pointer-events: none;
 }
 
+// Active means "Stop Sharing": it must stay clickable, unlike other active
+// footer buttons (objects.scss).
+.button--footer.button--share-screen.js-active {
+  pointer-events: auto;
+}
+
 .open-source-screens {
   width: 90%;
   max-width: 850px;

@@ -1,43 +1,37 @@
 import { HTMLComponent } from "../../../../com/genb/base/components/HtmlComponent";
-import { HTMLUtils } from "../../../../com/genb/base/utils/HTMLUtils";
 import { ShareScreenEvent } from "../model/ShareScreenEvent";
-import { Log } from "../../../../com/genb/base/utils/Log";
 
+/**
+ * The "Share Screen" buttons of the call page: the icon in the call bar and the
+ * labelled button in the footer, next to "Send invitation". All of them start
+ * and stop the same share and show the same state.
+ */
 export class ScreenShareButtonComponent extends HTMLComponent {
-  
-  private isSharingEnabled:boolean = false;
 
-  /**
-   * Initializes the component.
-   *
-   * @memberof ScreenShareButtonComponent
-   */
-  init() {
-    this.setupUIEvents();
+  /** True while a click starts sharing; false while it stops it. */
+  private isSharingEnabled: boolean = false;
+
+  /** Every share button on the page (the first is this component's element). */
+  private buttons(): HTMLElement[] {
+    const found: HTMLElement[] = Array.prototype.slice.call(
+      document.querySelectorAll(".button--share-screen")
+    );
+    return found.length > 0 ? found : [this.element];
   }
 
-  /**
-   * Setups UI events.
-   *
-   * @private
-   * @memberof ScreenShareButtonComponent
-   */
-  private setupUIEvents() {
-    this.element.addEventListener("click", () => {
-      this.dispatchScreenSharingEvent();
+  /** Initializes the component. */
+  init() {
+    this.buttons().forEach((button: HTMLElement) => {
+      button.addEventListener("click", () => {
+        this.dispatchScreenSharingEvent();
+      });
     });
   }
 
-  /**
-   * Toggles screen sharing.
-   *
-   * @private
-   * @memberof ScreenShareButtonComponent
-   */
+  /** Starts or stops sharing, by the current state. */
   private dispatchScreenSharingEvent() {
     if (this.isSharingEnabled) {
       this.dispatchEvent(ShareScreenEvent.START_SHARING);
-      //this.lock();
       this.setStopSharingLabel();
     } else {
       this.dispatchEvent(ShareScreenEvent.STOP_SHARING);
@@ -45,14 +39,8 @@ export class ScreenShareButtonComponent extends HTMLComponent {
     }
   }
 
-
-  /**
-   * 
-   * @public
-   * @param {boolean} isSharingEnabled
-   * @memberof ScreenShareButtonComponent
-   */
-  public toggleScreenSharingWithFlag(isSharingEnabled:boolean) {
+  /** Follows the local video: the screen (true) or the camera (false). */
+  public toggleScreenSharingWithFlag(isSharingEnabled: boolean) {
     if (this.isSharingEnabled) {
       this.setStopSharingLabel();
     } else {
@@ -61,75 +49,65 @@ export class ScreenShareButtonComponent extends HTMLComponent {
     this.isSharingEnabled = !isSharingEnabled;
   }
 
-  /**
-   * Enables component.
-   *
-   * @public
-   * @memberof ScreenShareButtonComponent
-   */
+  /** Shows the buttons, ready to start sharing. */
   public enableSharingState() {
     this.isSharingEnabled = true;
-    super.enable();
+    this.enable();
     this.setStartSharingLabel();
   }
 
-  /**
-   * Disables components.
-   *
-   * @public
-   * @memberof ScreenShareButtonComponent
-   */
+  /** Hides the buttons (no call, or a browser that cannot share). */
   public disableSharingState() {
     this.isSharingEnabled = false;
-    super.disable();
+    this.disable();
     this.setStopSharingLabel();
   }
 
-  /**
-   * Locks the button.
-   *
-   * @public
-   * @memberof ScreenShareButtonComponent
-   */
+  public enable() {
+    super.enable();
+    this.buttons().forEach((b: HTMLElement) => b.classList.remove("js-disabled"));
+  }
+
+  public disable() {
+    super.disable();
+    this.buttons().forEach((b: HTMLElement) => b.classList.add("js-disabled"));
+  }
+
+  public setIsEnabled(isEnabled: boolean) {
+    super.setIsEnabled(isEnabled);
+    this.buttons().forEach((b: HTMLElement) => b.classList.toggle("js-disabled", !isEnabled));
+  }
+
+  /** Ignores clicks while a share is being set up. */
   public lock() {
-    this.element.classList.add("js-locked");
+    this.buttons().forEach((b: HTMLElement) => b.classList.add("js-locked"));
   }
 
-  /**
-   * Unlocks the button.
-   *
-   * @memberof ScreenShareButtonComponent
-   */
+  /** Accepts clicks again. */
   public unlock() {
-    this.element.classList.remove("js-locked");
+    this.buttons().forEach((b: HTMLElement) => b.classList.remove("js-locked"));
   }
-  
-  /**
-   * Sets label as start sharing.
-   *
-   * @public
-   * @memberof ScreenShareButtonComponent
-   */
+
+  /** Label and look for "not sharing". */
   public setStartSharingLabel() {
-    const labelElement:HTMLElement = HTMLUtils.get(".button--share-screen__label");    
-    labelElement.innerHTML = "Share Screen";
-
-    const buttonElement:HTMLElement = HTMLUtils.get(".button--share-screen");    
-    buttonElement.classList.remove("js-active");
+    this.setLabel("Share Screen", false);
   }
 
-  /**
-   * Sets label as stop sharing.
-   *
-   * @private
-   * @memberof ScreenShareButtonComponent
-   */
+  /** Label and look for "sharing". */
   private setStopSharingLabel() {
-    const labelElement:HTMLElement = HTMLUtils.get(".button--share-screen__label");
-    labelElement.innerHTML = "Stop Sharing Screen";
+    this.setLabel("Stop Sharing", true);
+  }
 
-    const buttonElement:HTMLElement = HTMLUtils.get(".button--share-screen");    
-    buttonElement.classList.add("js-active");
-
+  private setLabel(text: string, isActive: boolean) {
+    this.buttons().forEach((button: HTMLElement) => {
+      button.classList.toggle("js-active", isActive);
+      const label: Element | null = button.querySelector(".button--share-screen__label");
+      if (label) {
+        label.textContent = text;
+      }
+      if (button.hasAttribute("aria-label")) {
+        button.setAttribute("aria-label", text);
+      }
+    });
   }
 }

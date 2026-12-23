@@ -20,6 +20,8 @@ git.
   sound is sent too, and with several shares the newest is shown large.
   Fixed: sharing a tab with sound sent the sound instead of the screen. The
   call's own tab and the whole system's sound can no longer be shared.
+  A labelled "Share Screen" button sits in the footer, next to "Send
+  invitation", and turns into "Stop Sharing" while you share.
 - "Start a video chat" goes straight into the call and shows the invitation
   overlay; there is no "Join" step for whoever started the room. People
   opening the shared link are still asked to join.
