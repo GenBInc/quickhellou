@@ -89,6 +89,9 @@ module.exports = (env) => {
   config.output = {
     path: path.resolve(__dirname, 'dist'),
     filename: 'js/[name].js',
+    // Loaded on demand (the LiveKit SDK, SfuCall.ts loadLiveKit). Hashed: a
+    // page from before a deploy must not get a chunk from after it.
+    chunkFilename: 'js/chunks/[name].[contenthash:8].js',
   }
 
   return config

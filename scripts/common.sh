@@ -42,10 +42,25 @@ compose_files() {
   esac
 }
 
+# Optional services (compose profiles) switched on in the env file.
+compose_profiles() {
+  if [ "$(envval QH_SNI_ROUTER)" = "true" ]; then
+    # The router sends TLS for this name to TURN: the website's own names
+    # would take the site down.
+    case "$(envval LIVEKIT_TURN_DOMAIN)" in
+      turn.*) ;;
+      *) die "QH_SNI_ROUTER=true needs LIVEKIT_TURN_DOMAIN=turn.<domain>, a name used for nothing else (docs/livekit.md)" ;;
+    esac
+    echo "--profile sni-router"
+  fi
+}
+
 compose() {
   [ -n "$DC" ] || die "docker compose is not installed"
-  # shellcheck disable=SC2046
-  $DC $(compose_files) --env-file "$ENV_FILE" "$@"
+  local profiles
+  profiles="$(compose_profiles)" || exit 1
+  # shellcheck disable=SC2046,SC2086
+  $DC $(compose_files) $profiles --env-file "$ENV_FILE" "$@"
 }
 
 # The *_client containers only build/watch the JS bundles.

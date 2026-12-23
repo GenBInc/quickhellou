@@ -1,5 +1,5 @@
 // Test page for SfuCall: e2e/run.sh loads it in headless Chrome (not part of the app).
-import { SfuCall } from '../src/ts/com/quickhellou/application/controller/SfuCall'
+import { SfuCall, loadLiveKit } from '../src/ts/com/quickhellou/application/controller/SfuCall'
 import { CallEvent } from '../src/ts/com/quickhellou/CallEvent'
 
 const w: any = window
@@ -60,3 +60,37 @@ w.tryJoin = async (url: string, token: string) => {
   try { await call.join(url, token); return 'joined' } catch (e) { return 'full=' + (await SfuCall.isRoomFull(url, token, e)) + ' ' + e.message }
 }
 w.__Sfu = SfuCall
+
+// TURN-only call (turn-tls-test.js): ICE may use relay candidates only, so
+// media must go through the TURN server LiveKit advertises.
+w.relayJoin = async (url: string, token: string) => {
+  const lk = await loadLiveKit()
+  const room = new lk.Room()
+  room.on(lk.RoomEvent.TrackSubscribed, (track: any) => {
+    const el = track.attach(); el.muted = true; document.body.appendChild(el); w.relayVideo = el
+  })
+  await room.connect(url, token, { rtcConfig: { iceTransportPolicy: 'relay' } })
+  const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { width: 640, height: 360 } })
+  await room.localParticipant.publishTrack(stream.getVideoTracks()[0], { source: lk.Track.Source.Camera })
+  w.relayRoom = room
+  const engine: any = (room as any).engine
+  w.relayIceServers = (engine.pcManager.publisher.pc || engine.pcManager.publisher._pc).getConfiguration().iceServers.map((s: any) => s.urls)
+  return true
+}
+w.relayState = async () => {
+  const engine: any = w.relayRoom.engine
+  const used: string[] = []
+  // One peer connection, or a publisher and a subscriber one.
+  for (const t of [engine.pcManager.publisher, engine.pcManager.subscriber].filter(Boolean)) {
+    const pc: RTCPeerConnection = t.pc || t._pc
+    const stats: any = await pc.getStats()
+    stats.forEach((r: any) => {
+      if (r.type === 'candidate-pair' && r.nominated && r.state === 'succeeded') {
+        const local = stats.get(r.localCandidateId)
+        used.push(local.candidateType + '/' + (local.relayProtocol || local.protocol))
+      }
+    })
+  }
+  const v: HTMLVideoElement = w.relayVideo
+  return { used, width: v ? v.videoWidth : 0, iceServers: w.relayIceServers }
+}

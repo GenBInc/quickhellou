@@ -39,6 +39,9 @@ build_bundle() {
 }
 
 if [ -n "$BUILD_CLIENT" ]; then
+  # On-demand chunks (js/chunks/<name>.<hash>.js) get a new name when they
+  # change: drop the old ones instead of collecting them.
+  rm -rf videochat/client/dist/js/chunks videochat/pyserver/static/js/chunks
   build_bundle videochat_client production
   # The videochat server serves its own copy of the bundles.
   step "Copying videochat bundles to videochat/pyserver/static"

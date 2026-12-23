@@ -98,7 +98,8 @@ services:
     restart: unless-stopped
     # Media is UDP: host networking keeps real client addresses and avoids
     # Docker's NAT. Signalling binds to 127.0.0.1:7880 (behind Apache);
-    # 7881/tcp, 7882/udp, 443/udp and 5349/tcp are public (ufw).
+    # 7881/tcp, 7882/udp and 443/udp are public (ufw). TURN/TLS listens on
+    # 5349 for the SNI router (sni_router below), not for browsers.
     network_mode: host
     command: ["--config", "/etc/livekit.yaml"]
     volumes:
@@ -111,8 +112,25 @@ services:
       - NODE_IP=${LIVEKIT_NODE_IP:-}
       - LIVEKIT_TURN_ENABLED=${LIVEKIT_TURN_ENABLED:-true}
       - LIVEKIT_TURN_DOMAIN=${LIVEKIT_TURN_DOMAIN:-qhellou.com}
-      - LIVEKIT_TURN_CERT_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_DOMAIN:-qhellou.com}/fullchain.pem
-      - LIVEKIT_TURN_KEY_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_DOMAIN:-qhellou.com}/privkey.pem
+      # Certificate whose names include LIVEKIT_TURN_DOMAIN (certbot --cert-name).
+      - LIVEKIT_TURN_CERT_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_CERT_NAME:-qhellou.com}/fullchain.pem
+      - LIVEKIT_TURN_KEY_FILE=/etc/letsencrypt/live/${LIVEKIT_TURN_CERT_NAME:-qhellou.com}/privkey.pem
+
+  # SNI router on 443/tcp, so TURN over TLS works on port 443 next to
+  # Apache (opt-in: QH_SNI_ROUTER=true in prod.env; livekit/sni-router.cfg,
+  # apache-conf/sni-router.conf, docs/livekit.md).
+  sni_router:
+    container_name: sni_router
+    image: haproxy:3.2-alpine
+    profiles: ["sni-router"]
+    restart: unless-stopped
+    network_mode: host
+    # Binds 443, then haproxy itself drops to its own user (sni-router.cfg).
+    user: root
+    volumes:
+      - "./livekit/sni-router.cfg:/usr/local/etc/haproxy/haproxy.cfg:ro"
+    environment:
+      - "TURN_DOMAIN=${LIVEKIT_TURN_DOMAIN:-}"
 
 networks:
   videochat_network:

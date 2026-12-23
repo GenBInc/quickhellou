@@ -14,6 +14,8 @@ viewer needs. That is what makes calls of up to 30 people work.
 | Access tokens | `videochat/pyserver/videochat/views/livekit.py`, issued by `/join` |
 | Browser client | `SfuCall.ts` behind `MediaCommunication.ts` (videochat/client) |
 | Browser test | `videochat/client/e2e/run.sh` |
+| Restart after certificate renewal | `livekit/restart-when-idle.sh` (cron) |
+| TURN over TLS on 443/tcp (optional) | `livekit/sni-router.cfg`, `apache-conf/sni-router.conf` |
 | Settings | `VIDEOCHAT_SFU`, `LIVEKIT_*` in `prod.env` (template: `.env`) |
 
 `VIDEOCHAT_SFU` switches all calls between the SFU (`True`) and the old
@@ -23,9 +25,12 @@ affects calls started afterwards.
 
 ## How a call works
 
-1. `/join/<room>` returns a client id and a LiveKit token for that room and
-   identity (valid 10 minutes for the first connect). Nothing is stored in
-   Redis: LiveKit keeps the participants, so a closed tab leaves no stale state.
+1. `/join/<room>?name=<display name>` returns a client id and a LiveKit token
+   for that room and identity (valid 10 minutes for the first connect), with
+   the display name in it. Nothing is stored in Redis: LiveKit keeps the
+   participants, so a closed tab leaves no stale state. The page loads the
+   LiveKit SDK as a separate bundle (`js/chunks/`) at this point, so pages
+   that make no SFU call don't download it.
 2. The browser connects to `wss://qhellou.com/rtc` and publishes its
    microphone and camera. The camera goes out as simulcast: 180p, 360p and
    720p layers.
@@ -43,9 +48,21 @@ affects calls started afterwards.
    speaker. A screen share takes the large tile while it lasts; clicking a
    tile pins it large. Tiles off the page are hidden, so they cost no
    download.
-6. Text chat goes over LiveKit's data channel (topic `chat`).
-7. Over the room limit the server refuses the connection and the browser
-   opens `/full`.
+6. Names and muted state: each tile shows the participant's name, or
+   "Guest XXXX" (from the identity, the same for everyone in the call), and a
+   crossed-out microphone when they are muted. With the camera off it shows
+   their initials instead of a black picture. Mute buttons go through
+   LiveKit, so the others see the state. The name comes from `?name=` in the
+   room URL or from what the user typed in an earlier call (kept in the
+   browser). The "Set your name" button above the tiles changes it during
+   the call. Django and the browser both strip control and direction
+   characters, and cut it to 40 characters; tiles show it as text only.
+7. Text chat goes over LiveKit's data channel (topic `chat`).
+8. Over the room limit the server refuses the connection and the browser
+   opens `/full`. A failed join is retried twice (after 1 s and 2.5 s): two
+   people taking the last place at once can both pass the server's first
+   size check, and the one refused later is then told the room is full like
+   anyone else.
 
 ## Ports
 
@@ -55,7 +72,8 @@ affects calls started afterwards.
 | 7882/udp | media (all participants share this port) | yes |
 | 7881/tcp | media when UDP is blocked | yes |
 | 443/udp | TURN over UDP (Apache uses 443/tcp only) | yes |
-| 5349/tcp | TURN over TLS | yes |
+| 443/tcp | TURN over TLS, only with the SNI router (below), shared with HTTPS | yes (already open) |
+| 5349/tcp | TURN over TLS listener, reached by the SNI router on the host | **no** |
 | 30000-40000/udp | TURN relay sockets, used on the host only | no rule needed |
 
 The container uses the host network, so these are host ports: ufw controls them
@@ -65,8 +83,10 @@ The container uses the host network, so these are host ports: ufw controls them
 ufw allow 7881/tcp
 ufw allow 7882/udp
 ufw allow 443/udp
-ufw allow 5349/tcp
 ```
+
+5349/tcp needs no rule (browsers are never sent there); if it was opened
+earlier: `ufw delete allow 5349/tcp`.
 
 If the hosting provider has its own network firewall, open the same ports
 there.
@@ -83,17 +103,76 @@ setup it has:
   other hosts;
 - nothing to install on the host: it is part of the `livekit` container.
 
-Browsers try, in order: UDP 7882, TCP 7881, TURN/UDP 443, TURN/TLS 5349.
-A network that lets through nothing but TLS to 443/tcp (some corporate
-proxies) blocks all four. Serving TURN/TLS on 443/tcp too would need a second
-public IP or an SNI router (haproxy/sslh) in front of Apache; add it if users
-behind such proxies report problems.
+Browsers try, in order: UDP 7882, TCP 7881, TURN/UDP 443 and, with the SNI
+router, TURN/TLS on 443/tcp.
 
-The TURN/TLS certificate is the Let's Encrypt certificate of
-`LIVEKIT_TURN_DOMAIN` (default `qhellou.com`), read from `LETSENCRYPT_DIR`.
-LiveKit loads it only at startup: the certbot deploy hook
-(`apache-conf/letsencrypt-deploy-hook.sh`) restarts the container after a
-renewal, which drops calls in progress (once every ~60 days).
+LiveKit always tells browsers `turns:<LIVEKIT_TURN_DOMAIN>:443` for TURN over
+TLS, whatever `tls_port` is set to; it listens on `tls_port` (5349) and
+expects something on 443/tcp to pass the TLS connections on. On this server
+443/tcp is Apache's, so without the router that address leads to Apache and
+TURN over TLS does not work. Only networks that let through nothing but TLS to
+443/tcp (some corporate proxies) need it; everyone else gets by with the
+other three.
+
+### TURN over TLS on 443/tcp (SNI router, optional)
+
+haproxy takes over 443/tcp and routes each TLS connection by the name the
+client asks for, without decrypting it: `turn.qhellou.com` goes to LiveKit's
+TURN (127.0.0.1:5349), everything else goes to Apache, which moves to
+127.0.0.1:8443. Apache gets the client address in a PROXY protocol header
+(mod_remoteip), so its logs, fail2ban and the apps' per-client rate limits
+see real addresses. `./videochat/client/e2e/run.sh` tests this setup with the
+real vhost: a relay-only call over `turns:...:443`, HTTPS to the site and
+`/rtc` on the same port, and the client address in Apache's log.
+
+haproxy then carries all HTTPS traffic. It restarts with Docker
+(`unless-stopped`); if it stops, the site is down until it is started again
+or the change is rolled back.
+
+1. DNS: an A (and AAAA) record `turn.qhellou.com` for the server.
+2. Certificate: add the name to the existing one (the HTTP vhost already
+   answers for it, so the webroot challenge works):
+   `sudo certbot certonly --webroot -w /var/www/letsencrypt --cert-name qhellou.com --expand -d qhellou.com -d www.qhellou.com -d console.qhellou.com -d turn.qhellou.com`
+   (keep every name the certificate has now: `sudo certbot certificates`).
+3. `prod.env`:
+   ```
+   QH_SNI_ROUTER=true
+   LIVEKIT_TURN_DOMAIN=turn.qhellou.com
+   LIVEKIT_TURN_CERT_NAME=qhellou.com
+   ```
+4. Apache off 443/tcp, onto 127.0.0.1:8443 (see `apache-conf/sni-router.conf`):
+   ```bash
+   sudo a2enmod remoteip
+   sudo cp apache-conf/sni-router.conf /etc/apache2/conf-available/quickhellou-sni-router.conf
+   sudo a2enconf quickhellou-sni-router
+   sudo cp apache-conf/quickhellou-ssl.conf apache-conf/console.quickhellou-ssl.conf apache-conf/quickhellou.conf /etc/apache2/sites-available/
+   sudoedit /etc/apache2/ports.conf      # comment out both "Listen 443" lines
+   sudo apachectl configtest
+   ```
+5. Switch (the site is unreachable for the few seconds between the two):
+   ```bash
+   sudo systemctl restart apache2 && ./deploy.sh
+   ```
+   `deploy.sh` starts `sni_router` and restarts `livekit` with the new TURN
+   name. `ss -tlnp | grep ':443 '` should show haproxy, and
+   `ss -tlnp | grep 8443` Apache on 127.0.0.1.
+
+Rollback: `docker stop sni_router`, `QH_SNI_ROUTER=false` in `prod.env`,
+`sudo a2disconf quickhellou-sni-router`, restore the `Listen 443` lines,
+`sudo systemctl restart apache2`.
+
+### Certificate renewal
+
+The TURN/TLS certificate is the Let's Encrypt one named `LIVEKIT_TURN_CERT_NAME`
+(default `qhellou.com`), read from `LETSENCRYPT_DIR`; its names must include
+`LIVEKIT_TURN_DOMAIN`. LiveKit loads it only at startup, and a restart drops
+every call. So after a renewal the certbot deploy hook
+(`apache-conf/letsencrypt-deploy-hook.sh`) only marks the restart as due;
+`livekit/restart-when-idle.sh`, run by cron every 10 minutes, restarts
+LiveKit once no room is open (a room closes 20 s after its last participant
+leaves). If calls never stop, it restarts at night (03:00-04:59) once the
+restart has been due for 7 days; certificates are renewed 30 days before they
+expire. It logs to syslog (`journalctl -t livekit-restart`).
 
 coturn stays installed for mesh calls until the mesh code is removed.
 
@@ -115,6 +194,7 @@ coturn stays installed for mesh calls until the mesh code is removed.
    LIVEKIT_NODE_IP=
    LIVEKIT_TURN_ENABLED=true
    LIVEKIT_TURN_DOMAIN=qhellou.com
+   LIVEKIT_TURN_CERT_NAME=qhellou.com
    LETSENCRYPT_DIR=/etc/letsencrypt
    ```
 
@@ -122,9 +202,15 @@ coturn stays installed for mesh calls until the mesh code is removed.
 3. Apache 2.4.47 or newer (`apache2 -v`), with `a2enmod proxy proxy_http`.
    Copy the new `<Location /rtc>` block into the vhost, then
    `apachectl configtest && systemctl reload apache2`.
-4. Certbot hook: reinstall it (it now restarts `livekit` too):
-   `sudo install -m 755 apache-conf/letsencrypt-deploy-hook.sh /etc/letsencrypt/renewal-hooks/deploy/quickhellou.sh`
+4. Certbot hook and the LiveKit restart after renewals:
+   ```bash
+   sudo install -m 755 apache-conf/letsencrypt-deploy-hook.sh /etc/letsencrypt/renewal-hooks/deploy/quickhellou.sh
+   sudo install -m 755 livekit/restart-when-idle.sh /usr/local/sbin/quickhellou-livekit-restart
+   echo '*/10 * * * * root /usr/local/sbin/quickhellou-livekit-restart' | sudo tee /etc/cron.d/quickhellou-livekit-restart
+   ```
+   The script needs `curl` and `openssl` on the host.
 5. `./deploy.sh` starts the `livekit` service with the others.
+6. Optional: TURN over TLS on 443/tcp (above).
 
 ## Checks
 
@@ -148,7 +234,8 @@ runs.
 Browser test of the client (Docker only, any machine):
 
 ```bash
-./videochat/client/e2e/run.sh     # SFU client (17 checks) and tile layout for 1-30 people (19 checks, screenshots in e2e/out)
+./videochat/client/e2e/run.sh     # SFU client, tile layout for 1-30 people (screenshots in e2e/out),
+                                  # TURN/TLS through the SNI router, mesh ICE restart and collider reconnect
 ```
  A 30-person call needs roughly 30 x 1.5-2 Mbit/s in and, depending on
 how many videos each person shows at once, 50-100 Mbit/s out.

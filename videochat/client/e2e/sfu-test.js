@@ -125,19 +125,6 @@ async function waitFor(page, fn, arg, ms = 20000) {
     await sleep(1500)
   }
   check('Race for the last place: one joins, the other gets the full room page', raceOk === 3, races)
-  // Same race without the retry, for the record (not a check): shows why join() retries.
-  const plain = []
-  for (let i = 0; i < 3; i++) {
-    const [d, e] = await Promise.all([browser.newPage(), browser.newPage()])
-    for (const p of [d, e]) { await p.goto('http://localhost:8000/'); await p.evaluate(() => { __Sfu.JOIN_RETRY_DELAYS_MS = [] }) }
-    plain.push(await Promise.all([
-      d.evaluate((u, t) => tryJoin(u, t), URL, token('plain-d' + i)),
-      e.evaluate((u, t) => tryJoin(u, t), URL, token('plain-e' + i)),
-    ]))
-    for (const p of [d, e]) { await p.evaluate(() => lastCall.hangup()); await p.close() }
-    await sleep(1500)
-  }
-  results.push('INFO race without retry: ' + JSON.stringify(plain))
 
   results.push('log A: ' + JSON.stringify(await a.evaluate(() => log)))
   console.log(results.join('\n'))

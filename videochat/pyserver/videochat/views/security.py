@@ -1,4 +1,6 @@
 """Abuse protection helpers for public videochat endpoints."""
+import hashlib
+import hmac
 import html
 import ipaddress
 import os
@@ -196,3 +198,47 @@ def sanitize_message(message, allowed_hosts):
 def clean_header(value, max_len):
   """Single-line header value (prevents header injection), truncated."""
   return re.sub(r'[\r\n]+', ' ', value or '').strip()[:max_len]
+
+
+# ---------------------------------------------------------------------------
+# Client tokens
+# ---------------------------------------------------------------------------
+# Every participant of a room learns the client ids of the others, so a client
+# id alone can't prove who is calling /leave, /message or /consume. /join
+# hands each client a token, an HMAC of its room and client id, that only the
+# server and the collider can compute. Browsers send it as the "ct" query
+# parameter: navigator.sendBeacon, used when the page closes, can't set
+# headers.
+#
+# COLLIDER_SECRET is shared with the collider, which then checks the same
+# tokens on its own endpoints. Without it the collider checks nothing and the
+# tokens are keyed with a value derived from SECRET_KEY.
+
+CLIENT_TOKEN_PARAM = 'ct'
+
+
+def _token_key():
+  from django.conf import settings
+  secret = os.environ.get('COLLIDER_SECRET')
+  if secret:
+    return secret.encode()
+  return hashlib.sha256(('collider-token:' + settings.SECRET_KEY).encode()).digest()
+
+
+def _sign(data):
+  return hmac.new(_token_key(), data.encode(), hashlib.sha256).hexdigest()[:32]
+
+
+def client_token(room_id, client_id):
+  """Token proving that the caller is |client_id| of |room_id|."""
+  return _sign('client:%s/%s' % (room_id, client_id))
+
+
+def session_update_token(room_id):
+  """Token for the server's session-update calls to the collider."""
+  return _sign('session-update:%s' % room_id)
+
+
+def has_client_token(request, room_id, client_id):
+  token = request.GET.get(CLIENT_TOKEN_PARAM, '')
+  return hmac.compare_digest(token.encode(), client_token(room_id, client_id).encode())

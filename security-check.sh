@@ -159,9 +159,22 @@ if have docker && docker ps --format '{{.Names}}' | grep -qx livekit; then
   [ "$(docker inspect -f '{{.HostConfig.NetworkMode}}' livekit)" = "host" ] && pass "livekit uses the host network" || warn "livekit not on the host network (UDP media through Docker NAT)"
   # The Apache proxy (/rtc) is the only way to the signalling port.
   ss -Htln 2>/dev/null | awk '{print $4}' | grep -qE '^(127\.0\.0\.1|\[::1\]):7880$' && pass "signalling on 127.0.0.1:7880" || warn "LiveKit signalling not on 127.0.0.1:7880"
-  have ufw && for r in 7881/tcp 7882/udp 443/udp 5349/tcp; do
+  have ufw && for r in 7881/tcp 7882/udp 443/udp; do
     ufw status 2>/dev/null | grep -qE "^$r\b" || warn "ufw has no rule for $r (LiveKit media/TURN, docs/livekit.md)"
   done
+  # Certificate renewals restart LiveKit only when no call is in progress.
+  if [ -x /usr/local/sbin/quickhellou-livekit-restart ] && [ -f /etc/cron.d/quickhellou-livekit-restart ]; then
+    pass "LiveKit restarts after certificate renewals wait for idle time"
+  else
+    warn "livekit/restart-when-idle.sh not installed: a certificate renewal restarts LiveKit during calls (docs/livekit.md)"
+  fi
+  [ -f /var/lib/quickhellou/livekit-restart-pending ] && info "LiveKit restart pending (renewed certificate, waiting for no calls)"
+  # Browsers are never sent to the TURN/TLS listener; only the SNI router uses it.
+  have ufw && ufw status 2>/dev/null | grep -qE '^5349/tcp\b' && warn "ufw allows 5349/tcp: not needed (docs/livekit.md), ufw delete allow 5349/tcp"
+  if [ "$(envval QH_SNI_ROUTER)" = "true" ]; then
+    docker ps --format '{{.Names}}' | grep -qx sni_router && pass "SNI router running (TURN over TLS on 443/tcp)" || fail "QH_SNI_ROUTER=true but sni_router is not running: HTTPS on 443 may be down"
+    ss -Htln 2>/dev/null | awk '{print $4}' | grep -qE '^127\.0\.0\.1:8443$' && pass "Apache on 127.0.0.1:8443 behind the router" || warn "Apache not on 127.0.0.1:8443 (apache-conf/sni-router.conf)"
+  fi
 else
   info "livekit container not running (needed once VIDEOCHAT_SFU=True)"
 fi
@@ -173,7 +186,7 @@ if have docker; then
     u=$(docker inspect -f '{{.Config.User}}' "$c"); [ -z "$u" ] && u=root
     info "$c runs as: $u"
   done
-  KNOWN='goserver|videochat_pyserver|redis|videochat_client|livekit|console_pyserver|console_db|pgadmin4_qh|quickhellou[-_].*'
+  KNOWN='goserver|videochat_pyserver|redis|videochat_client|livekit|sni_router|console_pyserver|console_db|pgadmin4_qh|quickhellou[-_].*'
   [ -n "$KNOWN_CONTAINERS" ] && KNOWN="$KNOWN|$KNOWN_CONTAINERS"
   UNKNOWN=$(docker ps -a --format '{{.Names}}' | grep -v -E "^($KNOWN)$")
   [ -z "$UNKNOWN" ] && pass "no unknown containers" || { warn "containers not part of this project (verify, or list them in KNOWN_CONTAINERS):"; echo "$UNKNOWN" | sed 's/^/       /'; }

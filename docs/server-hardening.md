@@ -60,7 +60,7 @@ last -n 30; journalctl -u ssh --since "-14 days" | grep -i accepted
 | `VIDEOCHAT_APP_PORT`, `HELPDESK_APP_PORT` | Django apps | **no** - `127.0.0.1`, through Apache |
 | `COLLIDER_SERVER_PORT` (8099) | collider websocket | yes |
 | 3478/udp+tcp, 49152-50151/udp | coturn (mesh calls) | yes |
-| 7881/tcp, 7882/udp, 443/udp, 5349/tcp | LiveKit media and TURN ([livekit.md](livekit.md)) | yes |
+| 7881/tcp, 7882/udp, 443/udp | LiveKit media and TURN ([livekit.md](livekit.md)) | yes |
 | 7880/tcp | LiveKit signalling | **no** - `127.0.0.1`, through Apache |
 | `REDIS_PORT` (6380) | Redis | **no** - `127.0.0.1` |
 | `POSTGRES_PORT` (5435) | Postgres | **no** - `127.0.0.1` |
@@ -88,7 +88,6 @@ ufw allow 443/tcp                      # Apache
 ufw allow 7881/tcp                     # LiveKit media over TCP
 ufw allow 7882/udp                     # LiveKit media
 ufw allow 443/udp                      # LiveKit TURN/UDP
-ufw allow 5349/tcp                     # LiveKit TURN/TLS
 ufw enable
 ufw status verbose
 ```
