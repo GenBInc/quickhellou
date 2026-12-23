@@ -53,10 +53,12 @@ PUB=$(ss -Htulnp 2>/dev/null | awk '{print $1, $5, $7}' | grep -v -E ' (127\.0\.
 info "listening on non-loopback addresses:"
 echo "$PUB" | sed 's/^/         /'
 REDIS_PORT=$(envval REDIS_PORT); PG_PORT=$(envval POSTGRES_PORT)
-for p in ${REDIS_PORT:-6380} 6379 ${PG_PORT:-5435} 5432 5050 2375; do
+# The Django apps are served through Apache; their own ports stay on loopback.
+VC_PORT=$(envval VIDEOCHAT_APP_PORT); HD_PORT=$(envval HELPDESK_APP_PORT)
+for p in ${REDIS_PORT:-6380} 6379 ${PG_PORT:-5435} 5432 5050 2375 ${VC_PORT:-8080} ${HD_PORT:-8081}; do
   if echo "$PUB" | grep -qE ":$p\b"; then fail "port $p is reachable from outside (must be 127.0.0.1)"; fi
 done
-echo "$PUB" | grep -qE ":(${REDIS_PORT:-6380}|6379|${PG_PORT:-5435}|5432|5050|2375)\b" || pass "Redis, Postgres, pgAdmin, Docker API not exposed"
+echo "$PUB" | grep -qE ":(${REDIS_PORT:-6380}|6379|${PG_PORT:-5435}|5432|5050|2375|${VC_PORT:-8080}|${HD_PORT:-8081})\b" || pass "Redis, Postgres, pgAdmin, Docker API, app ports not exposed"
 
 if have docker; then
   DPUB=$(docker ps --format '{{.Names}} {{.Ports}}' | tr ',' '\n' | grep -E '0\.0\.0\.0|:::' )

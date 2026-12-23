@@ -88,3 +88,48 @@ class CorsTests(RedisTestCase):
         response = self.client.post(
             '/join/room1', HTTP_ORIGIN='https://evil.example')
         self.assertNotIn('Access-Control-Allow-Origin', response)
+
+
+class ClientIpTests(TestCase):
+    """The visitor's IP is read from X-Forwarded-For only behind our proxy."""
+
+    def ip(self, remote_addr, forwarded=None):
+        from django.test import RequestFactory
+        from videochat.views.security import client_ip
+        extra = {'REMOTE_ADDR': remote_addr}
+        if forwarded is not None:
+            extra['HTTP_X_FORWARDED_FOR'] = forwarded
+        return client_ip(RequestFactory().get('/', **extra))
+
+    def test_direct_visitor(self):
+        self.assertEqual(self.ip('203.0.113.7'), '203.0.113.7')
+
+    def test_direct_visitor_cannot_spoof(self):
+        self.assertEqual(self.ip('203.0.113.7', '198.51.100.1'), '203.0.113.7')
+
+    def test_behind_apache_via_docker_gateway(self):
+        self.assertEqual(self.ip('192.170.0.1', '203.0.113.7'), '203.0.113.7')
+
+    def test_forged_left_hops_are_ignored(self):
+        # The visitor sent "1.2.3.4" themselves; Apache appended their real IP.
+        self.assertEqual(self.ip('192.170.0.1', '1.2.3.4, 203.0.113.7'), '203.0.113.7')
+
+    def test_internal_call_without_header(self):
+        self.assertEqual(self.ip('192.170.0.12'), '192.170.0.12')
+
+
+class JoinRateLimitTests(RedisTestCase):
+
+    def test_joins_are_limited_per_visitor(self):
+        with mock.patch.object(main, 'JOIN_RATE_LIMIT', 3):
+            for i in range(3):
+                result = self.join(room_id=f'room{i}', query='')
+                self.assertEqual(result['result'], 'SUCCESS')
+            self.assertEqual(self.join(room_id='room9')['result'], main.RESPONSE_RATE_LIMITED)
+
+    def test_visitors_behind_apache_have_separate_limits(self):
+        with mock.patch.object(main, 'JOIN_RATE_LIMIT', 1):
+            for visitor in ('203.0.113.7', '203.0.113.8'):
+                response = self.client.post(
+                    '/join/room1', REMOTE_ADDR='192.170.0.1', HTTP_X_FORWARDED_FOR=visitor)
+                self.assertEqual(json.loads(response.content)['result'], 'SUCCESS')

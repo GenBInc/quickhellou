@@ -46,6 +46,9 @@ redis_client = redis.Redis(host=redis_host, port=redis_port, password=redis_pass
 MAX_ROOM_OCCUPANCY = 8
 # Room ids are UUIDs (console) or short slugs; anything longer is abuse.
 MAX_ROOM_ID_LENGTH = 64
+# Every join can create a room in Redis: cap joins per visitor IP and minute.
+JOIN_RATE_LIMIT = int(os.environ.get('JOIN_RATE_LIMIT', 30))
+RESPONSE_RATE_LIMITED = 'RATE_LIMITED'
 
 # Rooms expire after this many seconds without any update (refreshed on every write).
 ROOM_TTL_SECONDS = int(os.environ.get('ROOM_TTL_SECONDS', 86400))
@@ -150,6 +153,8 @@ class JoinPage(View):
       return redirect('videochat:main')
     if len(room_id) > MAX_ROOM_ID_LENGTH:
       return self.write_response(settings.RESPONSE_INVALID_REQUEST, {}, [])
+    if is_rate_limited(redis_client, 'join', client_ip(request), JOIN_RATE_LIMIT, 60):
+      return self.write_response(RESPONSE_RATE_LIMITED, {}, [])
     client_id = self.generate_uuid()
     result = self.add_client_to_room(request, room_id, client_id)
     if result['error'] is not None:

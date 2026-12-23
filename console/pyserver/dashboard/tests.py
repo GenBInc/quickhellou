@@ -175,3 +175,28 @@ class VisitorProfileTests(TestCase):
         visitor = User.objects.create(email='visitor@example.com')
         self.assertTrue(is_console_operator(operator))
         self.assertFalse(is_console_operator(visitor))
+
+
+class ClientIpRateLimitTests(TestCase):
+    """Behind Apache every request comes from the proxy; limits must still be per visitor."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def login_from(self, visitor_ip):
+        return self.client.post('/login/', {'username': 'x@example.com', 'password': 'bad'},
+                                REMOTE_ADDR='192.180.0.1', HTTP_X_FORWARDED_FOR=visitor_ip)
+
+    def test_one_visitor_does_not_lock_out_others(self):
+        for _ in range(10):
+            self.login_from('203.0.113.7')
+        self.assertEqual(self.login_from('203.0.113.7').status_code, 429)
+        self.assertEqual(self.login_from('203.0.113.8').status_code, 200)
+
+    def test_client_ip_ignores_header_from_internet(self):
+        from django.test import RequestFactory
+        from dashboard.ratelimit import client_ip
+        request = RequestFactory().get('/', REMOTE_ADDR='203.0.113.7',
+                                       HTTP_X_FORWARDED_FOR='198.51.100.1')
+        self.assertEqual(client_ip(request), '203.0.113.7')

@@ -107,6 +107,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Turns a rate limit hit into RATELIMIT_VIEW's 429 instead of a bare 403.
+    'django_ratelimit.middleware.RatelimitMiddleware',
 ]
 ROOT_URLCONF = 'console.urls'
 
@@ -255,6 +257,8 @@ CACHES = {
 
 # Rate limiting
 RATELIMIT_VIEW = 'dashboard.ratelimit.ratelimited_response'
+# Rate limit by the visitor's IP, not Apache's (see dashboard/ratelimit.py).
+RATELIMIT_IP_META_KEY = 'dashboard.ratelimit.client_ip'
 
 X_FRAME_OPTIONS = 'SAMEORIGIN'
 
