@@ -33,6 +33,10 @@ build_bundle() {
   local service="$1" npm_script="$2"
   step "Building $service bundles (npm run $npm_script)"
   compose build "$service"
+  # A leftover container of this service (e.g. an old `npm run watch`) holds
+  # its fixed network address, and the build container below would fail with
+  # "Address already in use". It only builds bundles: safe to remove.
+  compose rm -sf "$service" >/dev/null 2>&1 || true
   # NODE_ENV stays unset: webpack and the loaders are devDependencies.
   compose run --rm --no-deps "$service" \
     sh -c "npm install --no-audit --no-fund && npm run $npm_script"
