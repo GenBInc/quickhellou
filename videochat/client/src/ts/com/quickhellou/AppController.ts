@@ -54,6 +54,8 @@ export class AppController extends EventDispatcherService {
   private hellouLogoFooterDiv: HTMLElement
   private overlayDiv: HTMLElement
   private overlayWaitingDiv: HTMLElement
+  /** The waiting overlay with the invitation has been shown. */
+  private invitationOffered: boolean = false
   private closeOverlayButton: HTMLElement
   private textChatWindow: HTMLElement
   private textChatCloseButton: HTMLElement
@@ -396,9 +398,11 @@ export class AppController extends EventDispatcherService {
           this.initType === 'instant' ||
           StartedRoom.consume(this.loadingParams.roomID)
         ) {
-          // Started from the home page in this tab: no "Join" step; once in
-          // the call, the waiting overlay offers the invitation.
+          // Started from the home page in this tab: no "Join" step, and the
+          // invitation overlay at once (the link is known; connecting to the
+          // call takes a few seconds more).
           this.confirmJoin(confirmJoinDiv)
+          this.displaySharingInfo(new Room(this.loadingParams.roomID, ''))
         }
       }
     } else {
@@ -1246,7 +1250,10 @@ export class AppController extends EventDispatcherService {
     const isRoomAThirdPartyAccesedRoom = /[a-zA-Z0-9]+\-\d+/g.test(roomId)
     this.activate(this.sharingDiv)
 
-    if (!isRoomAThirdPartyAccesedRoom) {
+    // Once per page: shown at the start, or when the call is up and nobody
+    // else is in. Closed, it stays closed (the bar keeps "Send invitation").
+    if (!isRoomAThirdPartyAccesedRoom && !this.invitationOffered) {
+      this.invitationOffered = true
       this.activate(this.overlayWaitingDiv)
     }
   }
