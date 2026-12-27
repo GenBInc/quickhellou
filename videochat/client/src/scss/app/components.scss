@@ -741,7 +741,10 @@ a.invite-waiting-button:hover {
 
 .invite-waiting-row__text {
   color: white;
-  @media (min-width: $s-lg) {
+  // Stacked above the button (phones): space below it.
+  margin-bottom: 18px;
+  // Next to the button (.invite-waiting-row--top is a row from $s-md).
+  @media (min-width: $s-md) {
     margin-bottom: 0px;
     margin-right: 20px;
   }

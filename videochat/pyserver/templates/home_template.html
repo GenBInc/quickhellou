@@ -465,6 +465,35 @@
     .whats-new__list strong {
       color: #001588;
     }
+
+    /* Scroll reveal: sections fade and rise in as they come into view; the
+       icons pop. Set up by the script at the end of <body> (js-reveal), so
+       without JS everything simply shows; none of it with reduced motion.
+       translate / scale, not transform: the cards' hover lift keeps working. */
+    @media (prefers-reduced-motion: no-preference) {
+      .js-reveal .reveal {
+        opacity: 0;
+        translate: 0 22px;
+        transition: opacity .6s ease, translate .7s cubic-bezier(.2, .7, .2, 1),
+          transform .2s ease, box-shadow .2s ease;
+        transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0s, 0s;
+      }
+
+      .js-reveal .reveal.is-visible {
+        opacity: 1;
+        translate: none;
+      }
+
+      .js-reveal .feature-card.reveal .feature-card__icon {
+        scale: .5;
+        transition: background-color .2s ease, color .2s ease,
+          scale .55s cubic-bezier(.34, 1.56, .64, 1) calc(var(--reveal-delay, 0ms) + 120ms);
+      }
+
+      .js-reveal .feature-card.reveal.is-visible .feature-card__icon {
+        scale: 1;
+      }
+    }
   </style>
   <script src="{% static '/js/home.js' %}" defer></script>
   <link rel="stylesheet" type="text/css" href="{% static '/css/quickhellou.css' %}">
@@ -545,6 +574,13 @@
                       <p class="whats-new__title">What's new <span class="whats-new__date">Version {{ qh_version }} &middot; December 2026</span></p>
                       <ul class="whats-new__list">
                         {% if sfu_enabled %}
+                        <li><strong>Chat with files and photos.</strong> Send files and pictures in the call chat, or paste a screenshot. They go straight to the others and are never stored.</li>
+                        <li><strong>Background blur.</strong> Blur the room behind you, right on your device: from the join screen, the More menu or the B key.</li>
+                        <li><strong>Raise hand and reactions.</strong> Ask to speak without interrupting, send a quick 👍 or 🎉, and see connection bars on every tile.</li>
+                        {% endif %}
+                        <li><strong>Check before you join.</strong> Preview your camera, test your microphone and speaker, and pick your name first.</li>
+                        <li><strong>Handy extras.</strong> Picture-in-picture, keyboard shortcuts, a QR code to join from your phone, and front / back camera switching.</li>
+                        {% if sfu_enabled %}
                         <li><strong>Group calls for up to {{ max_participants }} people.</strong> Video now goes through our own media server, so bigger calls stay smooth on every device.</li>
                         <li><strong>Names on video tiles.</strong> Pick a name in the call bar and change it any time during the call.</li>
                         <li><strong>See who is muted.</strong> A mic icon shows muted microphones, and initials stand in for cameras that are off.</li>
@@ -599,7 +635,27 @@
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="13" height="10" rx="1.5"/><path d="M6 19h6"/><rect x="16.5" y="8" width="5" height="11" rx="1.2"/></svg></span>
                         <h3 class="feature-card__title">Any device</h3>
-                        <p class="feature-card__text">Runs in modern browsers on desktop, tablet and phone.</p>
+                        <p class="feature-card__text">Runs in modern browsers on desktop, tablet and phone. Scan a QR code to join from your phone, or keep the call in picture-in-picture.</p>
+                      </li>
+                      <li class="feature-card">
+                        <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg></span>
+                        <h3 class="feature-card__title">Chat, files and photos</h3>
+                        <p class="feature-card__text">Send messages, files and pictures during the call. Paste a screenshot to share it; nothing is stored on the server.</p>
+                      </li>
+                      <li class="feature-card">
+                        <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M6.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M3.5 5v.01M3.5 10v.01M3.5 15v.01M20.5 5v.01M20.5 10v.01M20.5 15v.01M12 2.5v.01"/></svg></span>
+                        <h3 class="feature-card__title">Background blur</h3>
+                        <p class="feature-card__text">Blur the room behind you. It runs on your own device, so your picture never leaves it unblurred.</p>
+                      </li>
+                      <li class="feature-card">
+                        <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg></span>
+                        <h3 class="feature-card__title">Raise hand and reactions</h3>
+                        <p class="feature-card__text">Ask to speak without interrupting, react with an emoji, and see who is talking and how good each connection is.</p>
+                      </li>
+                      <li class="feature-card">
+                        <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/><path d="m6 12 2 2 3.5-3.5"/></svg></span>
+                        <h3 class="feature-card__title">Check before you join</h3>
+                        <p class="feature-card__text">Preview your camera, test your microphone and speaker, and pick your name before you go in.</p>
                       </li>
                     </ul>
                   </div>
@@ -720,6 +776,36 @@
           panel.open = false;
           panel.querySelector('summary').focus();
         }
+      });
+    })();
+  </script>
+  <script>
+    // Scroll reveal (styles: .js-reveal .reveal): each block fades in once,
+    // cards of a row one after another.
+    (function () {
+      if (!('IntersectionObserver' in window) ||
+          (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var items = document.querySelectorAll('.features__eyebrow, .features__title, .features__lead, ' +
+        '.features__group-label, .feature-card, .features__actions, .open-source-screens, ' +
+        '.techstack-image, .github-texts');
+      if (!items.length) return;
+      document.documentElement.classList.add('js-reveal');
+      var observer = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            observer.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.15, rootMargin: '0px 0px -40px 0px' });
+      Array.prototype.forEach.call(items, function (item) {
+        item.classList.add('reveal');
+        if (item.classList.contains('feature-card')) {
+          var columns = getComputedStyle(item.parentNode).gridTemplateColumns.split(' ').length || 1;
+          var index = Array.prototype.indexOf.call(item.parentNode.children, item);
+          item.style.setProperty('--reveal-delay', (index % columns) * 90 + 'ms');
+        }
+        observer.observe(item);
       });
     })();
   </script>
