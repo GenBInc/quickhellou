@@ -12,6 +12,7 @@ export class DisplayName {
   /** Longest name; the server cuts at the same length (views/livekit.py). */
   public static MAX_LENGTH: number = 40
   private static STORAGE_KEY: string = 'qh.displayName'
+  private static GUEST_KEY: string = 'qh.guestName.'
 
   /** The name to join with, '' when there is none. */
   public static get(): string {
@@ -63,7 +64,31 @@ export class DisplayName {
     return printable.slice(0, DisplayName.MAX_LENGTH).trim()
   }
 
-  /** Label for a participant without a name: stable for everyone in the call. */
+  /**
+   * "Guest 2": the label the server gave this tab in |room| when it joined
+   * without a name, so a rejoin keeps it. Kept for this tab only: the next
+   * call starts without it.
+   */
+  public static guestName(room: string): string {
+    try {
+      return DisplayName.clean(window.sessionStorage.getItem(DisplayName.GUEST_KEY + room))
+    } catch (e) {
+      return ''
+    }
+  }
+
+  public static rememberGuestName(room: string, name: string): void {
+    try {
+      window.sessionStorage.setItem(DisplayName.GUEST_KEY + room, DisplayName.clean(name))
+    } catch (e) {
+      // this call only
+    }
+  }
+
+  /**
+   * Label for a participant without a name (the server numbers guests; this
+   * is for when it could not): stable for everyone in the call.
+   */
   public static fallback(identity: string): string {
     const suffix: string = String(identity || '').replace(/[^A-Za-z0-9]/g, '').slice(-4)
     return suffix ? `Guest ${suffix.toUpperCase()}` : 'Guest'

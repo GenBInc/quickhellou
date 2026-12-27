@@ -66,6 +66,8 @@ export class RemoteVideos extends EventDispatcherService {
   private infos: Map<string, ParticipantInfo> = new Map<string, ParticipantInfo>()
   /** This user's name; the name button is shown while renameHandler is set. */
   private localName: string = ''
+  /** "Guest 2": shown on the name button until the user sets a name. */
+  private guestName: string = ''
   private renameHandler: (name: string) => void = null
   /** When each raised hand went up (SFU calls); first raised, first in line. */
   private hands: Map<string, number> = new Map<string, number>()
@@ -205,6 +207,11 @@ export class RemoteVideos extends EventDispatcherService {
    *   kept from an earlier call when left out
    * @memberof RemoteVideos
    */
+  /** The label others see while this user has no name ("Guest 2"). */
+  public setGuestName(name: string): void {
+    this.guestName = name || ''
+  }
+
   public setLocalName(name: string, onRename?: (name: string) => void): void {
     if (name === null) {
       this.localName = ''
@@ -886,8 +893,12 @@ export class RemoteVideos extends EventDispatcherService {
     if (!showName) {
       nameInput.classList.add('hidden')
     }
-    nameButton.textContent = this.localName ? `\u270e ${this.localName}` : 'Set your name'
-    nameButton.title = 'The name others see on your video'
+    nameButton.textContent = this.localName
+      ? `\u270e ${this.localName}`
+      : this.guestName ? `\u270e ${this.guestName}` : 'Set your name'
+    nameButton.title = this.localName || !this.guestName
+      ? 'The name others see on your video'
+      : `Others see you as ${this.guestName}. Click to set your name.`
   }
 
   /** A tile's name as shown on its label. */

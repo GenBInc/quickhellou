@@ -73,6 +73,12 @@ git.
   signalling connection reconnects by itself.
 - LiveKit's built-in TURN on UDP 443 helps on restrictive networks; TURN over
   TLS on 443 is available with the optional SNI router.
+- People who join without a name show as "Guest 1", "Guest 2"... in the
+  order they joined the room, the same for everyone, and keep their number
+  when they rejoin (instead of "Guest AF08"). Their name button shows it.
+- Fixed: after hanging up and rejoining, the small self view could freeze on
+  phones. A rejoin opened the camera and microphone a second time while the
+  first ones were still running; it now reuses them.
 
 ### Security and platform
 

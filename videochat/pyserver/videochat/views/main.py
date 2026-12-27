@@ -798,13 +798,31 @@ def get_room_parameters(request, room_id, client_id, sessions):
         params['client_id'] = client_id
         if room_id is not None:
             params['client_token'] = client_token(room_id, client_id)
-            params.update(livekit.room_parameters(
-              room_id, client_id, request.GET.get('name')))
+            name = livekit.clean_name(request.GET.get('name'))
+            if not name and livekit.is_enabled():
+                # Someone without a name: "Guest 1", "Guest 2"... in the
+                # order they join this room, the same label for everyone.
+                name = next_guest_name(request, room_id)
+                if name:
+                    params['guest_name'] = name
+            params.update(livekit.room_parameters(room_id, client_id, name))
     if sessions is not None:
         params['sessions'] = sessions
     else:
         params['sessions'] = []
     return params
+
+def next_guest_name(request, room_id):
+  """The next "Guest <n>" of a room, counted in Redis for as long as rooms
+  live; '' when Redis can't be reached (the browsers then label the tile)."""
+  key = 'guests:' + get_redis_key_for_room(request.META.get('HTTP_HOST', ''), room_id)
+  try:
+    number = redis_client.incr(key)
+    redis_client.expire(key, ROOM_TTL_SECONDS)
+  except redis.RedisError as error:
+    logging.warning('Guest number for room %s failed: %s', room_id, error)
+    return ''
+  return 'Guest %d' % number
 
 # HD is on by default for desktop Chrome, but not Android or Firefox (yet)
 

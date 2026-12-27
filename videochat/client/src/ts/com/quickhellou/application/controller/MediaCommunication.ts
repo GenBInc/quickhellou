@@ -257,8 +257,14 @@ export class MediaCommunication extends EventDispatcherService {
     let url: string = ''
     let token: string = ''
     const name: string = DisplayName.get()
-    this.joinRoom(DisplayName.joinQuery(window.location.search, name))
+    // No name: the number the server gave this tab before ("Guest 2").
+    const guest: string = name ? '' : DisplayName.guestName(this.room.id)
+    this.joinRoom(DisplayName.joinQuery(window.location.search, name || guest))
       .then(async (params: any): Promise<void> => {
+        const guestName: string = params.guest_name || guest
+        if (params.guest_name) {
+          DisplayName.rememberGuestName(this.room.id, params.guest_name)
+        }
         this.loadingParams.clientID = params.client_id
         Util.clientToken = params.client_token || ''
         url = params.livekit_url
@@ -271,11 +277,13 @@ export class MediaCommunication extends EventDispatcherService {
         const count: number = await sfuCall.join(url, token, (identity: string): void => {
           this.clientIdsPresentAtJoin.add(identity)
         })
+        RemoteVideos.getInstance().setGuestName(name ? '' : guestName)
         RemoteVideos.getInstance().setLocalName(name, (newName: string): void => {
           const cleaned: string = DisplayName.save(newName)
-          sfuCall.setDisplayName(cleaned).catch((reason: any): void => {
+          sfuCall.setDisplayName(cleaned || guestName).catch((reason: any): void => {
             this.onError(`Changing the name failed: ${reason && reason.message ? reason.message : reason}`)
           })
+          RemoteVideos.getInstance().setGuestName(cleaned ? '' : guestName)
           RemoteVideos.getInstance().setLocalName(cleaned)
         })
         this.dispatchEvent(CallEvent.JOINED_ROOM, count)
@@ -703,7 +711,16 @@ export class MediaCommunication extends EventDispatcherService {
       this.loadingParams.mediaConstraints.audio !== false ||
       this.loadingParams.mediaConstraints.video !== false
     let mediaPromise: Promise<any> = null
-    if (needStream) {
+    const kept: MediaStream = needStream ? this.reusableLocalStream() : null
+    if (kept) {
+      // Rejoin: the camera and microphone kept running since the hangup
+      // (SfuCall.hangup). Opening them a second time left one of the two
+      // captures frozen on phones (the self view stopped moving).
+      mediaPromise = Promise.resolve().then((): void => this.onUserMediaSuccess(kept))
+    } else if (needStream) {
+      // Whatever is left of an earlier stream (e.g. its camera ended): free
+      // it first, phones open one camera at a time.
+      this.stopLocalStream()
       const mediaConstraints: MediaConstraints =
         this.loadingParams.mediaConstraints
       mediaPromise = navigator.mediaDevices
@@ -754,6 +771,38 @@ export class MediaCommunication extends EventDispatcherService {
     }
 
     return mediaPromise
+  }
+
+  /**
+   * The local stream of the previous call, when all its tracks still run;
+   * null when there is none or its camera or microphone has ended.
+   */
+  private reusableLocalStream(): MediaStream {
+    const stream: MediaStream = this.localStream
+    if (!stream) {
+      return null
+    }
+    const tracks: MediaStreamTrack[] = stream.getTracks()
+    if (tracks.length === 0 || tracks.some((track: MediaStreamTrack): boolean => track.readyState !== 'live')) {
+      return null
+    }
+    // A camera lost during the call (no video track left): open it again.
+    const constraints: MediaConstraints = this.loadingParams.mediaConstraints
+    if ((constraints.video !== false && stream.getVideoTracks().length === 0) ||
+        (constraints.audio !== false && stream.getAudioTracks().length === 0)) {
+      return null
+    }
+    return stream
+  }
+
+  /** Stops the camera and microphone of the current local stream. */
+  private stopLocalStream(): void {
+    if (!this.localStream) {
+      return
+    }
+    this.localStream.getTracks().forEach((track: MediaStreamTrack): void => track.stop())
+    this.localStream = null
+    this.cameraTrack = null
   }
 
   /**

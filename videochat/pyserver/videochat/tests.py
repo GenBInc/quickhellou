@@ -343,8 +343,29 @@ class SfuJoinTests(RedisTestCase):
         claims = decode_livekit_token(
             json.loads(response.content)['params']['livekit_token'], 's' * 64)
         self.assertEqual(claims['name'], 'Ann B')
-        claims = decode_livekit_token(self.join()['params']['livekit_token'], 's' * 64)
-        self.assertNotIn('name', claims)
+        self.assertNotIn('guest_name', json.loads(response.content)['params'])
+
+    def join_name(self, query=''):
+        params = json.loads(self.client.post('/join/room7' + query).content)['params']
+        return decode_livekit_token(params['livekit_token'], 's' * 64).get('name'), params.get('guest_name')
+
+    @override_settings(**SFU_SETTINGS)
+    def test_guests_without_a_name_are_numbered_per_room(self):
+        self.assertEqual(self.join_name(), ('Guest 1', 'Guest 1'))
+        self.assertEqual(self.join_name('?name=Ann'), ('Ann', None))
+        self.assertEqual(self.join_name('?name=%20'), ('Guest 2', 'Guest 2'))
+        # A rejoin sends the number it got: it keeps it, no new one is used.
+        self.assertEqual(self.join_name('?name=Guest%202'), ('Guest 2', None))
+        self.assertEqual(self.join_name(), ('Guest 3', 'Guest 3'))
+        # Another room counts from 1.
+        params = json.loads(self.client.post('/join/room8').content)['params']
+        self.assertEqual(params['guest_name'], 'Guest 1')
+
+    @override_settings(**SFU_SETTINGS)
+    def test_guest_number_expires_with_rooms(self):
+        self.join_name()
+        key = [k for k in main.redis_client.keys('guests:*')][0]
+        self.assertGreater(main.redis_client.ttl(key), 0)
 
     @override_settings(**SFU_SETTINGS)
     def test_sfu_join_stores_no_room(self):
@@ -353,7 +374,8 @@ class SfuJoinTests(RedisTestCase):
         for _ in range(3):
             params = self.join()['params']
             self.assertEqual(params['sessions'], [])
-        self.assertEqual(main.redis_client.keys('*room*'), [])
+        # Only the guest counter ("Guest 1", "Guest 2"), which expires.
+        self.assertEqual([k for k in main.redis_client.keys('*room*') if not k.startswith(b'guests:')], [])
 
     @override_settings(**SFU_SETTINGS)
     def test_a_full_call_from_one_office_fits_the_join_limit(self):
