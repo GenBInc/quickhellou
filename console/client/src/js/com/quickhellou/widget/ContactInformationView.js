@@ -1,5 +1,6 @@
 import { UIView } from '../../genb/base/controller/UIView'
 import { HTMLUtils } from '../../genb/base/utils/HTMLUtils'
+import { ExtDispatcher } from './ExtDispatcher'
 
 /**
  * Widget schedule meeting view.
@@ -21,7 +22,7 @@ export class ContactInformationView extends UIView {
     this.service = service
     this.isExpanded = false
     this.element = document.querySelector('.contact-information')
-    this.extDispatcher = window.parent.document.QHDispatcher
+    this.extDispatcher = ExtDispatcher
   }
 
   /**

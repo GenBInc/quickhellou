@@ -1,25 +1,15 @@
+{% extends 'layout.html' %}
 {% load static %} {% load svg %}
-<!doctype html>
-<html>
-
-<head>
-  <title>QuickHellou | {% block title %}{% endblock title %}</title>
-  <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta property="qh:view" content="{{ request.resolver_match.url_name }}">
-
-  <link rel="shortcut icon" type="image/png" href="{% static 'images/favicon.ico' %}"/>
-  <link rel="stylesheet" type="text/css" href="{% static '/css/dashboard.css' %}" />
-  <link rel="stylesheet" type="text/css" href="{% static '/css/ext/microtip.css' %}" />
-  <link rel="stylesheet" type="text/css" href="{% static '/css/ext/form-switch.css' %}" />
-  <link rel="stylesheet" href="{% static '/css/ext/coloris.css' %}"/>
-  <script src="{% static '/js/ext/coloris.js' %}"></script>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/icon?family=Material+Icons">
-  {% block css %}{% endblock %}
-  <script src="{% static '/js/dashboard.js' %}"></script>
-  {% block js %}{% endblock %}
-</head>
-
-<body class="{% block bodyclass %}{% endblock bodyclass %}">
+{% block document_title %}QuickHellou | {% block title %}{% endblock title %}{% endblock document_title %}
+{% block head %}
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ext/microtip.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ext/form-switch.css' %}">
+  <link rel="stylesheet" href="{% static 'css/ext/coloris.css' %}">
+  <script src="{% static 'js/ext/coloris.js' %}"></script>
+  <script src="{% static 'js/dashboard.js' %}"></script>
+{% endblock head %}
+{% block body %}
   <div class="drawer-frame-root">
     <aside class="aside mdc-drawer">
       <div class="aside-close-button mobile-objects">        
@@ -33,14 +23,14 @@
         <form id="thumbnail-form" class="fc aside__avatar-content" action="{% if user.profile.thumbnail != default_thumbnail %}{% url 'accounts:delete_thumbnail' profile_id=user.profile.id %}{% else %}{% url 'accounts:upload_thumbnail' profile_id=user.profile.id %}{% endif %}" method="post" enctype="multipart/form-data">
           {% csrf_token %}          
           <div class="aside__avatar avatar" style="background-image:url(/media/{{user.profile.thumbnail}})"></div>          
-          <label {% if user.profile.thumbnail == default_thumbnail %}for="thumbnail"{% else %}onclick="javascript:document.getElementById('thumbnail-form').submit();"{% endif %} class="fc button--add-photo">
+          <label {% if user.profile.thumbnail == default_thumbnail %}for="thumbnail"{% else %}data-submit="#thumbnail-form" role="button" tabindex="0"{% endif %} class="fc button--add-photo">
             {% if user.profile.thumbnail != default_thumbnail %}
               {% svg "delete" %}  
             {% else %}
               {% svg "photo-add" %}
             {% endif %}   
           </label>
-          <input type="file" class="input--add-avatar" id="thumbnail" name="thumbnail" onchange="form.submit()">
+          <input type="file" class="input--add-avatar" id="thumbnail" name="thumbnail" data-submit-on-change>
         </form>
         {% endwith %}
         <a class="fc aside__title" href="{% url 'dashboard:client_user_edit' user_id=user.profile.id  %}" target="_self"
@@ -68,6 +58,11 @@
             <p class="breadcrumb__next desktop-objects"></p> <a>{% block page_title %}{% endblock page_title %}</a>
           </div>
           <div class="f1"></div>
+          {# Live calls from the widgets (LiveCalls.js, dashboard/live.py) #}
+          <button type="button" class="live-toggle" aria-pressed="false" title="Take video calls from your website widgets">
+            <span class="live-toggle__dot" aria-hidden="true"></span>
+            <span class="live-toggle__label">Away</span>
+          </button>
           <div class="mobile-menu_button mobile-objects">
             {% svg "menu" %}
           </div>  
@@ -78,7 +73,6 @@
             </form>
           </div>
         </div>
-      </header>
       </header>
 
       <main class="main-content" id="main-content">
@@ -100,26 +94,5 @@
       </main>
     </div>
   </div>
-<script>
-  // Links and switches marked with data-post-url change data, so they are
-  // sent as POST with the CSRF token instead of a plain GET navigation.
-  document.addEventListener('click', function (event) {
-    var el = event.target.closest('[data-post-url]');
-    if (!el) return;
-    event.preventDefault();
-    if (el.dataset.confirm && !window.confirm(el.dataset.confirm)) return;
-    var form = document.createElement('form');
-    form.method = 'post';
-    form.action = el.dataset.postUrl;
-    var token = document.createElement('input');
-    token.type = 'hidden';
-    token.name = 'csrfmiddlewaretoken';
-    token.value = '{{ csrf_token }}';
-    form.appendChild(token);
-    document.body.appendChild(form);
-    form.submit();
-  });
-</script>
-</body>
-
-</html>
+<div class="live-calls" role="region" aria-label="Incoming calls" aria-live="assertive"></div>
+{% endblock body %}

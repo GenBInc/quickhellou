@@ -5,6 +5,12 @@
   >
     {% include "embed/widget/header.html" with label="Select a Date & Time" sublabel="To Schedule Free Consultation!" %}
 
+    {# shown while an operator is online (LiveCallView.js) #}
+    <button type="button" class="qh-live-strip" hidden>
+      <span class="qh-live-strip__dot" aria-hidden="true"></span>
+      <span><span class="qh-live-strip__who">We are</span> online: <strong>video call now</strong></span>
+    </button>
+
     <div class="widget--schedule__datetime-controls">
       <div class="loader"></div>
     </div>

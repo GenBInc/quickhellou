@@ -1,7 +1,7 @@
 import logging
 import os
 import sys
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone as dt_timezone
 
 from django.utils import timezone
 from apscheduler.schedulers.background import BackgroundScheduler
@@ -78,7 +78,7 @@ def _local_datetime(appointment: Communication, caller: User) -> str:
     try:
         tz = caller.tzinfo
     except Exception:
-        tz = timezone.utc
+        tz = dt_timezone.utc
     local = appointment.datetime.astimezone(tz)
     return '{} ({})'.format(local.strftime(DATETIME_FORMAT), local.tzname())
 
@@ -122,6 +122,7 @@ def send_reminders(now: datetime = None):
                 caller.profile.phone,
                 message_url(appointment.uuid),
                 cancel_url(appointment.uuid),
+                appointment=appointment,
             )
         except Exception:
             # Let the next run try again.

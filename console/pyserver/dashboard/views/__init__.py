@@ -24,6 +24,8 @@ from accounts.models import (
 )
 from accounts.views import user_token_params
 from dashboard.emails import send_email_notification
+from dashboard.views.widget import widget_snippet
+from dashboard.util.calendar import appointment_ics
 from dashboard.util.time import (
     HOURS,
     MINUTES,
@@ -228,6 +230,20 @@ def accept_appointment(
     )
 
 
+def appointment_calendar_file(
+    request: HttpRequest,
+    appointment_uuid,
+) -> HttpResponse:
+    """The appointment as a calendar file (public link from the caller's
+    emails, by its unguessable UUID). Cancelled appointments come out
+    cancelled, so a calendar that subscribed removes them."""
+    appointment: Communication = get_object_or_404(
+        Communication, uuid=appointment_uuid, active=True)
+    response = HttpResponse(appointment_ics(appointment), content_type='text/calendar; charset=utf-8')
+    response['Content-Disposition'] = 'attachment; filename="quick-hellou-appointment.ics"'
+    return response
+
+
 def cancel_appointment(
     request: HttpRequest,
     appointment_uuid,
@@ -424,8 +440,7 @@ def widget_edit_view(
         client_board=request.user.client_board, is_admin=True)
     if widget_id is not None:
         widget = get_board_widget(request, widget_id)
-        widget_code = '<script>{}</script>'.format(
-            create_widget_embed_script(widget))
+        widget_code = widget_snippet(widget)
     else:
         return redirect('dashboard:widgets')
     if request.method == 'POST':
@@ -976,25 +991,6 @@ def user_activate(
     messages.success(
         request, 'User has been activated.')
     return redirect('dashboard:team')
-
-
-def create_widget_embed_script(
-    widget: Widget
-) -> str:
-    widget_source_file: TextIOWrapper = open(
-        'console/static/js/embed/widget_embed_script.js', "r", encoding="utf-8")
-    widget_source: list[str] = widget_source_file.readlines()
-
-    code: str = ''
-    if widget is not None:
-        for line in widget_source:
-            line = line.format(
-                widget_id=widget.id,
-                uuid=widget.uuid,
-                console_app_url=settings.CONSOLE_APP_URL
-            )
-            code += line
-    return code
 
 
 def app_params() -> dict[str]:

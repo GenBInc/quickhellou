@@ -1,5 +1,6 @@
 import { UIView } from '../../genb/base/controller/UIView'
 import { HTMLUtils } from '../../genb/base/utils/HTMLUtils'
+import { ExtDispatcher } from './ExtDispatcher'
 
 /**
  * Widget badge view.
@@ -20,7 +21,7 @@ export class BadgeView extends UIView {
     super()
     this.service = service
     this.element = document.getElementById('qh_w_frame')
-    this.extDispatcher = window.parent.document.QHDispatcher
+    this.extDispatcher = ExtDispatcher
   }
 
   /**

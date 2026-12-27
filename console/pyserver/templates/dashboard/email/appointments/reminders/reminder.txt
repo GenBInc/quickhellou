@@ -1,6 +1,7 @@
-Hello {{username}},
+Hello {{ name }},
   
 You have an appointment scheduled to {{ datetime }}, {{ time_left }} left.
 The Appointment Link URL: {{ videochat_url }}
+{% include "dashboard/email/appointments/add-to-calendar.txt" %}
 
 QuickHellou Team

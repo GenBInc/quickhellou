@@ -24,9 +24,11 @@
                 <li class="toolbar-item-navigation-break">-----</li>
             {% endif %}
             <li>
-                <a href="{% url 'admin:logout' %}">
-                    <span>{% trans 'Log out' %} {% firstof user.get_short_name user.get_username %}</span>
-                </a>
+                {# Django 5 logs out by POST only. #}
+                <form action="{% url 'admin:logout' %}" method="post">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-link">{% trans 'Log out' %} {% firstof user.get_short_name user.get_username %}</button>
+                </form>
             </li>
         </ul>
     </li>

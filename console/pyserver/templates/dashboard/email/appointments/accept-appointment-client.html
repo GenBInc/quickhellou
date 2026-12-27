@@ -12,6 +12,7 @@
   {% endif %}
   <p><b>The Appointment Link URL:</b></p>
   <p><b>{{ videochat_url }}</b></p>
+  {% include "dashboard/email/appointments/add-to-calendar.html" %}
   <a href="{{ message_url }}"><b>Send us a message</b></a>
   <a href="{{ cancel_url }}"><b>Cancel appointment</b></a>
 </body>

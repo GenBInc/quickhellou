@@ -10,19 +10,19 @@
 {% endblock %}
 
 {% block js %}
-<script src="{% static '/js/dashboard-calendar.js' %}"></script>
+<script src="{% static 'js/dashboard-calendar.js' %}"></script>
 {% endblock %}
 
 {% block content %}
 {% include "messages.html" %}
 <div class="df flc frow top-header__section">
-  <img class="top-header-block__photo" src="{% static '/images/dashboard-calendar.png' %}">
+  <img class="top-header-block__photo" src="{% static 'images/dashboard-calendar.png' %}">
   <p class="fc top-header-block__text">Calendar</p>  
 </div>
 
 <div class="df flc frow top-header__subsection">
     <div>
-      <img class="meeting-duration--icon" src="{% static '/images/clock-period.svg' %}">
+      <img class="meeting-duration--icon" src="{% static 'images/clock-period.svg' %}">
     </div>
 
     <p class="subsection__header">Default Meeting Duration:</p>

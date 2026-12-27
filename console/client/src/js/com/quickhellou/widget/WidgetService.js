@@ -1,5 +1,4 @@
 import { EventEmitter } from '../../genb/base/service/EventEmitter'
-import { WebSocketService } from '../base/services/WebSocketService'
 import { ApiService } from '../base/services/ApiService'
 import { ApplicationSettings } from '../base/model/ApplicationSettings'
 import { QhUtils } from '../base/utils/QhUtils'
@@ -42,44 +41,12 @@ export class WidgetService extends EventEmitter {
                 reject(responseJson.result)
               }
 
-              this.webSocketService = new WebSocketService(
-                this.appSettings.webSocketServiceUrl
-              )
-
-              this.webSocketService.addListener('register', (e) => {
-                this.onUserRegister(e)
-              })
-              this.webSocketService.addListener('listUsers', (e) => {
-                this.onListUsers(e)
-              })
-
-              this.webSocketService.addListener('callAccepted', (e) => {
-                this.onCallAccepted(e)
-              })
-
-              this.webSocketService.addListener('callRejected', () => {
-                this.onCallRejected()
-              })
-
-              this.webSocketService.addListener('error', (error) => {
-                this.emit('error', error)
-              })
-
-              this.webSocketService.addListener(
-                'communicationRecord',
-                (record) => {
-                  this.onCommunicationRecord(record)
-                }
-              )
-
+              // Operators online, calls: dashboard/live.py, polled
+              // (LiveCallView); no WebSocket.
               this.user = {
                 uuid: 'guest_' + String(Math.floor(Date.now() / 1000)),
                 roomId: this.widget.uuid,
               }
-              this.webSocketService.registerGuest(
-                this.user.uuid,
-                this.widget.uuid
-              )
 
               // attach videochat events
               try {
@@ -107,6 +74,51 @@ export class WidgetService extends EventEmitter {
   /**
    * Removes connection data in the videochat application.
    */
+  /**
+   * The host name of the site showing the widget. The widget runs in an
+   * iframe on the console's origin; the loader passes the site's host name.
+   */
+  static site() {
+    const site = new URLSearchParams(window.location.search).get('site')
+    return (site || window.location.hostname).toLowerCase()
+  }
+
+  /** POSTs form fields to a live call endpoint and returns the JSON reply. */
+  async livePost(path, fields = {}) {
+    const response = await fetch(`${this.consoleAppUrl}/dashboard/live/${path}`, {
+      method: 'POST',
+      body: new URLSearchParams(fields),
+      credentials: 'omit',
+    })
+    return response.json()
+  }
+
+  /** Is an operator online to take a call? {online, operator} */
+  async liveStatus() {
+    const response = await fetch(
+      `${this.consoleAppUrl}/dashboard/live/widget/${this.widget.uuid}/status`,
+      { credentials: 'omit' }
+    )
+    return response.json()
+  }
+
+  /** Rings the operators: {status: 'ringing', call} or {status: 'offline' | 'invalid'} */
+  startLiveCall(name, contact) {
+    return this.livePost(`widget/${this.widget.uuid}/call`, { name, email_or_phone: contact })
+  }
+
+  /** {status: ringing | accepted | declined | missed | cancelled, room_url} */
+  async liveCallStatus(callId) {
+    const response = await fetch(`${this.consoleAppUrl}/dashboard/live/call/${callId}`, {
+      credentials: 'omit',
+    })
+    return response.json()
+  }
+
+  cancelLiveCall(callId) {
+    return this.livePost(`call/${callId}/cancel`)
+  }
+
   destroyVideoChatApp() {
     try {
       this.videochatProxy.destroy()
@@ -219,7 +231,7 @@ export class WidgetService extends EventEmitter {
   sendScheduleForm(fieldSet) {
     const url = `${this.consoleAppUrl}/dashboard/widget_schedule/${
       this.widgetId
-    }/${encodeURIComponent(window.location.hostname.toLowerCase())}/${
+    }/${encodeURIComponent(WidgetService.site())}/${
       this.widget.uuid
     }`
     return this.apiService.postAsXMLHttpRequest(fieldSet, url)
@@ -234,7 +246,7 @@ export class WidgetService extends EventEmitter {
   sendStartVideoChatForm(fieldSet) {
     const url = `${this.consoleAppUrl}/dashboard/widget_active_operator/${
       this.widgetId
-    }/${encodeURIComponent(window.location.hostname.toLowerCase())}/${
+    }/${encodeURIComponent(WidgetService.site())}/${
       this.widget.uuid
     }`
     return this.apiService.postAsXMLHttpRequest(fieldSet, url)
@@ -248,7 +260,7 @@ export class WidgetService extends EventEmitter {
   async install() {
     const url = `${this.consoleAppUrl}/dashboard/install/${
       this.widgetId
-    }/${encodeURIComponent(window.location.hostname.toLowerCase())}/${
+    }/${encodeURIComponent(WidgetService.site())}/${
       this.widget.uuid
     }`
     return this.apiService.postAsXMLHttpRequest({}, url)

@@ -4,16 +4,11 @@
 {% block title %}QuickHellou | Sign Up{% endblock %}
 
 {% block js %}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/14.0.7/js/intlTelInput.min.js" 
-integrity="sha256-XmM1EuBzR5AW0DW53pHaN2cSJrSeCd0uh0pzjf0zRng=" crossorigin="anonymous"></script>
-<script src="https://www.google.com/recaptcha/api.js?onload=onloadCallback&render=explicit" async defer></script>
-<script src="{% static '/js/accounts.js' %}"></script>
+<script src="{% static 'js/accounts.js' %}"></script>
 {% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/intl-tel-input/14.0.7/css/intlTelInput.css" 
-integrity="sha256-VTHxKZk78lMIf5D4wjdctAI1T9TxB/eksnmrRd0RWWE=" crossorigin="anonymous" />
-<link rel="stylesheet" type="text/css" href="{% static '/css/accounts.css' %}" />
+<link rel="stylesheet" type="text/css" href="{% static 'css/accounts.css' %}" />
 {% endblock %}
 
 {% block content %}
@@ -110,7 +105,7 @@ integrity="sha256-VTHxKZk78lMIf5D4wjdctAI1T9TxB/eksnmrRd0RWWE=" crossorigin="ano
 
           <div class="m-form__space"></div>
 
-          <input class="m-form__button--login form__submit signup__submit" onclick="createAccount()" value="Create a FREE account">
+          <input type="submit" class="m-form__button--login form__submit signup__submit" value="Create a FREE account">
           
           <div class="fc m-form__forgot-password">
             <a class="m-form__link--forgot-password login__forgot-password" href="{% url 'accounts:login' %}">Have an account? Sign In</a>

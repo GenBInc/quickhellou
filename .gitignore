@@ -18,3 +18,9 @@ prod.env
 /videochat/pyserver/static/css/*
 !/videochat/pyserver/static/css/ext/
 /videochat/pyserver/staticfiles/
+
+# Console: ./build.sh makes the bundles (console/client/dist, mounted as
+# console/pyserver/bundles), collectstatic the hashed copies
+/console/client/dist/
+/console/pyserver/bundles/
+/console/pyserver/staticfiles/

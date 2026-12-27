@@ -1,10 +1,11 @@
 from typing import Any
 from django.conf import settings
 from django.template.loader import render_to_string
-from django.core.mail import send_mail
+from django.core.mail import EmailMultiAlternatives
 from dashboard.models import (
     Communication,
 )
+from dashboard.util.calendar import appointment_ics, calendar_context
 
 
 def message_url(appointment_uuid) -> str:
@@ -47,6 +48,7 @@ def send_appointment_reminder(
     cancel_url: str,
     email_subject: str = 'QuickHellou - Appointment Reminder',
     email_template: str = 'dashboard/email/appointments/reminders/reminder',
+    appointment: Communication = None,
 ):
     """Sends appointment reminder.
 
@@ -60,12 +62,15 @@ def send_appointment_reminder(
         message_url (str): the message URL
         cancel_url (str): the cancel URL
         email_template (str): the email template file path name
+        appointment (Communication): adds "Add to calendar" links
     """
     recipients: list[str] = [client_email_address]
 
     console_app_url: str = settings.CONSOLE_APP_URL
     email_params: dict = {
         'appointment_url': appointment_url,
+        # the templates show the call link as videochat_url
+        'videochat_url': appointment_url,
         'datetime': datetime,
         'time_left': time_left,
         'name': client_name,
@@ -75,6 +80,8 @@ def send_appointment_reminder(
         'message_url': message_url,
         'cancel_url': cancel_url,
     }
+    if appointment is not None:
+        email_params.update(calendar_context(appointment))
 
     # send message notification to admin
     send_email_notification(
@@ -95,6 +102,7 @@ def send_one_day_appointment_reminder(
     client_phone_number: str,
     message_url: str,
     cancel_url: str,
+    appointment: Communication = None,
 ):
     return send_appointment_reminder(
         appointment_url,
@@ -107,6 +115,7 @@ def send_one_day_appointment_reminder(
         cancel_url,
         'QuickHellou - One day to your appointment left',
         'dashboard/email/appointments/reminders/one-day',
+        appointment,
     )
 
 
@@ -119,6 +128,7 @@ def send_one_hour_appointment_reminder(
     client_phone_number: str,
     message_url: str,
     cancel_url: str,
+    appointment: Communication = None,
 ):
     return send_appointment_reminder(
         appointment_url,
@@ -131,6 +141,7 @@ def send_one_hour_appointment_reminder(
         cancel_url,
         'QuickHellou - One hour to your appointment left',
         'dashboard/email/appointments/reminders/one-hour',
+        appointment,
     )
 
 
@@ -173,6 +184,7 @@ def send_activation_appointment_notifications(
     videochat_url: str,
     message_url: str,
     cancel_url: str,
+    appointment: Communication = None,
 ) -> int:
     if status == Communication.STATUS_OPEN:
         send_accept_appointment_notifications(
@@ -183,6 +195,7 @@ def send_activation_appointment_notifications(
             videochat_url,
             message_url,
             cancel_url,
+            appointment,
         )
 
     if status == Communication.STATUS_REJECTED:
@@ -205,8 +218,10 @@ def send_accept_appointment_notifications(
     videochat_url: str,
     message_url: str,
     cancel_url: str,
+    appointment: Communication = None,
 ) -> int:
-    """Sends accept appointment notifications.
+    """Sends accept appointment notifications; with the appointment, the
+    customer's email carries a calendar invite (invite.ics) and links.
 
     Args:
         client_name (str): the customer name
@@ -222,6 +237,7 @@ def send_accept_appointment_notifications(
     """
     subject: str = 'QuickHellou - Appointment Accepted'
     recipients: list[str] = [settings.ADMIN_EMAIL]
+    attachments: list = []
 
     console_app_url: str = settings.CONSOLE_APP_URL
     email_params: dict = {
@@ -234,6 +250,9 @@ def send_accept_appointment_notifications(
         'message_url': message_url,
         'cancel_url': cancel_url,
     }
+    if appointment is not None:
+        email_params.update(calendar_context(appointment))
+        attachments = [('invite.ics', appointment_ics(appointment), 'text/calendar; method=PUBLISH')]
 
     # send message notification to admin
     send_email_notification(
@@ -253,7 +272,8 @@ def send_accept_appointment_notifications(
         recipients,
         email_params,
         'dashboard/email/appointments/accept-appointment-client.txt',
-        'dashboard/email/appointments/accept-appointment-client.html'
+        'dashboard/email/appointments/accept-appointment-client.html',
+        attachments,
     )
 
 
@@ -366,7 +386,8 @@ def send_email_notification(
     recipients: list,
     email_params: dict[str, Any],
     text_template_url: str,
-    html_template_url: str
+    html_template_url: str,
+    attachments: list = None,
 ) -> int:
     """
     Sends email notification.
@@ -377,16 +398,15 @@ def send_email_notification(
         email_params (dict[str, Any]): the email params
         text_template_url (str): the text template URL
         html_template_url (str): the HTML template URL
+        attachments (list): (filename, content, mimetype) tuples
 
     Returns:
         int: success
     """
     message_plain: str = render_to_string(text_template_url, email_params)
     message_html: str = render_to_string(html_template_url, email_params)
-    return send_mail(
-        subject,
-        message_plain,
-        settings.ADMIN_EMAIL,
-        recipients,
-        html_message=message_html
-    )
+    message = EmailMultiAlternatives(subject, message_plain, settings.ADMIN_EMAIL, recipients)
+    message.attach_alternative(message_html, 'text/html')
+    for filename, content, mimetype in attachments or ():
+        message.attach(filename, content, mimetype)
+    return message.send()

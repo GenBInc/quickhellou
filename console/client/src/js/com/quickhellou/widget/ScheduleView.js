@@ -1,5 +1,6 @@
 import { UIView } from '../../genb/base/controller/UIView'
 import { Scheduler } from './Scheduler'
+import { ExtDispatcher } from './ExtDispatcher'
 
 /**
  * Widget schedule meeting view.
@@ -21,7 +22,7 @@ export class ScheduleView extends UIView {
     this.service = service
     this.isExpanded = false
     this.element = document.querySelector('.widget--schedule')
-    this.extDispatcher = window.parent.document.QHDispatcher
+    this.extDispatcher = ExtDispatcher
     this.scheduler = new Scheduler(this.service)
   }
 

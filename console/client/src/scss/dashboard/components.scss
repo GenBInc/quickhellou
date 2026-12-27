@@ -598,10 +598,11 @@ a.link--unpause-widget {
   position: absolute;
   top: 10px;
   right: 10px;
-}
-
-.widget-code-box__copy i {
+  padding: 0;
+  border: 0;
+  background: none;
   color: $color--resolution-blue;
+  line-height: 0;
   cursor: pointer;
 }
 
@@ -1510,3 +1511,164 @@ div.list-link--reject:hover {
   margin: 10px;
 }
 
+// Widget install status (dashboard/widget_install_status.html)
+.install-status {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+
+  &::before {
+    content: "";
+    flex: none;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+  }
+}
+
+.install-status--ok::before {
+  background: #2e9e44;
+}
+
+.install-status--pending {
+  color: #6b6f80;
+
+  &::before {
+    background: #e0a100;
+  }
+}
+
+// Live calls: Available / Away in the top bar, incoming call cards (LiveCalls.js)
+.live-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-right: 16px;
+  padding: 6px 14px;
+  border: 1px solid #d0d0d0;
+  border-radius: 50px;
+  background: #fff;
+  color: #555;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: #1b1b1b;
+  }
+
+  &.is-available {
+    border-color: #36c759;
+    color: #1b1b1b;
+  }
+}
+
+.live-toggle__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #b0b0b0;
+
+  .is-available & {
+    background: #36c759;
+    box-shadow: 0 0 0 3px rgba(54, 199, 89, 0.25);
+  }
+}
+
+.live-calls {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: min(340px, calc(100vw - 48px));
+}
+
+.live-call {
+  padding: 18px 20px;
+  border-radius: 12px;
+  background: #1b1b1b;
+  color: #fff;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+  animation: live-call-in 0.2s ease-out;
+
+  p {
+    margin: 0 0 4px;
+  }
+}
+
+@keyframes live-call-in {
+  from { transform: translateY(12px); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+.live-call__kicker {
+  color: #36c759;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.live-call__name {
+  font-size: 18px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.live-call__meta,
+.live-call__waiting {
+  color: #c8c8c8;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.live-call__actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.live-call__button {
+  flex: 1;
+  padding: 10px;
+  border: 0;
+  border-radius: 50px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 2px;
+  }
+}
+
+.live-call__button--accept {
+  background: #36c759;
+  color: #0b2a13;
+}
+
+.live-call__button--decline {
+  background: #e5332a;
+  color: #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-call {
+    animation: none;
+  }
+}
+
+// Pages under front/base.html (appointment cancel / message): messages stay visible.
+.front-page ul.messages {
+  opacity: 1 !important;
+}

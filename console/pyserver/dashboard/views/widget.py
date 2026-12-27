@@ -1,10 +1,11 @@
+import json
 from datetime import (
     datetime,
     timedelta,
 )
 import re
 import hashlib
-from io import BytesIO, TextIOWrapper
+from django.templatetags.static import static
 from django.views.decorators.http import (
     require_POST,
 )
@@ -16,9 +17,10 @@ from django.http import (
 from django.utils import timezone
 from django.contrib import messages
 from django.core.mail import send_mail
-from django.http import FileResponse, Http404
+from django.http import Http404
 from django.shortcuts import get_object_or_404, render
 from django.template.loader import render_to_string
+from django.views.decorators.clickjacking import xframe_options_exempt
 from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
 from django_ratelimit.decorators import ratelimit
@@ -27,6 +29,7 @@ from accounts.models import (
     Profile,
     User,
 )
+from dashboard.util.embed import widget_frame_ancestors
 from dashboard.util.time import (
     TIME_FORMAT,
     DATETIME_FORMAT,
@@ -52,89 +55,48 @@ from dashboard.models import (
 )
 
 
-def create_widget_embed_script(
-    widget: Widget
-) -> str:
-    widget_source_file: TextIOWrapper = open(
-        'console/static/js/embed/widget_embed_script.js', "r", encoding="utf-8")
-    widget_source: list[str] = widget_source_file.readlines()
-
-    code: str = ''
-    if widget is not None:
-        for line in widget_source:
-            line = line.format(
-                widget_id=widget.id,
-                uuid=widget.uuid,
-                console_app_url=settings.CONSOLE_APP_URL
-            )
-            code += line
-    return code
+def widget_snippet(widget: Widget) -> str:
+    """The install code customers paste into their site."""
+    return '<script src="{}/dashboard/widget/{}.js" async></script>'.format(
+        settings.CONSOLE_APP_URL, widget.uuid)
 
 
-def widget_embed_script_file(
-    request: HttpRequest,
-    widget_id: int
-) -> FileResponse:
-    widget: Widget = get_object_or_404(Widget, id=widget_id)
+def widget_loader_code(widget: Widget) -> str:
+    """The loader script (templates/embed/loader.js) for |widget|: it adds the
+    widget's iframe to the customer's page and resizes it on request."""
+    console = settings.CONSOLE_APP_URL.rstrip('/')
+    config = {
+        'frame': '{}/dashboard/widget_content/{}'.format(console, widget.id),
+        # Hashed name: browsers fetch a new stylesheet after a deploy.
+        'css': console + static('css/widget_embed.css'),
+        'origin': console,
+    }
+    # JSON is valid JavaScript; escaping < keeps it from closing a script tag.
+    return render_to_string('embed/loader.js', {
+        'config': json.dumps(config).replace('<', '\\u003c')})
 
-    if not widget:
-        raise Http404
 
-    code: str = create_widget_embed_script(widget)
-
-    buffer: BytesIO = BytesIO(code.encode())
-
-    return FileResponse(buffer, as_attachment=False)
+def _loader_response(widget: Widget) -> HttpResponse:
+    response = HttpResponse(widget_loader_code(widget),
+                            content_type='application/javascript; charset=utf-8')
+    response['Cache-Control'] = 'public, max-age=300'
+    return response
 
 
-def create_widget_content_script(
-    widget: Widget
-) -> str:
-    """Creates widget content script with iframe.
-
-    Args:
-        widget (Widget): the widget object
-
-    Returns:
-        str: the script code
-    """
-    widget_template: WidgetTemplate = widget.template
-    template_params: dict = app_params() | {
-        'widget_id': widget.id,
-        'uuid': str(widget.uuid),
-        'background_color': widget_template.background_color,
-        'icon': widget_template.icon}
-    template_iframe: str = render_to_string(
-        'embed/widget_iframe.html', template_params)
-
-    widget_source_file: TextIOWrapper = open(
-        'console/static/js/embed/widget_content_script.js', 'r', encoding='utf-8')
-    widget_source: list[str] = widget_source_file.readlines()
-
-    code: str = ''
-    if widget is not None:
-        for line in widget_source:
-            line = line.format(
-                template_code=template_iframe,
-                console_app_url=settings.CONSOLE_APP_URL,
-                video_app_url=settings.VIDEOCHAT_APP_URL,
-            )
-            code += line
-    return code
+def widget_loader(request: HttpRequest, widget_uuid) -> HttpResponse:
+    """The script the install code loads."""
+    return _loader_response(get_object_or_404(Widget, uuid=widget_uuid, active=True))
 
 
 def widget_content_script_file(
     request: HttpRequest,
     widget_id: int
-) -> FileResponse:
-    widget: Widget = get_object_or_404(Widget, id=widget_id)
-    if not widget:
-        raise Http404
+) -> HttpResponse:
+    """The script URL of install codes from before the loader: same loader."""
+    return _loader_response(get_object_or_404(Widget, id=widget_id, active=True))
 
-    code: str = create_widget_content_script(widget)
-    buffer: BytesIO = BytesIO(code.encode())
 
-    return FileResponse(buffer, as_attachment=False, filename='quickhellou.js')
+widget_embed_script_file = widget_content_script_file
 
 
 @csrf_exempt
@@ -379,13 +341,6 @@ def install(
     return render(request, 'embed/install.html', {'status': status, 'result': result})
 
 
-@csrf_exempt
-def test_widget(
-    request: HttpRequest
-) -> HttpResponse:
-    return render(request, 'embed/test_widget_v2.html', {})
-
-
 def active_operator_init_form(
     request: HttpRequest
 ) -> HttpResponse:
@@ -398,11 +353,13 @@ def inactive_operator_init_form(
     return render(request, 'embed/inactive_operator_init_form.html', {})
 
 
+@xframe_options_exempt
 def widget_content_view(
     request: HttpRequest,
     widget_id: int,
 ) -> HttpResponse:
-    """Widget content view that is rendered within the iframe.
+    """Widget content view that is rendered within the iframe on the
+    customer's site: only that site (and the console) may frame it.
 
     Args:
         request (HttpRequest): the HTTP request
@@ -418,7 +375,10 @@ def widget_content_view(
         'uuid': str(widget.uuid),
         'background_color': widget_template.background_color,
         'icon': widget_template.icon}
-    return render(request, 'embed/widget_content.html', template_params)
+    response = render(request, 'embed/widget_content.html', template_params)
+    # The customer's site may frame this page (console/security_headers.py).
+    response.csp_frame_ancestors = widget_frame_ancestors(widget)
+    return response
 
 
 def widget_embed_view(

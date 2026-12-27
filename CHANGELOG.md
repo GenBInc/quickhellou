@@ -91,9 +91,48 @@ git.
   files cached for a year. The video chat container runs `collectstatic` when
   it starts.
 - Built bundles are no longer committed: `./build.sh` makes them.
+- Console runs on Django 5.2 LTS (was 4.1, out of security support) on a
+  slim Python 3.11 image, with psycopg 3 and current packages. Existing
+  databases need no migration and existing passwords keep working.
+- Console runs several gunicorn workers in production (was one, with the
+  development `--reload`); `GUNICORN_OPTS` overrides it, as for the video chat.
+
+### Console
+
+- Website widgets work on the customer's own site again: the widget page may
+  be framed by the widget's site (and its subdomains) only; every other
+  console page still refuses to be framed.
+- Calendar invites: the "appointment accepted" email carries an `invite.ics`,
+  and it and the reminders have "Add to Google / Outlook / Apple" links. A
+  cancelled appointment comes out cancelled in the calendar file.
+- Fixed: reminder emails had an empty call link, and plain-text emails
+  greeted "Hello ," instead of the customer's name.
+- The widget list and widget page show whether the widget has loaded on its
+  site yet.
+- Live video calls: operators go Available in the console's top bar, and the
+  widget offers "video call now" while someone is online. The call rings in
+  the console (card, sound, browser notification); the operator who accepts
+  and the visitor meet in a video chat room.
+- New install code: one script tag that frames the widget and talks to it by
+  `postMessage`. The widget had stopped opening on customer sites in current
+  browsers; old install codes get the new loader automatically.
+- Security headers: a Content-Security-Policy, a Permissions-Policy and
+  Strict-Transport-Security on console pages (`CONSOLE_CSP_REPORT_ONLY`,
+  `CONSOLE_HSTS_SECONDS`).
+- Static files get hashed names and are cached for a year, so users see a
+  new release at once. The built bundles are no longer in git.
+- No inline scripts in the templates, one shared page layout, and the
+  Raleway font served by the console itself: no requests to Google from the
+  console or the widget.
+- Fixed: delete, pause and activate links and switches inside the page did
+  nothing (the page swallowed their clicks).
+- Removed the public widget test page (`/dashboard/test_widget2`) and unused
+  templates; `node-sass` is no longer installed.
 
 ### Operations
 
+- `deploy.sh` restarts the console and video chat apps on every deploy, so
+  changes that only touch code, templates or the JS/CSS bundles are served.
 - `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
   `prod.env`.
 - LiveKit restarts after certificate renewals wait until no call is running.

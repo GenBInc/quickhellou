@@ -1,0 +1,19 @@
+{% load static %}<!doctype html>
+{# The page frame every console page shares: accounts/base.html, dashboard/base.html, front/base.html. #}
+{# No inline scripts or event handlers: the Content-Security-Policy blocks them (console/security_headers.py). #}
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>{% block document_title %}QuickHellou{% endblock document_title %}</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta property="qh:view" content="{{ request.resolver_match.url_name }}">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <link rel="icon" type="image/png" href="{% static 'images/favicon.ico' %}">
+  {% block head %}{% endblock head %}
+  {% block css %}{% endblock css %}
+  {% block js %}{% endblock js %}
+</head>
+<body class="{% block bodyclass %}{% endblock bodyclass %}">
+{% block body %}{% endblock body %}
+</body>
+</html>

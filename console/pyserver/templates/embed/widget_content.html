@@ -1,13 +1,17 @@
+{% load static %}
 {% spaceless %}
 {# <script src="{{ video_app_url }}/static/videochat/js/adapter-latest.js"></script> #}
 {# <script src="{{ video_app_url }}/static/videochat/js/quickhellou.js" defer></script> #}
 {# <link rel="stylesheet" type="text/css" href="{{ video_app_url }}/static/videochat/css/quickhellou.css"> #}
-<script src="{{ console_app_url }}/static/js/widget.js" defer></script>
-<link rel="stylesheet" type="text/css" href="{{ console_app_url }}/static/css/widget.css">
+<script src="{% static 'js/widget.js' %}" defer></script>
+<link rel="stylesheet" href="{% static 'css/widget.css' %}">
 <div class="qh-root" data-id="{{ widget_id }}" data-url="{{ console_app_url }}" style="opacity:0;">
 
     {# widget schedule #}
     {% include "embed/widget/scheduler.html" %}
+
+    {# live video call now #}
+    {% include "embed/widget/live_call.html" %}
   
   <div id="qh_w_frame" class="qh-widget-badge">
   

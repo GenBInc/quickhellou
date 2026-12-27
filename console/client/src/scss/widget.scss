@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css?family=Raleway:400,500,600');
+@import 'common/raleway';
 @import 'common/settings';
 
 $s-xxs: 380px;
@@ -1446,4 +1446,215 @@ div.scheduler__pages {
   @media (min-width: $s-sm) {
     height: auto;
   }  
+}
+
+// Live video call now (LiveCallView.js, templates/embed/widget/live_call.html)
+$qh-live-green: #36c759;
+
+.qh-live {
+  position: fixed;
+  top: 4px;
+  left: 4px;
+  width: calc(100vw - 8px);
+  height: calc(100vh - 8px);
+  display: none;
+  z-index: 1004;
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 5px 0 #ddd;
+  font-family: Raleway, sans-serif;
+
+  &.js-expanded {
+    display: block;
+  }
+}
+
+.qh-live__content {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  color: #fff;
+}
+
+.qh-live .qh-widget-ext__header {
+  position: relative;
+}
+
+.qh-live__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  padding: 4px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  line-height: 0;
+}
+
+.qh-live__stage {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  padding: 20px 30px;
+}
+
+.qh-live[data-stage='form'] .qh-live__stage--form,
+.qh-live[data-stage='ringing'] .qh-live__stage--ringing,
+.qh-live[data-stage='accepted'] .qh-live__stage--accepted,
+.qh-live[data-stage='ended'] .qh-live__stage--ended {
+  display: flex;
+}
+
+.qh-live__stage--ringing,
+.qh-live__stage--accepted,
+.qh-live__stage--ended {
+  align-items: center;
+  text-align: center;
+}
+
+.qh-live__label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+input.qh-live__input {
+  width: 100%;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 8px;
+  font: inherit;
+  font-size: 16px;
+  color: #1b1b1b;
+  background: #fff;
+}
+
+.qh-live__error {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.qh-live__title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.qh-live__text {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 300;
+}
+
+// Scoped: wins over the widget-wide ".qh-root button:focus" reset.
+.qh-live button.qh-live__button {
+  align-self: center;
+  min-width: 200px;
+  padding: 12px 26px;
+  border: 0;
+  border-radius: 50px;
+  box-shadow: 0 0 0 4px hsla(0, 0%, 0%, 0.15);
+  background: #1b1b1b;
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #e5332a;
+  }
+
+  &:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: 3px;
+  }
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}
+
+.qh-live button.qh-live__button--secondary {
+  background: transparent;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.qh-live__pulse {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: $qh-live-green;
+  animation: qh-live-pulse 1.4s ease-out infinite;
+}
+
+@keyframes qh-live-pulse {
+  0% { box-shadow: 0 0 0 0 rgba(54, 199, 89, 0.6); }
+  100% { box-shadow: 0 0 0 24px rgba(54, 199, 89, 0); }
+}
+
+// "We are online: video call now", on the schedule panel.
+.qh-live-strip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 20px;
+  border: 0;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+
+  &[hidden] {
+    display: none;
+  }
+
+  &:hover,
+  &:focus-visible {
+    background: rgba(0, 0, 0, 0.4);
+  }
+}
+
+.qh-live-strip__dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: $qh-live-green;
+  animation: qh-live-pulse 1.8s ease-out infinite;
+}
+
+// The badge shows a green dot while someone is online.
+.qh-live-online .widget_base {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    top: 2px;
+    right: 2px;
+    width: 14px;
+    height: 14px;
+    border: 2px solid #fff;
+    border-radius: 50%;
+    background: $qh-live-green;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .qh-live__pulse,
+  .qh-live-strip__dot {
+    animation: none;
+  }
 }

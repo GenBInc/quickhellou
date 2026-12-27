@@ -43,7 +43,7 @@ if command -v flock >/dev/null 2>&1; then
 fi
 
 # Files the build regenerates. Those still tracked by git are reset before
-# pulling (the video chat bundles are no longer tracked, see .gitignore).
+# pulling (the bundles are no longer tracked, see .gitignore).
 BUILD_OUTPUTS=(videochat/client/dist videochat/pyserver/static/js videochat/pyserver/static/css console/client/dist)
 
 PREVIOUS="$(git rev-parse --short HEAD)"
@@ -120,6 +120,15 @@ SERVICES="$(server_services)"
 step "Restarting services: $SERVICES"
 # shellcheck disable=SC2086
 compose up -d $SERVICES
+# The Django apps run from bind-mounted sources and hash their static files
+# (collectstatic) when they start, but `compose up` recreates a container only
+# when its image or settings changed: restart them, so a deploy that changed
+# only templates, code or the JS/CSS bundles is served too.
+APPS="$(compose config --services | grep '_pyserver$' | tr '\n' ' ')"
+if [ -n "$APPS" ]; then
+  # shellcheck disable=SC2086
+  compose restart $APPS
+fi
 # Bundles are built by build.sh; a leftover `npm run watch` isn't needed.
 # shellcheck disable=SC2046
 compose stop $(client_services) >/dev/null 2>&1 || true

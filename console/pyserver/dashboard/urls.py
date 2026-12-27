@@ -1,12 +1,11 @@
 from django.urls import path, re_path
-from dashboard import views
+from dashboard import live, views
 
 from dashboard.views.widget import (
      widget_active_operator,
      widget_schedule_view,
      widget_embed_view,
      widget_content_view,
-     test_widget,
      active_operator_init_form,
      inactive_operator_init_form,
      install,
@@ -15,6 +14,7 @@ from dashboard.views.widget import (
      widget_calendar_view,
      widget_content_script_file,
      widget_embed_script_file,
+     widget_loader,
 )
 
 urlpatterns = [
@@ -24,7 +24,7 @@ urlpatterns = [
     path('widgets/edit/<int:widget_id>/',
          views.widget_edit_view, name="widget_edit"),
     path('widgets/edit/', views.widget_edit_view, name="widget_edit"),
-    path('widgets/pause/(<int:widget_id>/',
+    path('widgets/pause/<int:widget_id>/',
          views.widget_pause, name="widget_pause"),
     path('widgets/unpause/<int:widget_id>/',
          views.widget_unpause, name="widget_unpause"),
@@ -61,6 +61,8 @@ urlpatterns = [
          views.reject_appointment, name='reject_appointment'),
     path('appointment/cancel/<uuid:appointment_uuid>',
          views.cancel_appointment, name='cancel_appointment'),
+    path('appointment/calendar/<uuid:appointment_uuid>.ics',
+         views.appointment_calendar_file, name='appointment_calendar_file'),
     path('appointment/message/<uuid:appointment_uuid>',
          views.appointment_message_view, name='appointment_message_view'),
     path('appointment/send_message/<uuid:appointment_uuid>',
@@ -91,7 +93,6 @@ urlpatterns = [
          add_widget_contact_form_view, name='add_widget_contact_form_view'),
     path('widget_active_operator/<int:widget_id>/<str:hostname>/<slug:uuid>',
          widget_active_operator, name='widget_active_operator'),
-    path('test_widget2', test_widget, name="test_widget"),
     path('active_operator_init_form', active_operator_init_form,
          name="active_operator_init_form"),
     path('inactive_operator_init_form', inactive_operator_init_form,
@@ -101,4 +102,14 @@ urlpatterns = [
          widget_content_script_file, name="widget_embed_content"),
     re_path(
         r'^install/(?P<widget_id>[\d]+)/(?P<domain>[\w\d\.\-\_]+)/(?P<uuid>[a-z0-9]{8}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{4}-[a-z0-9]{12})$', install, name="install"),
+    # The script the widget install code loads (templates/embed/loader.js).
+    path('widget/<uuid:widget_uuid>.js', widget_loader, name='widget_loader'),
+    # Live video calls from the widget (dashboard/live.py).
+    path('live/widget/<uuid:widget_uuid>/status', live.widget_status, name='live_widget_status'),
+    path('live/widget/<uuid:widget_uuid>/call', live.widget_call, name='live_widget_call'),
+    path('live/call/<uuid:call_uuid>', live.call_status, name='live_call_status'),
+    path('live/call/<uuid:call_uuid>/cancel', live.call_cancel, name='live_call_cancel'),
+    path('live/call/<uuid:call_uuid>/accept', live.call_accept, name='live_call_accept'),
+    path('live/call/<uuid:call_uuid>/decline', live.call_decline, name='live_call_decline'),
+    path('live/poll', live.operator_poll, name='live_poll'),
 ]

@@ -11,7 +11,7 @@
 {% block content %}
 
 <div class="df flc frow top-header__section">
-  <img class="top-header-block__photo" src="{% static '/images/dashboard-widgets.png' %}">
+  <img class="top-header-block__photo" src="{% static 'images/dashboard-widgets.png' %}">
   <p class="fc top-header-block__text">Widgets</p>  
 </div>
 
@@ -66,6 +66,7 @@
           <div class="fcol">
             <div class="widget-list__url-label">{{ widget.name }}</div>
             <a class="widget-list__url-link" href="http://{{ widget.url }}" target="_blank">{{ widget.url }}</a>
+            {% include "dashboard/widget_install_status.html" %}
           </div>
         </div>
         <div class="flc widget-list__field widget-list__field--language">

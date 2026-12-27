@@ -18,7 +18,7 @@
 {% endblock %}
 
 <div class="df flc frow top-header__section">
-  <img class="top-header-block__photo" src="{% static '/images/dashboard-templates.png' %}">
+  <img class="top-header-block__photo" src="{% static 'images/dashboard-templates.png' %}">
   <p class="fc top-header-block__text">Templates</p>  
 </div>
 
@@ -59,14 +59,14 @@
                   data-microtip-position="bottom"
                   data-role="tooltip"        
                 >
-                  <img class="list-link--icon" src="{% static '/images/edit.svg' %}" alt="edit">
+                  <img class="list-link--icon" src="{% static 'images/edit.svg' %}" alt="edit">
                 </a>
                 <a class="fc df-f1 team__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_template_delete' widget_template_id=widget_template.id %}" data-confirm="Delete this template?"
                   aria-label="Delete"
                   data-microtip-position="bottom"
                   data-role="tooltip"              
                 >
-                  <img class="list-link--icon" src="{% static '/images/delete.svg' %}" alt="delete">
+                  <img class="list-link--icon" src="{% static 'images/delete.svg' %}" alt="delete">
                 </a>
               </div>
 

@@ -439,6 +439,7 @@ class AppointmentActivationForm(forms.ModelForm):
             appointment.link_url,
             message_url(appointment.uuid),
             cancel_url(appointment.uuid),
+            appointment,
         )
 
         return appointment

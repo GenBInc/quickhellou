@@ -1,0 +1,6 @@
+# Mounted or generated at run time (docker-compose.yml), not part of the image.
+staticfiles/
+bundles/
+media/
+**/__pycache__/
+*.pyc

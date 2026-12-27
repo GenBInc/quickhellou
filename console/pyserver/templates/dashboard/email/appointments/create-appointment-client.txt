@@ -1,4 +1,4 @@
-Hello {{username}},
+Hello {{ name }},
   
 You've created a new appointment.
 Date: {{ datetime }}

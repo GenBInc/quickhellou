@@ -7,6 +7,8 @@ import { BadgeView } from './com/quickhellou/widget/BadgeView'
 import { ScheduleView } from './com/quickhellou/widget/ScheduleView'
 import { WidgetExtensionView } from './com/quickhellou/widget/WidgetExtensionView'
 import { ContactInformationView } from './com/quickhellou/widget/ContactInformationView'
+import { ExtDispatcher } from './com/quickhellou/widget/ExtDispatcher'
+import { LiveCallView } from './com/quickhellou/widget/LiveCallView'
 
 // data
 const consoleAppUrl = document.querySelector('.qh-root').dataset.url
@@ -21,10 +23,19 @@ widgetService
     const extView = new WidgetExtensionView(widgetService)
     const scheduleView = new ScheduleView(widgetService)
     const contactInformationView = new ContactInformationView(widgetService)
-    const extDispatcher = window.parent.document.QHDispatcher
+    const extDispatcher = ExtDispatcher
+    // "Book a time" after a call nobody answered: the schedule panel.
+    const liveCallView = new LiveCallView(widgetService, () => {
+      extDispatcher.dispatchEvent(new CustomEvent('expand_schedule', { detail: { source: 'live' } }))
+    })
 
     // event handlers
     extDispatcher.addEventListener('collapse', () => {
+      scheduleView.collapseView()
+      extView.collapseView()
+      liveCallView.hide()
+    }, false)
+    extDispatcher.addEventListener('expand_live', () => {
       scheduleView.collapseView()
       extView.collapseView()
     }, false)
@@ -32,10 +43,12 @@ widgetService
       extView.expandView()
       scheduleView.collapseView()
       contactInformationView.load(event.detail.datetime)
+      liveCallView.hide()
     }, false)
     extDispatcher.addEventListener('expand_schedule', () => {
       scheduleView.expandView()
       extView.collapseView()
+      liveCallView.hide()
     }, false)
     extDispatcher.addEventListener('setThumbnail', (path) => {
       extView.setThumbnails(path)
@@ -46,6 +59,7 @@ widgetService
     extView.init()
     scheduleView.init()
     contactInformationView.init()
+    liveCallView.init()
 
     // init
     document.querySelector('.qh-root').classList.add('active')
@@ -53,5 +67,5 @@ widgetService
   .catch((reason) => {
     document.querySelector('.qh-root').style.opacity = 1
     document.querySelector('.qh-root').classList.add('failure')
-    document.querySelector('.qh-root').innerHTML = reason
+    document.querySelector('.qh-root').textContent = String(reason)
   })

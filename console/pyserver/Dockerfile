@@ -1,4 +1,4 @@
-FROM python:3.11.1-bullseye
+FROM python:3.11-slim-bookworm
 ENV PYTHONUNBUFFERED 1
 
 ARG DJANGO_ALLOWED_HOSTS
@@ -13,4 +13,4 @@ RUN mkdir /pyserver
 WORKDIR /pyserver
 EXPOSE 8081
 COPY . /pyserver/
-RUN pip install -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt

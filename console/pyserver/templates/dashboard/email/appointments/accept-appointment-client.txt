@@ -3,6 +3,7 @@ The appointment has been accepted.
 Message: {{ message }}
 Appointment Date: {{ datetime }}
 Videochat Link URL: {{ videochat_url }}
+{% include "dashboard/email/appointments/add-to-calendar.txt" %}
 
 Send us a message {{ message_url }}
 Cancel the appointment {{ cancel_url }}

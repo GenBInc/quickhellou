@@ -1,5 +1,6 @@
 import { UIView } from '../../genb/base/controller/UIView'
 import { HTMLUtils } from '../../genb/base/utils/HTMLUtils'
+import { ExtDispatcher } from './ExtDispatcher'
 
 /**
  * Widget bottom bar view.
@@ -21,7 +22,7 @@ export class WidgetBottomBarView extends UIView {
     this.service = service
     this.isExpanded = false
     this.element = document.getElementById('qh_b_frame')
-    this.extDispatcher = window.parent.document.QHDispatcher
+    this.extDispatcher = ExtDispatcher
   }
 
   /**

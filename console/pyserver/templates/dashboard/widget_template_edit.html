@@ -9,7 +9,7 @@
 {% endblock %}
 
 {% block css %}
-<link rel="stylesheet" href="{% static '/css/widget.css' %}"/>
+<link rel="stylesheet" href="{% static 'css/widget.css' %}"/>
 {% endblock %}
 
 {% block content %}
@@ -90,11 +90,11 @@
                       <div class="frc content-box__controls">
                           
                         
-                          <a class="link-button console-button console-button_clear-icon {% if widget_template.icon == '/images/logo.svg' %}js-hidden{% endif %}" href="#" onclick="javascript:document.getElementById('delIconForm').submit();" target="_self">
+                          <a class="link-button console-button console-button_clear-icon {% if widget_template.icon == '/images/logo.svg' %}js-hidden{% endif %}" href="#" data-submit="#delIconForm" target="_self">
                             {% svg "delete-white" %}Clear Icon
                           </a>
                      
-                          <a class="link-button console-button console-button_browse-icon {% if widget_template.icon != '/images/logo.svg' %}js-hidden{% endif %}" href="#" onclick="javascript:document.getElementById('icon-input').click();" target="_self">
+                          <a class="link-button console-button console-button_browse-icon {% if widget_template.icon != '/images/logo.svg' %}js-hidden{% endif %}" href="#" data-click="#icon-input" target="_self">
                             {% svg "photo-add-white" %}Browse Icon
                           </a>
 
@@ -103,7 +103,7 @@
                       </div>
           
                       <div class="mdc-text-field mdc-text-field--outlined form__field signup__thumbnail">
-                        <input type="file" id="icon-input" name="icon" class="mdc-text-field__input form__text form--signup__text form__input form--signup__input" onchange="javascript:onChangeBrowseIcon(this);">
+                        <input type="file" id="icon-input" name="icon" class="mdc-text-field__input form__text form--signup__text form__input form--signup__input">
                         <div class="mdc-notched-outline">
                           <div class="mdc-notched-outline__leading"></div>
                           <div class="mdc-notched-outline__notch">

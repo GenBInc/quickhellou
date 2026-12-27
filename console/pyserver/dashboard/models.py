@@ -287,6 +287,8 @@ class CommunicationSession(models.Model):
         default=STATUS_CREATED,
     )
     rate = models.SmallIntegerField(default=0)
+    # Video chat room of an accepted live call (dashboard/live.py).
+    room = models.CharField(max_length=64, blank=True, default='')
     objects = CommunicationSessionManager()
 
     def type_verbose(self):
@@ -329,3 +331,15 @@ class UserWorkingHours(models.Model):
         User, null=False, on_delete=models.CASCADE)
     # Time range entries in RANGE_PATTERN format
     time = models.CharField(max_length=256, blank=False)
+
+
+class OperatorPresence(models.Model):
+    """Whether an operator takes live calls from the widgets right now.
+
+    The console page sends a heartbeat while the operator is available; an
+    operator counts as online only while it keeps coming (dashboard/live.py).
+    """
+    user = models.OneToOneField(
+        User, primary_key=True, related_name='presence', on_delete=models.CASCADE)
+    available = models.BooleanField(default=False)
+    last_seen = models.DateTimeField(null=True, blank=True)

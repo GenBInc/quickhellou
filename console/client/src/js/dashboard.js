@@ -11,6 +11,8 @@ import { CalendarView } from './com/quickhellou/dashboard/CalendarView'
 import { DashboardView } from './com/quickhellou/dashboard/DashboardView'
 import { WidgetView } from './com/quickhellou/dashboard/WidgetView'
 import { CallsView } from './com/quickhellou/dashboard/CallsView'
+import { LiveCalls } from './com/quickhellou/dashboard/LiveCalls'
+import { initPageActions } from './com/quickhellou/dashboard/PageActions'
 
 export function initUrlInput(formQuerySelector) {
   const urlNoHTTPInputElement = document.querySelector(
@@ -36,6 +38,10 @@ export function initUrlInput(formQuerySelector) {
 function initPhone() {}
 
 document.addEventListener('DOMContentLoaded', () => {
+
+  initPageActions()
+  // Available / Away and incoming calls from the website widgets.
+  new LiveCalls().init()
 
   try {
     initColorPicker()
@@ -220,10 +226,11 @@ const initMobileMenu = () => {
 
   const pageContent = document.querySelector('.main-content')
 
-  pageContent.addEventListener('click', function (e) {
+  // Closes the mobile menu. No stopPropagation: the page's delegated click
+  // handlers (PageActions.js: data-post-url, data-click) listen on document.
+  pageContent.addEventListener('click', function () {
     const asideDrawer = document.querySelector('aside.mdc-drawer')
     asideDrawer.classList.remove("aside-active")
-    e.stopPropagation();
   })  
 
   const asideCloseButton = document.querySelector('.aside-close-button  ')
@@ -241,17 +248,26 @@ const initIconInput = () => {
   const iconInput = document.querySelector('#icon-input')
   if (!!iconInput) {
     iconInput.addEventListener('change', updateIconName)
+    iconInput.addEventListener('change', () => {
+      if (iconInput.files.length) {
+        onChangeBrowseIcon(iconInput)
+      }
+    })
   }
-
-  window.clearWidgetIcon = clearWidgetIcon;
-  window.onChangeBrowseIcon = onChangeBrowseIcon;
+  // Widget template, new: forget the picked icon.
+  document.querySelectorAll('[data-action=clear-widget-icon]').forEach((button) => {
+    button.addEventListener('click', (event) => {
+      event.preventDefault()
+      clearWidgetIcon()
+    })
+  })
 }
 
 const updateIconName = (e) => {
   
   const iconNameLabel = document.querySelector('.icon-name-label')
   if (!!iconNameLabel) {
-    iconNameLabel.innerHTML=e.currentTarget.files[0].name;
+    iconNameLabel.textContent = e.currentTarget.files[0].name;
     iconNameLabel.setAttribute('href', "#");
     iconNameLabel.setAttribute('target', "_self");
   }
@@ -267,7 +283,7 @@ export function clearWidgetIcon() {
 
     const iconNameLabel = document.querySelector('.icon-name-label')
     if (!!iconNameLabel) {
-      iconNameLabel.innerHTML="images/logo.svg";
+      iconNameLabel.textContent = "images/logo.svg";
       iconNameLabel.setAttribute('href', "/media/images/logo.svg");
       iconNameLabel.setAttribute('target', "_blank");
     }

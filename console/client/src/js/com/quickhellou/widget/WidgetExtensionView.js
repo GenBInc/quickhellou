@@ -1,5 +1,6 @@
 import { UIView } from '../../genb/base/controller/UIView'
 import { HTMLUtils } from '../../genb/base/utils/HTMLUtils'
+import { ExtDispatcher } from './ExtDispatcher'
 
 /**
  * Embed widget view.
@@ -23,7 +24,7 @@ export class WidgetExtensionView extends UIView {
     this.isExpanded = false
     this.videoMode = false
     this.anyOperatorActive = false
-    this.extDispatcher = window.parent.document.QHDispatcher
+    this.extDispatcher = ExtDispatcher
   }
 
   /**

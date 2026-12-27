@@ -11,13 +11,13 @@
 {% block content %}
 
 <div class="df flc frow top-header__section">
-  <img class="top-header-block__photo" src="{% static '/images/appointment-info.png' %}">
+  <img class="top-header-block__photo" src="{% static 'images/appointment-info.png' %}">
   <p class="fc top-header-block__text">Appointment Details</p>  
 </div>
 
 <div class="df flc frow top-header__subsection">
   <div>
-    <img class="meeting-duration--icon" src="{% static '/images/clock-period.svg' %}">
+    <img class="meeting-duration--icon" src="{% static 'images/clock-period.svg' %}">
   </div>
 
   <p class="subsection__header">Scheduled Date & Time:</p>
@@ -174,7 +174,7 @@
                 {% endif %}
               </p>
               <div class="frc content-box__controls">
-                <a class="link-button console-button" href="#" onclick="javasctipt:document.getElementById('attachment-input').click()" target="_self">{% svg "photo-add-white" %}Browse File</a>
+                <a class="link-button console-button" href="#" data-click="#attachment-input" target="_self">{% svg "photo-add-white" %}Browse File</a>
               </div>
   
               <div class="mdc-text-field mdc-text-field--outlined form__field form__field--upper signup__thumbnail">
@@ -184,7 +184,6 @@
                   name="calendar_attachment"
                   class="mdc-text-field__input form__text form--signup__text form__input form--signup__input "
                   accept=".ical,.ics,.ifb,.icalendar"
-                  onchange="javascript:document.quesrySelector('')"
                 >
                 <div class="mdc-notched-outline">
                   <div class="mdc-notched-outline__leading"></div>

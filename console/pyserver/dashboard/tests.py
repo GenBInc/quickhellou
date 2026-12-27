@@ -1,3 +1,4 @@
+import uuid
 from unittest import mock
 
 from django.test import TestCase
@@ -6,7 +7,10 @@ from accounts.models import Profile, User
 from dashboard.models import (
     ClientBoard,
     Communication,
+    CommunicationSession,
+    OperatorPresence,
     Widget,
+    WidgetTemplate,
 )
 
 
@@ -91,10 +95,7 @@ class DashboardTenantIsolationTests(TestCase):
         session.refresh_from_db()
         self.assertNotEqual(session.status, 7)
 
-    # The embed script is read from the built client bundle, which is mounted
-    # into the container; it isn't what this test is about.
-    @mock.patch('dashboard.views.create_widget_embed_script', return_value='')
-    def test_own_widget_still_opens(self, _embed_script):
+    def test_own_widget_still_opens(self):
         own = Widget.objects.create(
             name='alice widget', url='https://example.com',
             client_board=self.alice.client_board)
@@ -399,3 +400,317 @@ class ReminderTests(BookingTestCase):
         self.assertFalse(run(['manage.py', 'test'], {}))
         self.assertFalse(run(['manage.py', 'runserver'], {}))  # autoreloader parent
         self.assertTrue(run(['manage.py', 'runserver'], {'RUN_MAIN': 'true'}))
+
+
+class WidgetFramingTests(TestCase):
+    """The widget content may be framed by the widget's own site only; the
+    console's other pages by no other site."""
+
+    def make_widget(self, url: str) -> Widget:
+        template = WidgetTemplate.objects.create(name='t')
+        return Widget.objects.create(
+            name='w', url=url, client_board=ClientBoard.objects.create(), template=template)
+
+    def frame_policy(self, widget: Widget):
+        response = self.client.get(f'/dashboard/widget_content/{widget.id}', secure=True)
+        self.assertEqual(response.status_code, 200)
+        return response
+
+    def test_widget_site_and_subdomains_may_frame_it(self):
+        response = self.frame_policy(self.make_widget('https://www.Shop-1.example.com/contact'))
+        self.assertNotIn('X-Frame-Options', response)
+        self.assertIn(
+            "; frame-ancestors 'self' https://shop-1.example.com https://*.shop-1.example.com "
+            "http://shop-1.example.com http://*.shop-1.example.com",
+            response['Content-Security-Policy'])
+        self.assertIn("script-src 'self';", response['Content-Security-Policy'])
+
+    def test_bare_domain(self):
+        self.assertIn(' https://shop.com ', self.frame_policy(
+            self.make_widget('shop.com'))['Content-Security-Policy'] + ' ')
+
+    def test_unusable_site_does_not_inject_sources(self):
+        for url in ('', 'shop.com; script-src *', 'https://bad host.com', '-a.com'):
+            policy = self.frame_policy(self.make_widget(url))['Content-Security-Policy']
+            self.assertTrue(policy.endswith('; frame-ancestors *'), url)
+            self.assertEqual(policy.count('script-src'), 1, url)
+
+    def test_other_pages_stay_unframeable(self):
+        response = self.client.get('/login/', secure=True)
+        self.assertEqual(response['X-Frame-Options'], 'SAMEORIGIN')
+
+
+class SecurityHeadersTests(TestCase):
+    """Console pages carry a Content-Security-Policy and a Permissions-Policy."""
+
+    def test_pages_get_the_policies(self):
+        response = self.client.get('/login/', secure=True)
+        policy = response['Content-Security-Policy']
+        self.assertIn("script-src 'self';", policy)
+        self.assertIn("object-src 'none'", policy)
+        self.assertIn("frame-ancestors 'self'", policy)
+        self.assertIn('camera=()', response['Permissions-Policy'])
+
+    def test_json_and_scripts_get_none(self):
+        widget = Widget.objects.create(
+            name='w', url='shop.com', client_board=ClientBoard.objects.create(),
+            template=WidgetTemplate.objects.create(name='t'))
+        response = self.client.get(f'/dashboard/widget/{widget.uuid}.js', secure=True)
+        self.assertNotIn('Content-Security-Policy', response)
+        response = self.client.get(f'/dashboard/live/widget/{widget.uuid}/status', secure=True)
+        self.assertNotIn('Content-Security-Policy', response)
+
+    def test_pages_have_no_inline_scripts(self):
+        """script-src 'self' blocks inline code: templates must not have any."""
+        import re
+        from pathlib import Path
+        from django.conf import settings
+        inline = re.compile(r'<script(?![^>]*\bsrc=)(?![^>]*type="application/(?:ld\+)?json")[^>]*>'
+                            r'|\son(?:click|change|submit|load|input|keyup|keydown)=', re.I)
+        root = Path(settings.BASE_DIR) / 'templates'
+        found = [str(p.relative_to(root)) for p in root.rglob('*.html')
+                 if not str(p.relative_to(root)).startswith('admin') and inline.search(p.read_text(encoding='utf-8'))]
+        self.assertEqual(found, [])
+
+class WidgetLoaderTests(TestCase):
+    """The install code is one script tag; the loader frames the widget."""
+
+    def setUp(self):
+        self.widget = Widget.objects.create(
+            name='w', url='https://shop.com', client_board=ClientBoard.objects.create(),
+            template=WidgetTemplate.objects.create(name='t'))
+
+    def test_loader_is_javascript_with_the_frame_url(self):
+        response = self.client.get(f'/dashboard/widget/{self.widget.uuid}.js', secure=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response['Content-Type'].startswith('application/javascript'))
+        body = response.content.decode()
+        self.assertIn(f'/dashboard/widget_content/{self.widget.id}', body)
+        self.assertIn('qh_iframe', body)
+        self.assertNotIn('{{', body)
+
+    def test_old_install_code_gets_the_same_loader(self):
+        response = self.client.get(f'/dashboard/widget_content_script/{self.widget.id}/', secure=True)
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(f'/dashboard/widget_content/{self.widget.id}', response.content.decode())
+
+    def test_unknown_widget(self):
+        response = self.client.get(f'/dashboard/widget/{uuid.uuid4()}.js', secure=True)
+        self.assertEqual(response.status_code, 404)
+
+    def test_widget_page_has_the_live_call_panel(self):
+        body = self.client.get(f'/dashboard/widget_content/{self.widget.id}', secure=True).content.decode()
+        self.assertIn('id="qh_l_frame"', body)
+        self.assertIn('qh-live-strip', body)
+
+class CalendarInviteTests(BookingTestCase):
+    """Appointments come with a calendar file and Google / Outlook links."""
+
+    def make(self, **kwargs) -> Communication:
+        visitor = User.objects.create_user('cal%d@example.com' % Communication.objects.count(), password='pw')
+        Profile.objects.create(user=visitor, full_name='Visitor', timezone='America/New_York')
+        appointment = Communication.objects.create(
+            client_board=self.operator.client_board, widget=self.widget, caller=visitor,
+            **{'status': Communication.STATUS_OPEN,
+               'datetime': _dt.datetime(2031, 1, 15, 9, 0, tzinfo=UTC), **kwargs})
+        appointment.encode_short_url()
+        return appointment
+
+    def test_calendar_file(self):
+        appointment = self.make()
+        response = self.client.get(f'/dashboard/appointment/calendar/{appointment.uuid}.ics')
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response['Content-Type'].startswith('text/calendar'))
+        body = response.content.decode()
+        self.assertIn('DTSTART:20310115T090000Z\r\n', body)
+        self.assertIn('DTEND:20310115T093000Z\r\n', body)  # the operator's 30 minute slots
+        self.assertIn('STATUS:CONFIRMED', body)
+        self.assertIn(appointment.link_url.replace(',', '\\,'), body.replace('\r\n ', ''))
+        for line in body.split('\r\n'):
+            self.assertLessEqual(len(line.encode()), 75)
+
+    def test_cancelled_appointment_is_cancelled_in_calendars(self):
+        appointment = self.make(status=Communication.STATUS_CANCELLED)
+        response = self.client.get(f'/dashboard/appointment/calendar/{appointment.uuid}.ics')
+        self.assertIn('STATUS:CANCELLED', response.content.decode())
+
+    def test_unknown_appointment(self):
+        response = self.client.get('/dashboard/appointment/calendar/00000000-0000-4000-8000-000000000000.ics')
+        self.assertEqual(response.status_code, 404)
+
+    def test_accept_email_carries_the_invite(self):
+        from dashboard.emails import cancel_url, message_url, send_accept_appointment_notifications
+        appointment = self.make()
+        send_accept_appointment_notifications(
+            'Visitor', appointment.caller.email, '', '2031-01-15', appointment.link_url,
+            message_url(appointment.uuid), cancel_url(appointment.uuid), appointment)
+        client_mail = mail.outbox[-1]
+        self.assertEqual(client_mail.to, [appointment.caller.email])
+        self.assertEqual([a[0] for a in client_mail.attachments], ['invite.ics'])
+        self.assertIn('BEGIN:VEVENT', client_mail.attachments[0][1])
+        self.assertIn('https://calendar.google.com/calendar/render?', client_mail.body)
+        self.assertIn('dates=20310115T090000Z%2F20310115T093000Z', client_mail.body)
+        html = client_mail.alternatives[0][0]
+        self.assertIn('outlook.live.com', html)
+        self.assertIn(f'/dashboard/appointment/calendar/{appointment.uuid}.ics', html)
+
+    def test_reminder_has_the_call_link_and_calendar_links(self):
+        appointment = self.make(datetime=timezone.now() + _dt.timedelta(minutes=30))
+        reminders.send_reminders()
+        body = mail.outbox[0].body
+        self.assertIn(appointment.link_url, body)
+        self.assertIn('Hello Visitor,', body)
+        self.assertIn('calendar.google.com', body)
+
+class WidgetInstallStatusTests(TestCase):
+    """The widget list tells whether the widget has loaded on the site yet."""
+
+    def test_install_status_in_widget_list(self):
+        admin = make_admin('status@example.com')
+        Widget.objects.create(name='new', url='new.example.com', client_board=admin.client_board)
+        Widget.objects.create(name='live', url='live.example.com', client_board=admin.client_board,
+                              is_installed=True)
+        self.client.force_login(admin)
+        html = self.client.get('/dashboard/widgets/').content.decode()
+        self.assertIn('Installed: seen on live.example.com', html)
+        self.assertIn('Not seen on new.example.com yet', html)
+
+
+
+class LiveCallTests(TestCase):
+    """Live calls: a visitor rings from the widget, an operator answers."""
+
+    def setUp(self):
+        from django.test import Client
+        cache.clear()
+        self.operator = make_admin('live-op@example.com')
+        self.widget = Widget.objects.create(
+            name='shop', url='shop.example.com', client_board=self.operator.client_board,
+            template=WidgetTemplate.objects.create(name='t'))
+        self.console = Client()
+        self.console.force_login(self.operator)
+        self.visitor = Client()
+
+    def poll(self, client=None, available=True):
+        response = (client or self.console).post('/dashboard/live/poll', {'available': '1' if available else '0'})
+        self.assertEqual(response.status_code, 200)
+        return response.json()
+
+    def status(self):
+        cache.clear()
+        return self.visitor.get(f'/dashboard/live/widget/{self.widget.uuid}/status').json()
+
+    def ring(self, name='Visitor', contact='visitor@example.com'):
+        return self.visitor.post(f'/dashboard/live/widget/{self.widget.uuid}/call',
+                                 {'name': name, 'email_or_phone': contact})
+
+    def call_status(self, call):
+        return self.visitor.get(f'/dashboard/live/call/{call}').json()
+
+    def test_nobody_online(self):
+        self.assertEqual(self.status(), {'online': False, 'operator': ''})
+        response = self.ring()
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(response.json()['status'], 'offline')
+
+    def test_call_is_answered(self):
+        self.poll()
+        self.assertEqual(self.status(), {'online': True, 'operator': 'Test'})
+        call = self.ring(contact='600-100-200').json()['call']
+        self.assertEqual(self.call_status(call), {'status': 'ringing'})
+
+        calls = self.poll()['calls']
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]['id'], call)
+        self.assertEqual(calls[0]['name'], 'Visitor')
+        self.assertEqual(calls[0]['contact'], '600-100-200')
+        self.assertEqual(calls[0]['widget'], 'shop')
+
+        accepted = self.console.post(f'/dashboard/live/call/{call}/accept').json()
+        self.assertEqual(accepted['status'], 'accepted')
+        self.assertRegex(accepted['room_url'], r'^https://[^/]+/r/[\w-]{16}\?name=Test\+User$')
+
+        visitor_side = self.call_status(call)
+        self.assertEqual(visitor_side['status'], 'accepted')
+        self.assertEqual(visitor_side['operator'], 'Test')
+        self.assertEqual(visitor_side['room_url'].split('?')[0], accepted['room_url'].split('?')[0])
+        self.assertTrue(visitor_side['room_url'].endswith('?name=Visitor'))
+        self.assertEqual(self.poll()['calls'], [])  # no longer ringing
+
+    def test_only_the_first_operator_gets_the_call(self):
+        second = User.objects.create_user('live-op2@example.com', password='pw')
+        second.client_board = self.operator.client_board
+        second.is_admin = True
+        second.save()
+        Profile.objects.create(user=second, full_name='Second Operator')
+        from django.test import Client
+        other = Client()
+        other.force_login(second)
+        self.poll()
+        self.poll(other)
+        call = self.ring().json()['call']
+        self.assertEqual(self.console.post(f'/dashboard/live/call/{call}/accept').status_code, 200)
+        late = other.post(f'/dashboard/live/call/{call}/accept')
+        self.assertEqual(late.status_code, 409)
+        self.assertEqual(late.json()['status'], 'accepted')
+
+    def test_other_boards_cannot_see_or_take_the_call(self):
+        from django.test import Client
+        stranger = make_admin('live-stranger@example.com')
+        client = Client()
+        client.force_login(stranger)
+        self.poll()
+        call = self.ring().json()['call']
+        self.assertEqual(self.poll(client)['calls'], [])
+        self.assertEqual(client.post(f'/dashboard/live/call/{call}/accept').status_code, 403)
+        self.assertEqual(self.call_status(call)['status'], 'ringing')
+
+    def test_visitors_cannot_use_operator_endpoints(self):
+        self.poll()
+        call = self.ring().json()['call']
+        self.assertNotEqual(self.visitor.post(f'/dashboard/live/call/{call}/accept').status_code, 200)
+        self.assertNotEqual(self.visitor.post('/dashboard/live/poll', {'available': '1'}).status_code, 200)
+        self.assertEqual(self.call_status(call)['status'], 'ringing')
+
+    def test_unanswered_call_is_missed(self):
+        self.poll()
+        call = self.ring().json()['call']
+        CommunicationSession.objects.filter(uuid=call).update(
+            creation_time=timezone.now() - _dt.timedelta(seconds=61))
+        self.assertEqual(self.call_status(call)['status'], 'missed')
+        self.assertEqual(self.console.post(f'/dashboard/live/call/{call}/accept').status_code, 409)
+
+    def test_visitor_cancels(self):
+        self.poll()
+        call = self.ring().json()['call']
+        self.assertEqual(self.visitor.post(f'/dashboard/live/call/{call}/cancel').json()['status'], 'cancelled')
+        self.assertEqual(self.poll()['calls'], [])
+
+    def test_decline_by_the_only_operator_tells_the_visitor(self):
+        self.poll()
+        call = self.ring().json()['call']
+        self.assertEqual(self.console.post(f'/dashboard/live/call/{call}/decline').json()['status'], 'declined')
+        self.assertEqual(self.call_status(call)['status'], 'declined')
+
+    def test_away_or_silent_operator_is_offline(self):
+        self.poll()
+        self.poll(available=False)
+        self.assertFalse(self.status()['online'])
+        self.poll()
+        OperatorPresence.objects.filter(user=self.operator).update(
+            last_seen=timezone.now() - _dt.timedelta(seconds=31))  # console closed
+        self.assertFalse(self.status()['online'])
+
+    def test_unassigned_operator_does_not_take_the_widgets_calls(self):
+        other = make_admin('live-other@example.com')
+        self.widget.assignees.add(other)
+        self.poll()
+        self.assertFalse(self.status()['online'])
+
+    def test_visitor_with_an_operators_email_is_kept_apart(self):
+        self.poll()
+        call = self.ring(name='Mallory', contact='live-op@example.com').json()['call']
+        session = CommunicationSession.objects.get(uuid=call)
+        self.assertNotEqual(session.communication.caller_id, self.operator.id)
+        self.operator.profile.refresh_from_db()
+        self.assertEqual(self.operator.profile.full_name, 'Test User')

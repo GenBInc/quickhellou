@@ -48,7 +48,7 @@ services:
     volumes:
       - "./console/pyserver:/pyserver"
       - "${LETSENCRYPT_DIR:-./temp/letsencrypt}:/etc/letsencrypt:ro"
-      - "./console/client/dist:/pyserver/console/static"
+      - "./console/client/dist:/pyserver/bundles:ro"
     networks:
       console_network:
         ipv4_address: 192.180.0.20

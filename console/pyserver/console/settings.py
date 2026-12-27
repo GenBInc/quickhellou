@@ -107,6 +107,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'console.security_headers.SecurityHeadersMiddleware',
     # Turns a rate limit hit into RATELIMIT_VIEW's 429 instead of a bare 403.
     'django_ratelimit.middleware.RatelimitMiddleware',
 ]
@@ -152,7 +153,7 @@ WEB_SERVICE_URL = '{}://{}/ws'.format(os.environ.get(
 
 DATABASES = {
     'default': {
-        'ENGINE': 'django.db.backends.postgresql_psycopg2',
+        'ENGINE': 'django.db.backends.postgresql',
         'NAME': os.environ.get('POSTGRES_NAME'),
         'USER': os.environ.get('POSTGRES_USER'),
         'PASSWORD': os.environ.get('POSTGRES_PASSWORD'),
@@ -205,7 +206,6 @@ LOCALE_PATHS = (
 TIME_ZONE = 'UTC'
 
 USE_I18N = True
-USE_L10N = True
 USE_TZ = True
 
 TIMEZONES = (
@@ -223,18 +223,28 @@ DATETIME_FORMAT = '%Y-%m-%d %I:%M %p'
 # Static files (CSS, JavaScript, Images)
 # https://docs.djangoproject.com/en/4.1/howto/static-files/
 
-STATIC_URL = 'static/'
+STATIC_URL = '/static/'
 MEDIA_URL = '/media/'
 MEDIA_ROOT = BASE_DIR / 'media'
-STATIC_ROOT = BASE_DIR / 'console/static'
-# Serve app static files (admin, DRF) through WhiteNoise also when DEBUG is off.
+# Sources: console/static (images, fonts, vendor files, in git) and bundles/
+# (console/client/dist, built by build.sh and mounted by docker-compose).
+# collectstatic copies them, with hashed names, to staticfiles/
+# (console/storage.py), which WhiteNoise serves.
+STATICFILES_DIRS = [d for d in (BASE_DIR / 'console/static', BASE_DIR / 'bundles') if d.is_dir()]
+STATIC_ROOT = BASE_DIR / 'staticfiles'
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    # Development (DEBUG): plain names, so `npm run watch` output is served
+    # as soon as webpack writes it, without collectstatic.
+    'staticfiles': {'BACKEND': 'django.contrib.staticfiles.storage.StaticFilesStorage'
+                    if DEBUG else 'console.storage.StaticStorage'},
+}
+# Also serve files collectstatic has not copied yet (a run without it, tests).
 WHITENOISE_USE_FINDERS = True
-# The console_client container (webpack) rewrites the CSS/JS bundles in
-# STATIC_ROOT after this app has started. Without autorefresh WhiteNoise keeps
-# the file sizes it saw at startup and serves the new files truncated, so the
-# console renders unstyled until console_pyserver is restarted.
-WHITENOISE_AUTOREFRESH = True
-STATICFILES_DIRS = []
+# Development: webpack rewrites the bundles while the app runs; without
+# autorefresh WhiteNoise keeps the sizes it saw at startup and serves them
+# truncated.
+WHITENOISE_AUTOREFRESH = DEBUG
 
 AUTH_USER_MODEL = 'accounts.User'
 
@@ -260,7 +270,15 @@ RATELIMIT_VIEW = 'dashboard.ratelimit.ratelimited_response'
 # Rate limit by the visitor's IP, not Apache's (see dashboard/ratelimit.py).
 RATELIMIT_IP_META_KEY = 'dashboard.ratelimit.client_ip'
 
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+# SECURITY HEADERS
+# Content-Security-Policy and Permissions-Policy (console/security_headers.py).
+# CONSOLE_CSP_REPORT_ONLY=True only reports violations in the browser console
+# instead of blocking them.
+CSP_REPORT_ONLY = os.environ.get('CONSOLE_CSP_REPORT_ONLY', 'False').strip().lower() in ('1', 'true', 'yes')
+# HTTPS only (Strict-Transport-Security), for a year. Off in development so
+# the browser does not pin localhost to HTTPS. CONSOLE_HSTS_SECONDS=0 turns
+# it off.
+SECURE_HSTS_SECONDS = int(os.environ.get('CONSOLE_HSTS_SECONDS', 0 if DEBUG else 31536000))
 
 SVG_DIRS = [
     os.path.join(BASE_DIR, 'static/images'),

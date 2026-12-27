@@ -1,0 +1,6 @@
+{% if google_calendar_url %}
+Add to your calendar:
+  Google: {{ google_calendar_url }}
+  Outlook: {{ outlook_calendar_url }}
+  Apple / other (.ics): {{ calendar_ics_url }}
+{% endif %}

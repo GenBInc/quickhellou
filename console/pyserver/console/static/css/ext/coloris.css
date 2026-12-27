@@ -13,8 +13,13 @@
   user-select: none;
 }
 
-.clr-picker.clr-open {
+.clr-picker.clr-open,
+.clr-picker[data-inline="true"] {
   display: flex;
+}
+
+.clr-picker[data-inline="true"] {
+  position: relative;
 }
 
 .clr-gradient {
@@ -160,7 +165,11 @@
 
 .clr-segmented label {
   flex-grow: 1;
+  margin: 0;
   padding: 4px 0;
+  font-size: inherit;
+  font-weight: normal;
+  line-height: initial;
   text-align: center;
   cursor: pointer;
 }
@@ -196,6 +205,7 @@
   width: 20px;
   height: 20px;
   margin: 0 4px 6px 4px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   color: inherit;
@@ -239,13 +249,12 @@ input.clr-color:focus {
   border: 1px solid #1e90ff;
 }
 
-.clr-save,
 .clr-clear {
   display: none;
   order: 2;
   height: 24px;
   margin: 0 20px 20px auto;
-  padding: 0 15px 2px;
+  padding: 0 20px;
   border: 0;
   border-radius: 12px;
   color: #fff;
@@ -256,15 +265,12 @@ input.clr-color:focus {
   cursor: pointer;
 }
 
-.clr-save {
-  background-color: #0060df;
-}
-
 .clr-preview {
   position: relative;
   width: 32px;
   height: 32px;
   margin: 15px 0 20px 20px;
+  padding: 0;
   border: 0;
   border-radius: 50%;
   overflow: hidden;
@@ -302,6 +308,10 @@ input.clr-color:focus {
   color: transparent;
 }
 
+.clr-field input {
+  margin: 0;
+}
+
 .clr-field button {
   position: absolute;
   width: 30px;
@@ -309,6 +319,8 @@ input.clr-color:focus {
   right: 0;
   top: 50%;
   transform: translateY(-50%);
+  margin: 0;
+  padding: 0;
   border: 0;
   color: inherit;
   text-indent: -1000px;
@@ -508,17 +520,24 @@ input.clr-color:focus {
   height: 22px;
 }
 
+/** Pill (horizontal) theme **/
 
-.clr-picker::after {
-  content:"";  
+.clr-picker.clr-pill {
+  width: 380px;
+  padding-left: 180px;
+  box-sizing: border-box;
+}
+
+.clr-pill .clr-gradient {
   position: absolute;
-  border: white 5px solid;
-  width: 40px;
-  height: 40px;
-  background: #f3f3f3 url(/static/images/cursor-move-icon.svg) no-repeat center;
-  background-size: 50%;
-  border-radius: 50%;
-  bottom: -20px;
-  left: calc(50% - 20px);
-  cursor: grab;
+  width: 180px;
+  height: 100%;
+  left: 0;
+  top: 0;
+  margin-bottom: 0;
+  border-radius: 3px 0 0 3px;
+}
+
+.clr-pill .clr-hue {
+  margin-top: 20px;
 }
