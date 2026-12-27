@@ -47,7 +47,10 @@ git.
   blur engine (MediaPipe, about 10 MB, then cached) and its model are served
   by this server, not a CDN, and load only when blur is first turned on. The
   choice is kept for the next calls; offered in browsers with WebGL2 and
-  WebCodecs (Chrome, Edge, recent Safari and Firefox).
+  WebCodecs (Chrome, Edge, recent Safari and Firefox). Joining while blur is
+  still loading sends the camera once it is blurred, never unblurred. If the
+  blurred video stops (seen on some phones around joining), it restarts;
+  if that keeps failing, blur turns off and the plain camera is shown.
 - Keyboard shortcuts: M microphone, V camera, hold Space to talk while muted,
   C chat, H hand, E reactions, P picture-in-picture, B background blur, ? for
   the list.
@@ -78,6 +81,16 @@ git.
   unused legacy packages were removed.
 - Apps listen on loopback only and are reached through Apache.
 - Join rate limits, input validation and stricter room storage.
+- Video chat pages send a strict Content-Security-Policy (scripts and styles
+  from this server only), a Permissions-Policy (camera, microphone and screen
+  sharing for this site only) and, in production, Strict-Transport-Security.
+  `VIDEOCHAT_CSP_REPORT_ONLY=True` only reports violations; see
+  [docs/videochat.md](docs/videochat.md#security-headers).
+- Static files get a content hash in their names (`quickhellou.16f9ce5290bc.css`):
+  after a deploy browsers load the new version at once, and keep unchanged
+  files cached for a year. The video chat container runs `collectstatic` when
+  it starts.
+- Built bundles are no longer committed: `./build.sh` makes them.
 
 ### Operations
 

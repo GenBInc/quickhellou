@@ -44,7 +44,15 @@ Place your SSL cert and matching key here -> [/goserver/ssl](https://github.com/
 
 Templates hold markup only. Styles and scripts are separate files, built by
 webpack (`videochat/client`) into `dist/` and copied by `build.sh` into
-`pyserver/static/`.
+`pyserver/static/`. Neither is committed: run `./build.sh` (or
+`./build.sh --no-images`) after a checkout.
+
+When the container starts, `collectstatic` copies `pyserver/static/` to
+`pyserver/staticfiles/` with a content hash in every file name
+(`css/quickhellou.16f9ce5290bc.css`, `qhv2/storage.py`); `{% static %}` links
+the hashed name. Each build therefore reaches browsers at once, with no stale
+cache, and unchanged files stay cached for a year. Webpack's on-demand
+chunks carry their own hash (`js/chunks/<id>.<hash>.js`).
 
 ```
 pyserver/templates/
@@ -78,4 +86,32 @@ Rules of thumb:
   `title`, and `styles` / `scripts` when it needs other files.
 - `scheduler.html` and `widget_test.html` are legacy: their bundles
   (`scheduler.bundle.js`, the console's `qh.min.js`) are not part of this build.
+- Write `{% static 'images/x.svg' %}`, without a leading slash.
+
+## Security headers
+
+`qhv2/security_headers.py` adds to every page:
+
+- `Content-Security-Policy`: scripts, styles, workers and images from this
+  server; connections to it, to the LiveKit server (`LIVEKIT_URL`) and the
+  collider; Google Analytics; the Raleway font from fonts.gstatic.com;
+  `wasm-unsafe-eval` for the background blur's WebAssembly. Pages cannot be
+  framed by other sites.
+- `Permissions-Policy`: camera, microphone, screen sharing, fullscreen and
+  picture-in-picture for this site only; location, payments, USB and the
+  like for nobody.
+
+Django adds `Strict-Transport-Security` (a year, when `DJANGO_DEBUG` is off),
+`Cross-Origin-Opener-Policy`, `Referrer-Policy`, `X-Content-Type-Options`
+and `X-Frame-Options`. `/admin/` and `/api/` keep Django's own pages without
+the policy.
+
+| Setting | Default | |
+|---|---|---|
+| `VIDEOCHAT_CSP_REPORT_ONLY` | `False` | `True`: report violations in the browser console, block nothing |
+| `VIDEOCHAT_CSP_CONNECT_SRC` | empty | more origins scripts may connect to, comma separated |
+| `VIDEOCHAT_HSTS_SECONDS` | `31536000` (`0` with `DJANGO_DEBUG=True`) | `0` turns HSTS off |
+
+A new external service (a script, font or API) must be added to the policy,
+or the browser blocks it.
 

@@ -18,11 +18,11 @@
   <div class="f1 df-c scheduler overlay--setup-future-talk">
     {% if room_link %}
     <a class="send-invitation__closer overlay__closer-button overlay__closer overlay--setup-future-talk__closer" href="/r/{{ room_id }}" target="_self">
-      <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static '/images/close.svg' %}" alt="close icon">
+      <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static 'images/close.svg' %}" alt="close icon">
     </a>
     {% else %}
     <a class="send-invitation__closer overlay__closer-button overlay__closer overlay--setup-future-talk__closer" href="/" target="_self">
-      <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static '/images/close.svg' %}" alt="close icon">
+      <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static 'images/close.svg' %}" alt="close icon">
     </a>
     {% endif %}  
     <div class="scheduler__content">
@@ -104,15 +104,15 @@
         <div class="df df-lc">
           {% if room_id %}
           <a class="df df-c button--light-blue button--footer button--overlay button--send-invitation" href="/r/{{ room_id }}/invite" target="_self">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static '/images/send-invitation.svg' %}" alt="envelope icon"> Send invitation
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> Send invitation
           </a>
           {% else %}
           <a class="df df-c button--light-blue button--footer button--overlay button--setup-quick-talk" href="" target="_self">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static '/images/send-invitation.svg' %}" alt="envelope icon"> Setup quick talk
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> Setup quick talk
           </a>
           {% endif %}
           <p class="df df-c button--light-blue button--footer button--overlay button--setup-future-talk js-active">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static '/images/setup-talk.svg' %}" alt="setup talk icon"> Setup future talk
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/setup-talk.svg' %}" alt="setup talk icon"> Setup future talk
           </p>  
         </div>
       </div>
@@ -126,7 +126,7 @@
       </div>
       <div class="df df-col df-lb footer__content--right">
         <a class="footer__button-have-problem" href="/problem.html" target="_blank" rel="noopener">Have a problem or found a bug?</a>
-        <img class="quickhellou-logo-footer quickhellou-logo-icon" src="{% static '/images/hellou-quick-white.svg' %}" alt="quick hellou icon">
+        <img class="quickhellou-logo-footer quickhellou-logo-icon" src="{% static 'images/hellou-quick-white.svg' %}" alt="quick hellou icon">
       </div>
       <div class="info-div hidden">Some info</div>
       <div class="status-div hidden"></div>

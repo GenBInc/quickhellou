@@ -707,7 +707,7 @@ export class AppController extends EventDispatcherService {
     this.mediaCommunication.addEventListener(
       CallEvent.BACKGROUND_BLUR_FAILED,
       (): void => {
-        this.callNotice.show('blur', 'Background blur could not start on this device.', 6000)
+        this.callNotice.show('blur', 'Background blur is not working on this device, so it is off.', 6000)
       },
       this
     )

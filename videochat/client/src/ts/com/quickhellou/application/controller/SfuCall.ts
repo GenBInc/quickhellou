@@ -111,6 +111,12 @@ export class SfuCall extends EventDispatcherService {
    * refuses it like any join to a full room, which join() recognises.
    */
   public static JOIN_RETRY_DELAYS_MS: number[] = [1000, 2500]
+  /** No blurred frame for this long while the camera runs: a stall. */
+  public static BLUR_STALL_MS: number = 3000
+  /** Restarts tried before blur turns off... */
+  public static BLUR_MAX_RESTARTS: number = 2
+  /** ...unless it ran this long in between. */
+  public static BLUR_STEADY_MS: number = 20000
 
   private room: Room
   private localStream: MediaStream
@@ -165,6 +171,12 @@ export class SfuCall extends EventDispatcherService {
   private blurWanted: boolean = BackgroundBlur.isSupported() && BackgroundBlur.isWanted()
   /** The blur change in progress, if any: one at a time. */
   private blurSyncing: Promise<void> = Promise.resolve()
+  /** When the blur last delivered a frame (watchdog, see checkBlur). */
+  private blurLastFrame: number = 0
+  private blurWatchdog: number = 0
+  /** Restarts after a stall, since the blur last ran steadily. */
+  private blurRestarts: number = 0
+  private blurRestartedAt: number = 0
 
   constructor(findTileElement: TileElementLookup) {
     super()
@@ -652,9 +664,102 @@ export class SfuCall extends EventDispatcherService {
 
   /** Brings the camera's processor in line with blurWanted, one run at a time. */
   private syncBlur(): Promise<void> {
-    const run = (): Promise<void> => this.doSyncBlur()
-    this.blurSyncing = this.blurSyncing.then(run, run)
+    return this.queueBlur((): Promise<void> => this.doSyncBlur())
+  }
+
+  /** Runs a blur change after the ones before it. */
+  private queueBlur(task: () => Promise<void>): Promise<void> {
+    this.blurSyncing = this.blurSyncing.then(task, task)
     return this.blurSyncing
+  }
+
+  /** A new blur processor for the camera, watched for stalls. */
+  private async startBlur(track: LocalVideoTrack): Promise<void> {
+    await track.setProcessor(
+      await BackgroundBlur.createProcessor((): void => {
+        this.blurLastFrame = Date.now()
+      })
+    )
+    this.watchBlur()
+  }
+
+  /** Blur could not run: off again, with the plain camera, and the page told. */
+  private async failBlur(track: LocalVideoTrack, reason: any): Promise<void> {
+    Log.warn('SfuCall: background blur failed', reason)
+    this.unwatchBlur()
+    const wanted: boolean = this.blurWanted
+    this.blurWanted = false
+    BackgroundBlur.remember(false)
+    if (track && track.getProcessor()) {
+      await track.stopProcessor().catch((): void => undefined)
+    }
+    if (wanted) {
+      this.dispatchEvent(CallEvent.BACKGROUND_BLUR_FAILED, String(reason))
+    }
+  }
+
+  /**
+   * Watchdog: the blurred copy is a picture the processor paints frame by
+   * frame. When that stops (the GPU is reset, the browser pauses the
+   * processor's hidden video, which some phones do around joining), the self
+   * view and what the others see freeze on the last frame. A stall is
+   * restarted; when that keeps failing, blur turns off.
+   */
+  private watchBlur(): void {
+    this.blurLastFrame = Date.now()
+    if (!this.blurWatchdog) {
+      this.blurWatchdog = window.setInterval((): void => this.checkBlur(), 1000)
+    }
+  }
+
+  private unwatchBlur(): void {
+    if (this.blurWatchdog) {
+      window.clearInterval(this.blurWatchdog)
+      this.blurWatchdog = 0
+    }
+  }
+
+  private checkBlur(): void {
+    const track: LocalVideoTrack = this.cameraLocal
+    if (!track || !track.getProcessor()) {
+      this.unwatchBlur()
+      return
+    }
+    const now: number = Date.now()
+    const camera: MediaStreamTrack = this.cameraLocalSource
+    const framesExpected: boolean =
+      !document.hidden && !!camera && camera.readyState === 'live' && camera.enabled && !camera.muted
+    if (!framesExpected || now - this.blurLastFrame < SfuCall.BLUR_STALL_MS) {
+      if (!framesExpected) {
+        this.blurLastFrame = now
+      } else if (this.blurRestarts && now - this.blurRestartedAt > SfuCall.BLUR_STEADY_MS) {
+        this.blurRestarts = 0
+      }
+      return
+    }
+    this.blurLastFrame = now // one restart at a time
+    this.queueBlur((): Promise<void> => this.restartBlur(track))
+  }
+
+  private async restartBlur(track: LocalVideoTrack): Promise<void> {
+    if (track !== this.cameraLocal || !track.getProcessor() || !this.blurWanted) {
+      return
+    }
+    this.blurRestarts += 1
+    this.blurRestartedAt = Date.now()
+    if (this.blurRestarts > SfuCall.BLUR_MAX_RESTARTS) {
+      this.blurRestarts = 0
+      await this.failBlur(track, 'the blurred video kept stopping')
+    } else {
+      Log.warn('SfuCall: background blur stalled, restarting it')
+      try {
+        await track.stopProcessor()
+        await this.startBlur(track)
+      } catch (reason) {
+        await this.failBlur(track, reason)
+      }
+    }
+    this.showSelfView()
   }
 
   private async doSyncBlur(): Promise<void> {
@@ -670,21 +775,13 @@ export class SfuCall extends EventDispatcherService {
       }
       const running: boolean = !!track.getProcessor()
       if (this.blurWanted && !running) {
-        await track.setProcessor(await BackgroundBlur.createProcessor())
+        await this.startBlur(track)
       } else if (!this.blurWanted && running) {
+        this.unwatchBlur()
         await track.stopProcessor()
       }
     } catch (reason) {
-      Log.warn('SfuCall: background blur failed', reason)
-      const wanted: boolean = this.blurWanted
-      this.blurWanted = false
-      BackgroundBlur.remember(false)
-      if (track && track.getProcessor()) {
-        await track.stopProcessor().catch((): void => undefined)
-      }
-      if (wanted) {
-        this.dispatchEvent(CallEvent.BACKGROUND_BLUR_FAILED, String(reason))
-      }
+      await this.failBlur(track, reason)
     }
     this.showSelfView()
   }
@@ -708,11 +805,15 @@ export class SfuCall extends EventDispatcherService {
     const track: LocalVideoTrack = this.cameraLocal
     this.cameraLocal = null
     this.cameraLocalSource = null
-    if (track && track.getProcessor()) {
-      track.stopProcessor().catch((reason: any): void => {
-        Log.warn('SfuCall: stopping background blur failed', reason)
-      })
-    }
+    this.unwatchBlur()
+    // After any blur change in progress on it, not alongside.
+    this.queueBlur(async (): Promise<void> => {
+      if (track && track.getProcessor()) {
+        await track.stopProcessor().catch((reason: any): void => {
+          Log.warn('SfuCall: stopping background blur failed', reason)
+        })
+      }
+    })
   }
 
   /** Tells the page which picture to show as the self view: blurred or not. */
@@ -845,6 +946,11 @@ export class SfuCall extends EventDispatcherService {
       if (!audio.enabled) {
         await publication.mute()
       }
+    }
+    if (this.cameraTrack && this.blurWanted) {
+      // Joined while the blur was still loading: wait for it, so the others
+      // never get the camera unblurred (nor a half set-up processor).
+      await this.blurSyncing
     }
     if (this.cameraTrack && !published.has(this.cameraTrack.id)) {
       MediaQuality.setContentHint(this.cameraTrack, false)

@@ -42,7 +42,8 @@ if command -v flock >/dev/null 2>&1; then
   flock -n 9 || die "another deploy is running"
 fi
 
-# Files the build regenerates; they are tracked, so reset them before pulling.
+# Files the build regenerates. Those still tracked by git are reset before
+# pulling (the video chat bundles are no longer tracked, see .gitignore).
 BUILD_OUTPUTS=(videochat/client/dist videochat/pyserver/static/js videochat/pyserver/static/css console/client/dist)
 
 PREVIOUS="$(git rev-parse --short HEAD)"
@@ -79,7 +80,7 @@ if [ -n "$PULL" ]; then
   cp -p "$ENV_PATH" "$ENV_BACKUP"
   chmod 600 "$ENV_BACKUP"
   trap restore_env_file EXIT
-  git checkout -q -- "${BUILD_OUTPUTS[@]}" 2>/dev/null || true
+  git ls-files -z -- "${BUILD_OUTPUTS[@]}" | xargs -0 -r git checkout -q -- 2>/dev/null || true
   if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     git status --short --untracked-files=no
     die "the checkout has local changes (above); commit or discard them first"

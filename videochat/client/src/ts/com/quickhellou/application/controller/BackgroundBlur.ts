@@ -75,7 +75,7 @@ export class BackgroundBlur {
   }
 
   /** A new blur processor for a camera track (loads the code first). */
-  public static async createProcessor(): Promise<TrackProcessor<Track.Kind.Video>> {
+  public static async createProcessor(onFrame?: () => void): Promise<TrackProcessor<Track.Kind.Video>> {
     const lib: Processors = await BackgroundBlur.load()
     return lib.BackgroundProcessor({
       mode: 'background-blur',
@@ -84,6 +84,8 @@ export class BackgroundBlur {
         tasksVisionFileSet: `${BackgroundBlur.ASSETS}/wasm`,
         modelAssetPath: `${BackgroundBlur.ASSETS}/selfie_segmenter.tflite`,
       },
+      // Called for every blurred frame: SfuCall's watchdog notices a stall.
+      onFrameProcessed: onFrame,
     }) as any
   }
 

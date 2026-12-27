@@ -91,6 +91,8 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    # Content-Security-Policy and Permissions-Policy (qhv2/security_headers.py).
+    'qhv2.security_headers.SecurityHeadersMiddleware',
 ]
 
 ROOT_URLCONF = 'qhv2.urls'
@@ -179,8 +181,16 @@ USE_TZ = True
 
 STATIC_URL = '/static/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
-STATIC_ROOT = os.path.join(BASE_DIR, 'static')
-# Serve app static files (admin, DRF) through WhiteNoise also when DEBUG is off.
+# Sources (images, the built bundles, vendor files) live in pyserver/static;
+# collectstatic copies them, with hashed names, to pyserver/staticfiles
+# (qhv2/storage.py), which WhiteNoise serves.
+STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STORAGES = {
+    'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    'staticfiles': {'BACKEND': 'qhv2.storage.StaticStorage'},
+}
+# Also serve files collectstatic has not copied yet (a run without it, tests).
 WHITENOISE_USE_FINDERS = True
 
 # Default primary key field type
@@ -300,3 +310,17 @@ RESPONSE_INVALID_REQUEST = 'INVALID_REQUEST'
 # is off unless origins are listed, e.g. VIDEOCHAT_CORS_ORIGINS=https://a.com,https://b.com
 CORS_ALLOW_ALL_ORIGINS = False
 CORS_ALLOWED_ORIGINS = [o.strip() for o in os.environ.get('VIDEOCHAT_CORS_ORIGINS', '').split(',') if o.strip()]
+
+# SECURITY HEADERS
+# Content-Security-Policy (qhv2/security_headers.py). VIDEOCHAT_CSP_REPORT_ONLY=True
+# only reports violations in the browser console instead of blocking them.
+CSP_REPORT_ONLY = os.environ.get('VIDEOCHAT_CSP_REPORT_ONLY', 'False').strip().lower() in ('1', 'true', 'yes')
+# The collider websocket (mesh calls), next to LIVEKIT_URL.
+CSP_COLLIDER_URLS = [('wss://' if WSTLS else 'ws://') + h for h in WSS_HOST_PORT_PAIRS if h and h != 'None']
+# More origins scripts may connect to, comma separated.
+CSP_EXTRA_CONNECT_SRC = [o.strip() for o in os.environ.get('VIDEOCHAT_CSP_CONNECT_SRC', '').split(',') if o.strip()]
+# HTTPS only (Strict-Transport-Security), for a year. Off in development so
+# the browser does not pin localhost to HTTPS. Set VIDEOCHAT_HSTS_SECONDS=0
+# to turn it off.
+SECURE_HSTS_SECONDS = int(os.environ.get('VIDEOCHAT_HSTS_SECONDS', 0 if DEBUG else 31536000))
+

@@ -11,3 +11,10 @@ prod.env
 *.prod.env
 # Background blur runtime, copied from node_modules by build.sh
 /videochat/pyserver/static/mediapipe/wasm/
+# Build output: ./build.sh makes the bundles, collectstatic the hashed copies
+/videochat/client/dist/
+/videochat/pyserver/static/js/*
+!/videochat/pyserver/static/js/adapter-latest.js
+/videochat/pyserver/static/css/*
+!/videochat/pyserver/static/css/ext/
+/videochat/pyserver/staticfiles/
