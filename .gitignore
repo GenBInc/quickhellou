@@ -9,3 +9,5 @@ debug.log
 # Production secrets: never commit (.env holds dev defaults only)
 prod.env
 *.prod.env
+# Background blur runtime, copied from node_modules by build.sh
+/videochat/pyserver/static/mediapipe/wasm/

@@ -31,4 +31,28 @@ export class CallEvent {
    * remote participant joins or any of those change.
    */
   public static REMOTE_PARTICIPANT_INFO: string = 'remote_participant_info'
+  /** SFU calls; data: { from, emoji } when someone sends a reaction. */
+  public static REMOTE_REACTION: string = 'remote_reaction'
+  /**
+   * SFU calls; data: { sessionId, from, raisedAt, initial } when a remote
+   * participant raises (raisedAt > 0) or lowers (0) a hand; initial is true
+   * for hands already up when this client joined or the tile appeared.
+   */
+  public static REMOTE_HAND: string = 'remote_hand'
+  /**
+   * SFU calls; data: { sessionId, quality }: 'excellent' | 'good' | 'poor' |
+   * 'lost' | 'unknown'. sessionId is '' for this client's own connection.
+   */
+  public static CONNECTION_QUALITY: string = 'connection_quality'
+  /** data: { oldTrack, newTrack } after a camera or microphone switch. */
+  public static LOCAL_TRACK_REPLACED: string = 'local_track_replaced'
+  /** No camera could be opened after a failed switch (phones): it is off now. */
+  public static LOCAL_CAMERA_LOST: string = 'local_camera_lost'
+  /**
+   * SFU calls; data: { camera, shown }: the self view shows `shown`, the
+   * background-blurred copy of `camera` while blur is on, else camera.
+   */
+  public static LOCAL_SELF_VIEW: string = 'local_self_view'
+  /** SFU calls; background blur could not start (it is off again). */
+  public static BACKGROUND_BLUR_FAILED: string = 'background_blur_failed'
 }

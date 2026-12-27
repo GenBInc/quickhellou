@@ -8,6 +8,7 @@ import { RegisterOptions } from './model/RegisterOptions'
 import { LayoutMode, LayoutPlan, VideoGrid } from './VideoGrid'
 import { ParticipantInfo } from './model/ParticipantInfo'
 import { DisplayName } from './DisplayName'
+import { DeviceChoice } from './DeviceChoice'
 
 /**
  * Remote videos controller
@@ -66,6 +67,12 @@ export class RemoteVideos extends EventDispatcherService {
   /** This user's name; the name button is shown while renameHandler is set. */
   private localName: string = ''
   private renameHandler: (name: string) => void = null
+  /** When each raised hand went up (SFU calls); first raised, first in line. */
+  private hands: Map<string, number> = new Map<string, number>()
+  /** Connection quality per tile (SFU calls). */
+  private qualities: Map<string, string> = new Map<string, string>()
+  /** Called after every layout change (picture-in-picture follows it). */
+  private layoutListeners: Array<() => void> = []
 
   /**
    * Creates an instance of RemoteVideos.
@@ -114,6 +121,8 @@ export class RemoteVideos extends EventDispatcherService {
     this.infos.delete(videoId)
     this.order = this.order.filter((id: string) => id !== videoId)
     this.lastSpoke.delete(videoId)
+    this.hands.delete(videoId)
+    this.qualities.delete(videoId)
     if (this.pinnedId === videoId) {
       this.pinnedId = null
     }
@@ -207,6 +216,89 @@ export class RemoteVideos extends EventDispatcherService {
       }
     }
     this.updateVideoElementsLayout()
+  }
+
+  /**
+   * Shows a raised hand on a tile, numbered in the order hands went up, and
+   * the count above the tiles.
+   *
+   * @param {string} id tile id
+   * @param {number} raisedAt when it went up (ms since 1970), 0 when lowered
+   * @memberof RemoteVideos
+   */
+  public setHandRaised(id: string, raisedAt: number): void {
+    if (raisedAt > 0) {
+      this.hands.set(id, raisedAt)
+    } else {
+      this.hands.delete(id)
+    }
+    this.applyHands()
+    this.updateVideoElementsLayout()
+  }
+
+  /** Remote raised hands in the order they went up: tile ids. */
+  public getRaisedHands(): string[] {
+    const ids: string[] = []
+    this.hands.forEach((at: number, id: string) => {
+      if (this.videos.has(id)) {
+        ids.push(id)
+      }
+    })
+    return ids.sort((a: string, b: string) => this.hands.get(a) - this.hands.get(b))
+  }
+
+  /**
+   * Shows the connection quality on a tile as bars.
+   *
+   * @param {string} id tile id
+   * @param {string} quality 'excellent' | 'good' | 'poor' | 'lost' | 'unknown'
+   * @memberof RemoteVideos
+   */
+  public setConnectionQuality(id: string, quality: string): void {
+    this.qualities.set(id, quality)
+    this.applyQuality(id)
+  }
+
+  /**
+   * The video to float in picture-in-picture: the large tile (screen share,
+   * pinned, speaker view), else the current or last speaker, else the first
+   * tile on the page.
+   *
+   * @returns {HTMLVideoElement} null when nobody else is in the call
+   * @memberof RemoteVideos
+   */
+  public getFeaturedVideo(): HTMLVideoElement {
+    if (this.videos.size === 0) {
+      return null
+    }
+    const plan: LayoutPlan = this.planLayout()
+    let id: string = plan.stageId && this.videos.has(plan.stageId) ? plan.stageId : null
+    if (!id && this.speakerStageId && this.videos.has(this.speakerStageId)) {
+      id = this.speakerStageId
+    }
+    if (!id) {
+      let latest: number = 0
+      this.lastSpoke.forEach((at: number, other: string) => {
+        if (at > latest && this.videos.has(other)) {
+          latest = at
+          id = other
+        }
+      })
+    }
+    if (!id) {
+      id = plan.visible.length > 0 ? plan.visible[0] : this.order[0]
+    }
+    const video: RemoteVideo = this.videos.get(id)
+    return video ? video.element : null
+  }
+
+  /** Runs `listener` after every layout change. */
+  public onLayoutChange(listener: () => void): void {
+    this.layoutListeners.push(listener)
+  }
+
+  public offLayoutChange(listener: () => void): void {
+    this.layoutListeners = this.layoutListeners.filter((other: () => void) => other !== listener)
   }
 
   /**
@@ -523,6 +615,9 @@ export class RemoteVideos extends EventDispatcherService {
       wrap.style.gridColumn = id === plan.stageId ? '1 / -1' : ''
     })
     this.updateLayoutBar(plan)
+    this.layoutListeners.forEach((listener: () => void) => {
+      listener()
+    })
   }
 
   /**
@@ -552,8 +647,10 @@ export class RemoteVideos extends EventDispatcherService {
         </div><video class="remote-video ${videoElementClassName}" autoplay playsinline></video>
         <div class="remote-video-avatar" aria-hidden="true"></div>
         <div class="remote-video-label">
+          <span class="remote-video-label__hand" title="Hand raised"></span>
           <span class="remote-video-label__mic" title="Microphone off"></span>
           <span class="remote-video-label__name"></span>
+          <span class="remote-video-label__quality" aria-hidden="true"><i></i><i></i><i></i></span>
         </div></div>`
       const videoElementContainerElement = HTMLUtils.get(
         '.videos-wrap'
@@ -580,6 +677,9 @@ export class RemoteVideos extends EventDispatcherService {
     const videoElement: HTMLVideoElement = HTMLUtils.get(
       `.${videoElementClassName}`
     ) as HTMLVideoElement
+
+    // Sound on the speaker chosen in the settings.
+    DeviceChoice.applySpeaker(videoElement)
 
     const remoteVideo: RemoteVideo = new RemoteVideo(
       remoteClientId,
@@ -615,6 +715,8 @@ export class RemoteVideos extends EventDispatcherService {
     }
 
     this.applyParticipantInfo(sessionId)
+    this.applyQuality(sessionId)
+    this.applyHands()
     Log.info('RemoteVideos::add Remote video added ', sessionId)
     return remoteVideo
   }
@@ -641,6 +743,45 @@ export class RemoteVideos extends EventDispatcherService {
       avatar.textContent = RemoteVideos.initials(name)
     }
     wrap.title = `${name}: click to show large`
+  }
+
+  /** Hand marks with their place in line (1 = raised first). */
+  private applyHands(): void {
+    const line: string[] = this.getRaisedHands()
+    this.videos.forEach((video: RemoteVideo, id: string) => {
+      const wrap: HTMLElement = video.element.parentElement
+      if (!wrap) {
+        return
+      }
+      const place: number = line.indexOf(id)
+      wrap.classList.toggle('is-hand-raised', place >= 0)
+      const mark: HTMLElement = wrap.querySelector('.remote-video-label__hand')
+      if (mark) {
+        mark.textContent = place >= 0 ? `\u270B${line.length > 1 ? ' ' + (place + 1) : ''}` : ''
+        mark.title = place >= 0 ? `Hand raised (${place + 1} of ${line.length})` : ''
+      }
+    })
+  }
+
+  /** Signal bars of a tile: 3 excellent, 2 good, 1 poor, 0 lost. */
+  private applyQuality(id: string): void {
+    const video: RemoteVideo = this.videos.get(id)
+    const wrap: HTMLElement = video ? video.element.parentElement : null
+    const quality: string = this.qualities.get(id)
+    if (!wrap) {
+      return
+    }
+    const known: boolean = ['excellent', 'good', 'poor', 'lost'].indexOf(quality) >= 0
+    if (known) {
+      wrap.setAttribute('data-quality', quality)
+    } else {
+      wrap.removeAttribute('data-quality')
+    }
+    const bars: HTMLElement = wrap.querySelector('.remote-video-label__quality')
+    if (bars) {
+      const words: any = { excellent: 'Excellent', good: 'Good', poor: 'Weak', lost: 'Lost' }
+      bars.title = known ? `Connection: ${words[quality]}` : ''
+    }
   }
 
   /** Up to two letters for the camera-off placeholder ("Ann Smith" -> "AS"). */
@@ -718,7 +859,15 @@ export class RemoteVideos extends EventDispatcherService {
     const showPages: boolean = plan.pages > 1
     const showMode: boolean = count >= 3 || plan.mode === 'spotlight'
     const showName: boolean = this.renameHandler !== null
-    bar.classList.toggle('hidden', !showPages && !showMode && !showName)
+    const raised: string[] = this.getRaisedHands()
+    const hands: HTMLElement = bar.querySelector('.video-layout-bar__hands')
+    hands.classList.toggle('hidden', raised.length === 0)
+    hands.textContent = `\u270B ${raised.length}`
+    hands.title = raised
+      .map((id: string, index: number) => `${index + 1}. ${this.nameOf(id)}`)
+      .join('\n')
+    hands.setAttribute('aria-label', `${raised.length} raised hand${raised.length === 1 ? '' : 's'}`)
+    bar.classList.toggle('hidden', !showPages && !showMode && !showName && raised.length === 0)
     ;['prev', 'page', 'next'].forEach((part: string) => {
       bar.querySelector(`.video-layout-bar__${part}`).classList.toggle('hidden', !showPages)
     })
@@ -741,6 +890,12 @@ export class RemoteVideos extends EventDispatcherService {
     nameButton.title = 'The name others see on your video'
   }
 
+  /** A tile's name as shown on its label. */
+  private nameOf(id: string): string {
+    const info: ParticipantInfo = this.infos.get(id)
+    return DisplayName.clean(info ? info.displayName : '') || DisplayName.fallback(id)
+  }
+
   private getLayoutBar(): HTMLElement {
     const container: HTMLElement = this.getContainer()
     if (!container) {
@@ -756,6 +911,7 @@ export class RemoteVideos extends EventDispatcherService {
         <span class="video-layout-bar__page"></span>
         <button type="button" class="video-layout-bar__next" aria-label="Next page">&rsaquo;</button>
         <button type="button" class="video-layout-bar__mode"></button>
+        <span class="video-layout-bar__hands hidden" role="status"></span>
         <button type="button" class="video-layout-bar__name hidden"></button>
         <input type="text" class="video-layout-bar__name-input hidden"
           maxlength="${DisplayName.MAX_LENGTH}" placeholder="Your name" aria-label="Your name">

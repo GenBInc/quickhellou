@@ -22,6 +22,7 @@ import { SfuCall, loadLiveKit } from './SfuCall'
 import { DisplayName } from '../DisplayName'
 import { RemoteVideos } from '../RemoteVideos'
 import { RemoteVideo } from '../RemoteVideo'
+import { DeviceChoice } from '../DeviceChoice'
 
 /** What the facade needs from a call, mesh (Call) or SFU (SfuCall). */
 interface MediaCall {
@@ -33,6 +34,8 @@ interface MediaCall {
   /** @param audio a shared tab's sound, or null */
   addDisplayMediaTracks(track: MediaStreamTrack, audio?: MediaStreamTrack): void
   stopDisplayMedia(): void
+  /** Swaps the camera or microphone (oldTrack may be null: none yet). */
+  replaceLocalTrack(oldTrack: MediaStreamTrack, newTrack: MediaStreamTrack): Promise<void>
   broadcast(type: string, message: any): void
   hangup(async: boolean): any
 }
@@ -61,6 +64,12 @@ export class MediaCommunication extends EventDispatcherService {
   private isReconnecting: boolean = false
   /** Remote clients that were already in the room when this client joined. */
   private clientIdsPresentAtJoin: Set<string> = new Set<string>()
+  /** Camera and microphone stream of this call (also before joining). */
+  private localStream: MediaStream = null
+  /** The camera, also while a mesh call sends the screen in its place. */
+  private cameraTrack: MediaStreamTrack = null
+  /** One device switch at a time. */
+  private switching: Promise<void> = Promise.resolve()
 
   /**
    * Creates an instance of MediaCommunication.
@@ -446,6 +455,127 @@ export class MediaCommunication extends EventDispatcherService {
     return this.sfuCall.sendChatFile(file, onProgress)
   }
 
+  /** Reactions and raised hands go through the SFU (group calls). */
+  public canReact(): boolean {
+    return !!this.sfuCall
+  }
+
+  /** Sends a reaction (one of Reactions.EMOJIS) to everyone; false if not sent. */
+  public sendReaction(emoji: string): boolean {
+    return !!this.sfuCall && this.sfuCall.sendReaction(emoji)
+  }
+
+  /** Raises or lowers this user's hand; late joiners see it too. */
+  public setHandRaised(raised: boolean): Promise<void> {
+    return this.sfuCall ? this.sfuCall.setHandRaised(raised) : Promise.resolve()
+  }
+
+  /** Background blur is offered: group (SFU) calls in browsers that can run it. */
+  public canBlurBackground(): boolean {
+    return !!this.sfuCall && this.sfuCall.canBlurBackground()
+  }
+
+  public isBackgroundBlurred(): boolean {
+    return !!this.sfuCall && this.sfuCall.isBackgroundBlurred()
+  }
+
+  public setBackgroundBlur(on: boolean): Promise<void> {
+    return this.sfuCall ? this.sfuCall.setBackgroundBlur(on) : Promise.resolve()
+  }
+
+  /** The camera and microphone stream, null before access was given. */
+  public getLocalStream(): MediaStream {
+    return this.localStream
+  }
+
+  /** The camera track in use (also while sharing the screen). */
+  public getCameraTrack(): MediaStreamTrack {
+    return this.cameraTrack
+  }
+
+  /**
+   * Switches to another camera or microphone, before or during the call.
+   * The new track keeps the old one's on / off state, and the choice is kept
+   * for the next calls.
+   *
+   * @param kind 'videoinput' or 'audioinput'
+   * @param choice a device id, or a camera direction ('user' / 'environment'
+   *   on phones)
+   * @returns {Promise<void>} rejects when the device cannot be opened (the
+   *   previous one stays in use)
+   */
+  public switchDevice(
+    kind: MediaDeviceKind,
+    choice: { deviceId?: string; facingMode?: string }
+  ): Promise<void> {
+    const run = (): Promise<void> => this.doSwitchDevice(kind, choice)
+    const next: Promise<void> = this.switching.then(run, run)
+    this.switching = next.catch((): void => undefined)
+    return next
+  }
+
+  private async doSwitchDevice(
+    kind: MediaDeviceKind,
+    choice: { deviceId?: string; facingMode?: string }
+  ): Promise<void> {
+    const stream: MediaStream = this.localStream
+    if (!stream || !BaseUtils.isObjectDefined(this.media)) {
+      throw new Error('No camera or microphone access yet.')
+    }
+    const isVideo: boolean = kind === 'videoinput'
+    const oldTrack: MediaStreamTrack = isVideo
+      ? this.cameraTrack
+      : stream.getAudioTracks()[0] || null
+    const base: any = DeviceChoice.parse(this.loadingParams.mediaConstraints)[isVideo ? 'video' : 'audio']
+    const open = async (wanted: { deviceId?: string; facingMode?: string }): Promise<MediaStreamTrack> => {
+      const constraints: MediaTrackConstraints = DeviceChoice.constraints(base, wanted)
+      const fresh: MediaStream = await navigator.mediaDevices.getUserMedia(
+        isVideo ? { video: constraints } : { audio: constraints }
+      )
+      return isVideo ? fresh.getVideoTracks()[0] : fresh.getAudioTracks()[0]
+    }
+    const wasOn: boolean = oldTrack ? oldTrack.enabled : true
+    const oldDeviceId: string = oldTrack ? oldTrack.getSettings().deviceId || '' : ''
+    // Phones open one camera at a time: free the current one first. A
+    // computer keeps it running until the new one works.
+    const freeFirst: boolean = isVideo && !!oldTrack && Util.isMobile()
+    if (freeFirst) {
+      oldTrack.stop()
+    }
+    let newTrack: MediaStreamTrack
+    try {
+      newTrack = await open(choice)
+    } catch (reason) {
+      if (freeFirst) {
+        // Back to the camera that worked; failing that, the camera is off.
+        try {
+          newTrack = await open({ deviceId: oldDeviceId })
+          newTrack.enabled = wasOn
+          await this.media.replaceLocalTrack(oldTrack, newTrack)
+          this.cameraTrack = newTrack
+          this.dispatchEvent(CallEvent.LOCAL_TRACK_REPLACED, { oldTrack, newTrack })
+        } catch (e) {
+          Log.warn('The previous camera could not be reopened.', e)
+          this.dispatchEvent(CallEvent.LOCAL_CAMERA_LOST)
+        }
+      }
+      throw reason
+    }
+    newTrack.enabled = wasOn
+    await this.media.replaceLocalTrack(oldTrack, newTrack)
+    if (oldTrack) {
+      oldTrack.stop()
+    }
+    if (isVideo) {
+      this.cameraTrack = newTrack
+    }
+    const deviceId: string = newTrack.getSettings().deviceId || choice.deviceId || ''
+    if (!choice.facingMode) {
+      DeviceChoice.save(kind, deviceId)
+    }
+    this.dispatchEvent(CallEvent.LOCAL_TRACK_REPLACED, { oldTrack, newTrack })
+  }
+
   /**
    * Gets call instance.
    *
@@ -577,7 +707,8 @@ export class MediaCommunication extends EventDispatcherService {
       const mediaConstraints: MediaConstraints =
         this.loadingParams.mediaConstraints
       mediaPromise = navigator.mediaDevices
-        .getUserMedia(mediaConstraints)
+        // The camera and microphone chosen in an earlier call, if still there.
+        .getUserMedia(DeviceChoice.withSavedDevices(mediaConstraints))
         .catch((reason: any): any => {
           if (reason.name !== 'NotFoundError') {
             throw reason
@@ -637,6 +768,8 @@ export class MediaCommunication extends EventDispatcherService {
       Log.warn('Call instance is not defined.')
       return
     }
+    this.localStream = stream
+    this.cameraTrack = stream.getVideoTracks()[0] || null
     this.media.setLocalStream(stream)
     this.dispatchEvent(CallEvent.LOCAL_STREAM_ADDED, stream)
   }
@@ -976,6 +1109,11 @@ export class MediaCommunication extends EventDispatcherService {
       CallEvent.ACTIVE_SPEAKERS_CHANGED,
       CallEvent.REMOTE_SCREEN_SHARE,
       CallEvent.REMOTE_PARTICIPANT_INFO,
+      CallEvent.REMOTE_REACTION,
+      CallEvent.REMOTE_HAND,
+      CallEvent.CONNECTION_QUALITY,
+      CallEvent.LOCAL_SELF_VIEW,
+      CallEvent.BACKGROUND_BLUR_FAILED,
     ]
     forwarded.forEach((type: string) => {
       this.sfuCall.addEventListener(

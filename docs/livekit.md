@@ -57,7 +57,18 @@ affects calls started afterwards.
    browser). The "Set your name" button above the tiles changes it during
    the call. Django and the browser both strip control and direction
    characters, and cut it to 40 characters; tiles show it as text only.
-7. Text chat goes over LiveKit's data channel (topic `chat`).
+7. Text chat goes over LiveKit's data channel (topic `chat`), files as byte
+   streams (topic `chat-file`), reactions as data messages (topic
+   `reaction`; only the six known emojis are shown). A raised hand is the
+   participant attribute `hand` (when it went up, or empty), so people who
+   join later see it; the token's `canUpdateOwnMetadata` allows setting it.
+   Connection bars on the tiles come from LiveKit's connection quality.
+   Background blur is LiveKit's track processor (`@livekit/track-processors`)
+   on the camera track: the blurred copy is what gets published. Its
+   MediaPipe runtime and model are served from `/static/mediapipe/`:
+   `build.sh` copies the runtime (`wasm/`, not in git) from the client's
+   `node_modules` after the build; the model `selfie_segmenter.tflite` is in
+   git.
 8. Over the room limit the server refuses the connection and the browser
    opens `/full`. A failed join is retried twice (after 1 s and 2.5 s): two
    people taking the last place at once can both pass the server's first

@@ -27,6 +27,17 @@ import { FormService } from '../../com/genb/base/services/FormService'
 import { ColliderServiceEvent } from './application/model/ColliderServiceEvent'
 import { ParticipantNotifier } from './application/ParticipantNotifier'
 import { StartedRoom } from './StartedRoom'
+import { CallControls } from './application/CallControls'
+import { CallNotice } from './application/CallNotice'
+import { CallShortcuts } from './application/CallShortcuts'
+import { DeviceChoice } from './application/DeviceChoice'
+import { DeviceSettings } from './application/DeviceSettings'
+import { InviteQr } from './application/InviteQr'
+import { PictureInPicture } from './application/PictureInPicture'
+import { PreJoin } from './application/PreJoin'
+import { Reactions } from './application/Reactions'
+import { DisplayName } from './application/DisplayName'
+import { BackgroundBlur } from './application/controller/BackgroundBlur'
 
 /**
  * Quick Hellou controller.
@@ -59,6 +70,30 @@ export class AppController extends EventDispatcherService {
   private invitationOffered: boolean = false
   private closeOverlayButton: HTMLElement
   private textChat: TextChat
+  private deviceSettings: DeviceSettings
+  private preJoin: PreJoin
+  private callControls: CallControls
+  private callNotice: CallNotice
+  private reactions: Reactions
+  private pictureInPicture: PictureInPicture
+  private shortcuts: CallShortcuts
+  /** Shows "Your connection is weak" when it stays weak for a moment. */
+  private weakConnectionTimer: number = 0
+  /**
+   * What the self view shows for the camera: the blurred copy while
+   * background blur is on (SFU calls), else null (the camera itself).
+   */
+  private selfView: { camera: MediaStreamTrack; shown: MediaStreamTrack } = null
+  /** Blurred copies shown so far, to recognise them in the video elements. */
+  private blurredCopies: MediaStreamTrack[] = []
+  /** Background blur is being turned on or off. */
+  private blurBusy: boolean = false
+  /** Holding Space turned the microphone on. */
+  private talkingWithSpace: boolean = false
+  /** Picture-in-picture follows the layout (removed on destroy). */
+  private onLayoutChanged = (): void => {
+    this.pictureInPicture.follow()
+  }
 
   private loadingParams: LoadingParams
 
@@ -125,6 +160,7 @@ export class AppController extends EventDispatcherService {
     }
     this.isDestroyed = true
     this.participantNotifier.destroy()
+    this.destroyCallExtras()
     // Tear the current call down before a new controller is created on the same
     // page: otherwise its camera, signaling socket and peer connections keep
     // running and push streams into the shared RemoteVideos (duplicate users).
@@ -191,6 +227,7 @@ export class AppController extends EventDispatcherService {
     )
     // Files go through the SFU; calls without it carry text only.
     this.textChat.setFilesSupported(!!this.loadingParams.sfu)
+    this.setupCallExtras()
 
     this.newRoomButton.addEventListener(
       'click',
@@ -354,6 +391,9 @@ export class AppController extends EventDispatcherService {
           // call takes a few seconds more).
           this.confirmJoin(confirmJoinDiv)
           this.displaySharingInfo(new Room(this.loadingParams.roomID, ''))
+        } else {
+          // Join screen: camera preview, name and devices first.
+          this.preJoin.start()
         }
       }
     } else {
@@ -532,6 +572,8 @@ export class AppController extends EventDispatcherService {
       (participantCount: number): void => {
         if (!this.isHungUp) {
           this.participantNotifier.youJoined(participantCount)
+          // Raised hands and reactions go through the SFU.
+          this.callControls.setReactionsEnabled(this.mediaCommunication.canReact())
         }
       },
       this
@@ -606,6 +648,66 @@ export class AppController extends EventDispatcherService {
         } else if (message) {
           this.textChat.receiveText(message.text, message.from)
         }
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.REMOTE_REACTION,
+      (data: any): void => {
+        this.reactions.show(data.emoji, data.from)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.REMOTE_HAND,
+      (data: any): void => {
+        this.remoteVideos.setHandRaised(data.sessionId, data.raisedAt)
+        if (data.raisedAt > 0 && !data.initial) {
+          this.reactions.note('\u270B', `${data.from} raised a hand`)
+        }
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.CONNECTION_QUALITY,
+      (data: any): void => {
+        if (data.sessionId) {
+          this.remoteVideos.setConnectionQuality(data.sessionId, data.quality)
+        } else {
+          this.onLocalConnectionQuality(data.quality)
+        }
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.LOCAL_CAMERA_LOST,
+      (): void => {
+        // Show it as off (and mute it for the others): the track has ended.
+        if (!this.muteVideoIconSet.iconElement.classList.contains('on')) {
+          this.toggleVideoMute()
+        }
+        this.callNotice.show('camera', 'Your camera stopped. Pick a camera in Settings.', 6000)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.LOCAL_TRACK_REPLACED,
+      (data: any): void => {
+        this.onLocalTrackReplaced(data.oldTrack, data.newTrack)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.LOCAL_SELF_VIEW,
+      (data: { camera: MediaStreamTrack; shown: MediaStreamTrack }): void => {
+        this.onLocalSelfView(data.camera, data.shown)
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.BACKGROUND_BLUR_FAILED,
+      (): void => {
+        this.callNotice.show('blur', 'Background blur could not start on this device.', 6000)
       },
       this
     )
@@ -723,6 +825,7 @@ export class AppController extends EventDispatcherService {
     const stream: MediaStream = new MediaStream(tracks)
     try {
       this.miniVideo.srcObject = stream
+      this.applySelfView()
     } catch (e) {
       Log.warn('Unable to attach stream to video element.')
     }
@@ -769,6 +872,7 @@ export class AppController extends EventDispatcherService {
   private attachLocalStream(): void {
     try {
       this.localVideo.srcObject = this.localStream
+      this.applySelfView()
       if (!Util.isMobile() && !Util.isEdgeHTML()) {
         this.shareScreenButton.enableSharingState()
       }
@@ -806,6 +910,7 @@ export class AppController extends EventDispatcherService {
       return
     }
     this.isHungUp = true
+    this.endCallExtras()
     if (byUser) {
       this.participantNotifier.youLeft()
     } else {
@@ -937,6 +1042,7 @@ export class AppController extends EventDispatcherService {
    */
   private confirmJoin(confirmJoinDiv: HTMLElement): void {
     Log.log('confirmJoin')
+    this.preJoin.finish()
     this.hide(confirmJoinDiv)
     this.setupCall()
   }
@@ -950,6 +1056,7 @@ export class AppController extends EventDispatcherService {
   private toggleAudioUnMute(): void {
     this.mediaCommunication.toggleAudioUnMute()
     this.muteAudioIconSet.enable()
+    this.preJoin.update()
   }
 
   /**
@@ -959,8 +1066,12 @@ export class AppController extends EventDispatcherService {
    * @memberof AppController
    */
   private toggleAudioMute(): void {
+    if (!this.hasLocalTrack('audio')) {
+      return // nothing to mute yet: the icon must not say otherwise
+    }
     this.mediaCommunication.toggleAudioMute()
     this.muteAudioIconSet.toggle()
+    this.preJoin.update()
   }
 
   /**
@@ -970,8 +1081,12 @@ export class AppController extends EventDispatcherService {
    * @memberof AppController
    */
   private toggleVideoMute(): void {
+    if (!this.hasLocalTrack('video')) {
+      return
+    }
     this.mediaCommunication.toggleVideoMute()
     this.muteVideoIconSet.toggle()
+    this.preJoin.update()
   }
 
   /**
@@ -1034,6 +1149,10 @@ export class AppController extends EventDispatcherService {
       window.clearTimeout(this.hideIconsAfterTimeout)
     }
     this.hideIconsAfterTimeout = window.setTimeout((): void => {
+      if (this.callControls.isMenuOpen()) {
+        this.setIconTimeout() // keep the buttons while a menu is open
+        return
+      }
       this.hideIcons()
     }, 5000)
   }
@@ -1176,6 +1295,8 @@ export class AppController extends EventDispatcherService {
     this.roomLinkHref.textContent = invitationLink.innerHTML = tmpRoomLink
     this.roomLinkHrefWaiting.textContent = tmpRoomLink
     this.roomLinkHrefWaiting.href = tmpRoomLink
+    // Scan to join from a phone.
+    InviteQr.render(HTMLUtils.get('.invite-qr'), tmpRoomLink)
 
     const inviteBySMSButtonElement: HTMLElement = HTMLUtils.get(
       '.invite-waiting-button--sms'
@@ -1218,6 +1339,7 @@ export class AppController extends EventDispatcherService {
     Log.log('User has granted access to local media.')
     this.localStream = stream
     this.attachLocalStream()
+    this.preJoin.showStream()
   }
 
   /**
@@ -1313,12 +1435,15 @@ export class AppController extends EventDispatcherService {
     remoteVideoElement.oncanplay = undefined
     const connectTime = window.performance.now()
 
-    // Prepare the remote video and PIP elements.
-    try {
-      Log.log(this.localVideo.srcObject)
-      this.miniVideo.srcObject = this.localVideo.srcObject
-    } catch (e) {
-      Log.warn('Unable to attach stream to video element.', e)
+    // Prepare the remote video and PIP elements. Only once: for the next
+    // participants the camera is already in the mini video, and copying the
+    // (now empty) big one over it blanked the self view.
+    if (BaseUtils.isObjectDefined(this.localVideo.srcObject)) {
+      try {
+        this.miniVideo.srcObject = this.localVideo.srcObject
+      } catch (e) {
+        Log.warn('Unable to attach stream to video element.', e)
+      }
     }
 
     // Transition opacity from 0 to 1 for the remote and mini videos.
@@ -1421,6 +1546,7 @@ export class AppController extends EventDispatcherService {
     if (this.icons.classList.contains('active')) {
       this.deactivate(this.icons)
       this.deactivate(this.fullscreenIcon)
+      this.callControls.closePopups()
     }
   }
 
@@ -1445,6 +1571,343 @@ export class AppController extends EventDispatcherService {
 
   private deactivate = (element: HTMLElement): void => {
     element.classList.remove('active')
+  }
+
+  /**
+   * Join screen, extra call buttons (hand, reactions, more), settings,
+   * picture-in-picture and keyboard shortcuts.
+   *
+   * @private
+   * @memberof AppController
+   */
+  private setupCallExtras(): void {
+    const videoColumn: HTMLElement = HTMLUtils.get('.column--video')
+    this.callNotice = new CallNotice(videoColumn)
+    this.reactions = new Reactions(videoColumn)
+    this.deviceSettings = new DeviceSettings({
+      getStream: (): MediaStream => this.mediaCommunication.getLocalStream(),
+      getCameraTrack: (): MediaStreamTrack => this.mediaCommunication.getCameraTrack(),
+      switchDevice: (kind: MediaDeviceKind, choice: { deviceId: string }): Promise<void> =>
+        this.mediaCommunication.switchDevice(kind, choice),
+    })
+    this.preJoin = new PreJoin(
+      HTMLUtils.get(UIConstants.confirmJoinDiv),
+      this.deviceSettings,
+      {
+        getStream: (): MediaStream => this.mediaCommunication.getLocalStream(),
+        toggleMicrophone: (): void => this.toggleAudioMute(),
+        getPreviewStream: (): MediaStream => {
+          const stream: MediaStream = this.mediaCommunication.getLocalStream()
+          return stream ? this.selfViewStream(stream) : null
+        },
+        toggleCamera: (): void => this.toggleVideoMute(),
+        isMicrophoneOff: (): boolean => this.isMicrophoneOff(),
+        isCameraOff: (): boolean => this.muteVideoIconSet.iconElement.classList.contains('on'),
+        canBlurBackground: (): boolean => this.canBlurBackground(),
+        getBackgroundBlur: (): { on: boolean; busy: boolean } => ({
+          on: this.mediaCommunication.isBackgroundBlurred(),
+          busy: this.blurBusy,
+        }),
+        toggleBackgroundBlur: (): void => this.toggleBackgroundBlur(),
+      },
+      !!this.loadingParams.sfu && !DisplayName.hasUrlName()
+    )
+
+    const pipSupported: boolean = PictureInPicture.isSupported()
+    this.pictureInPicture = new PictureInPicture(
+      (): HTMLVideoElement => this.remoteVideos.getFeaturedVideo(),
+      (active: boolean): void => this.callControls.showPictureInPicture(active)
+    )
+    this.remoteVideos.onLayoutChange(this.onLayoutChanged)
+    const finePointer: boolean =
+      !!window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+
+    this.callControls = new CallControls(
+      this.icons,
+      this.deviceSettings,
+      {
+        sendReaction: (emoji: string): void => {
+          if (this.mediaCommunication.sendReaction(emoji)) {
+            this.reactions.show(emoji, 'You')
+          }
+        },
+        setHandRaised: (raised: boolean): void => {
+          this.mediaCommunication.setHandRaised(raised).catch((reason: any): void => {
+            Log.warn('Raising the hand failed', reason)
+            this.callControls.showHandRaised(!raised)
+            this.callNotice.show('hand', 'Your hand could not be raised. Try again.', 4000)
+          })
+        },
+        togglePictureInPicture: (): void => this.togglePictureInPicture(),
+        canSwitchCamera: async (): Promise<boolean> => {
+          if (!Util.isMobile() || !this.mediaCommunication.getCameraTrack()) {
+            return false
+          }
+          return (await DeviceChoice.list('videoinput')).length >= 2
+        },
+        switchCamera: (): void => this.switchCamera(),
+        canBlurBackground: (): boolean => this.canBlurBackground(),
+        toggleBackgroundBlur: (): void => this.toggleBackgroundBlur(),
+        showShortcuts: (): void => this.shortcuts.toggleHelp(),
+      },
+      { pictureInPicture: pipSupported, shortcuts: finePointer }
+    )
+    if (!finePointer) {
+      // Touch screens: no keyboard, so no "(M)" key hints in the labels.
+      HTMLUtils.array('.icons [aria-label]').forEach((button: HTMLElement) => {
+        button.setAttribute('aria-label', button.getAttribute('aria-label').replace(/ \([A-Z]\)$/, ''))
+      })
+      this.callControls.hideKeyHints()
+    }
+
+    this.shortcuts = new CallShortcuts(
+      {
+        toggleMicrophone: (): void => this.toggleAudioMute(),
+        toggleCamera: (): void => this.toggleVideoMute(),
+        isMicrophoneOff: (): boolean => this.isMicrophoneOff(),
+        holdToTalk: (talking: boolean): void => {
+          if (talking) {
+            if (this.isMicrophoneOff()) {
+              this.toggleAudioMute()
+              this.talkingWithSpace = true
+              this.callNotice.show('talk', 'Microphone on while you hold Space')
+            }
+            return
+          }
+          this.callNotice.hide('talk')
+          // Off again only if Space turned it on and it is still on: muted
+          // meanwhile (M, the button) stays muted, and an ended call is left alone.
+          if (this.talkingWithSpace && !this.isMicrophoneOff() && !this.isHungUp && !this.isDestroyed) {
+            this.toggleAudioMute()
+          }
+          this.talkingWithSpace = false
+        },
+        toggleChat: (): void => {
+          if (!this.textChatButton.classList.contains('hidden')) {
+            this.textChatButton.click()
+          }
+        },
+        toggleHand: (): void => this.callControls.toggleHand(),
+        openReactions: (): void => {
+          this.showIcons()
+          this.callControls.openReactions()
+        },
+        togglePictureInPicture: pipSupported
+          ? (): void => this.togglePictureInPicture()
+          : undefined,
+        toggleBackgroundBlur: this.blurOffered()
+          ? (): void => this.toggleBackgroundBlur()
+          : undefined,
+        closeMenus: (): boolean => this.callControls.closeMenus(),
+      },
+      // Keys act once there is a camera / microphone and until hanging up.
+      (): boolean => !this.isHungUp && !this.isDestroyed && !!this.localStream
+    )
+  }
+
+  /** A new controller takes over the page: stop meters, keys and listeners. */
+  private destroyCallExtras(): void {
+    if (!this.callControls) {
+      return // destroyed before the settings arrived
+    }
+    window.clearTimeout(this.weakConnectionTimer)
+    this.preJoin.finish()
+    this.deviceSettings.stop()
+    this.remoteVideos.offLayoutChange(this.onLayoutChanged)
+    this.pictureInPicture.destroy()
+    this.shortcuts.destroy()
+    this.callControls.destroy()
+  }
+
+  /** Leaving the call: hand down, menus and picture-in-picture closed. */
+  private endCallExtras(): void {
+    this.callControls.showHandRaised(false)
+    this.callControls.setReactionsEnabled(false)
+    this.callControls.closeMenus()
+    this.pictureInPicture.close()
+    this.onLocalConnectionQuality('unknown')
+    this.callNotice.hide('talk')
+  }
+
+  /** Background blur is offered at all: group calls in browsers that can run it. */
+  private blurOffered(): boolean {
+    return !!this.loadingParams.sfu && BackgroundBlur.isSupported()
+  }
+
+  /** ... and there is a camera to blur. */
+  private canBlurBackground(): boolean {
+    return this.blurOffered() && this.hasLocalTrack('video')
+  }
+
+  /** Turns background blur on or off (button, menu, B key). */
+  private toggleBackgroundBlur(): void {
+    if (this.blurBusy || !this.canBlurBackground()) {
+      return
+    }
+    const on: boolean = !this.mediaCommunication.isBackgroundBlurred()
+    this.blurBusy = true
+    if (on) {
+      // The first time it downloads the blur engine (about 10 MB, then cached).
+      this.callNotice.show('blur', 'Blurring your background\u2026')
+    }
+    const change: Promise<void> = this.mediaCommunication.setBackgroundBlur(on)
+    this.showBackgroundBlur()
+    const done = (): void => {
+      this.blurBusy = false
+      if (this.mediaCommunication.isBackgroundBlurred() === on) {
+        this.callNotice.hide('blur') // else the failure notice stays
+      }
+      this.showBackgroundBlur()
+    }
+    change.then(done, done)
+  }
+
+  /** Shows background blur's state on the join screen and in the menu. */
+  private showBackgroundBlur(): void {
+    this.callControls.showBackgroundBlur(this.mediaCommunication.isBackgroundBlurred(), this.blurBusy)
+    this.preJoin.update()
+  }
+
+  /** SFU calls: the self view shows the camera blurred (shown) or not. */
+  private onLocalSelfView(camera: MediaStreamTrack, shown: MediaStreamTrack): void {
+    if (shown && shown !== camera) {
+      this.selfView = { camera, shown }
+      if (this.blurredCopies.indexOf(shown) < 0) {
+        this.blurredCopies.push(shown)
+        this.blurredCopies = this.blurredCopies.slice(-4)
+      }
+    } else {
+      this.selfView = null
+    }
+    this.applySelfView()
+    this.preJoin.showStream()
+    this.showBackgroundBlur()
+  }
+
+  /** Puts the blurred camera, or the camera again, into the self views. */
+  private applySelfView(): void {
+    ;[this.localVideo, this.miniVideo].forEach((element: HTMLVideoElement) => {
+      const stream: any = element && element.srcObject
+      if (!(stream instanceof MediaStream)) {
+        return
+      }
+      const next: MediaStream = this.selfViewStream(stream)
+      if (next !== stream) {
+        element.srcObject = next
+      }
+    })
+  }
+
+  /**
+   * The stream with its camera (or an earlier blurred copy) replaced by what
+   * the self view should show; the same stream when nothing changes (e.g.
+   * the screen while sharing).
+   */
+  private selfViewStream(stream: MediaStream): MediaStream {
+    const camera: MediaStreamTrack = this.mediaCommunication.getCameraTrack()
+    const view = this.selfView
+    const want: MediaStreamTrack = view && view.camera === camera ? view.shown : camera
+    const videos: MediaStreamTrack[] = stream.getVideoTracks()
+    let found: boolean = false
+    let changed: boolean = false
+    const next: MediaStreamTrack[] = videos.map((track: MediaStreamTrack) => {
+      const isCamera: boolean = track === camera || this.blurredCopies.indexOf(track) >= 0
+      if (!isCamera || !want) {
+        return track
+      }
+      found = true
+      changed = changed || track !== want
+      return want
+    })
+    if (!found || !changed) {
+      return stream
+    }
+    return new MediaStream(stream.getAudioTracks().concat(next))
+  }
+
+  /** The camera / microphone stream has a track of this kind. */
+  private hasLocalTrack(kind: string): boolean {
+    const stream: MediaStream = this.mediaCommunication.getLocalStream()
+    if (!stream) {
+      return false
+    }
+    return kind === 'video'
+      ? !!this.mediaCommunication.getCameraTrack()
+      : stream.getAudioTracks().length > 0
+  }
+
+  private isMicrophoneOff(): boolean {
+    return this.muteAudioIconSet.iconElement.classList.contains('on')
+  }
+
+  private togglePictureInPicture(): void {
+    this.pictureInPicture
+      .toggle()
+      .then((shown: boolean): void => {
+        if (!shown) {
+          this.callNotice.show('pip', 'Picture-in-picture starts once someone else is in the call.', 4000)
+        }
+      })
+      .catch((reason: any): void => {
+        Log.warn('Picture-in-picture failed', reason)
+        this.callNotice.show('pip', 'Picture-in-picture is not available right now.', 4000)
+      })
+  }
+
+  /** Phones: front camera to back camera and back. */
+  private switchCamera(): void {
+    const camera: MediaStreamTrack = this.mediaCommunication.getCameraTrack()
+    const facing: string = camera ? camera.getSettings().facingMode : ''
+    const next: string = facing === 'environment' ? 'user' : 'environment'
+    this.mediaCommunication.switchDevice('videoinput', { facingMode: next }).catch((reason: any): void => {
+      Log.warn('Switching the camera failed', reason)
+      this.callNotice.show('camera', 'The other camera could not be started.', 4000)
+    })
+  }
+
+  /** "Your connection is weak" when it stays poor for a few seconds. */
+  private onLocalConnectionQuality(quality: string): void {
+    const weak: boolean = quality === 'poor' || quality === 'lost'
+    window.clearTimeout(this.weakConnectionTimer)
+    this.weakConnectionTimer = 0
+    if (!weak) {
+      this.callNotice.hide('connection')
+      return
+    }
+    this.weakConnectionTimer = window.setTimeout((): void => {
+      this.callNotice.show(
+        'connection',
+        quality === 'lost'
+          ? 'Your connection was lost. Reconnecting\u2026'
+          : 'Your connection is weak: others may see and hear you with delays.'
+      )
+    }, 3000)
+  }
+
+  /**
+   * Shows the new camera or microphone in the previews (the stream they
+   * play changed under them).
+   */
+  private onLocalTrackReplaced(oldTrack: MediaStreamTrack, newTrack: MediaStreamTrack): void {
+    ;[this.localVideo, this.miniVideo].forEach((element: HTMLVideoElement) => {
+      const stream: any = element.srcObject
+      if (!(stream instanceof MediaStream)) {
+        return
+      }
+      if (stream !== this.localStream) {
+        // e.g. the screen and the microphone while sharing
+        if (!oldTrack || !stream.getTrackById(oldTrack.id)) {
+          return
+        }
+        stream.removeTrack(oldTrack)
+        stream.addTrack(newTrack)
+      }
+      element.srcObject = null
+      element.srcObject = stream
+    })
+    this.applySelfView()
+    this.preJoin.showStream()
+    this.deviceSettings.refresh()
   }
 
   /**

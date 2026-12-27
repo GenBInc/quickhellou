@@ -54,6 +54,13 @@ if [ -n "$BUILD_CLIENT" ]; then
     mkdir -p "videochat/pyserver/static/$dir"
     cp -R "videochat/client/dist/$dir/." "videochat/pyserver/static/$dir/"
   done
+  # Background blur runtime (WebAssembly), served from here instead of a CDN.
+  MEDIAPIPE_WASM=videochat/client/node_modules/@mediapipe/tasks-vision/wasm
+  [ -d "$MEDIAPIPE_WASM" ] || die "$MEDIAPIPE_WASM is missing after the build"
+  rm -rf videochat/pyserver/static/mediapipe/wasm
+  mkdir -p videochat/pyserver/static/mediapipe/wasm
+  cp "$MEDIAPIPE_WASM"/vision_wasm_internal.* "$MEDIAPIPE_WASM"/vision_wasm_nosimd_internal.* \
+    videochat/pyserver/static/mediapipe/wasm/
 
   if [ "$STACK" = "all" ]; then
     # console/client/dist is mounted into console_pyserver, nothing to copy.

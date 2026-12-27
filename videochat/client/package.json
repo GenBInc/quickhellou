@@ -37,11 +37,13 @@
     "webrtc-adapter": "^8.1.0"
   },
   "dependencies": {
+    "@livekit/track-processors": "^0.9.1",
     "css-minimizer-webpack-plugin": "^3.1.2",
     "eslint": "^8.2.0",
     "expose-loader": "^3.1.0",
     "livekit-client": "^2.26.3",
     "prettier": "^2.4.1",
+    "qrcode-generator": "^1.5.2",
     "typescript-eslint": "^0.0.1-alpha.0"
   }
 }

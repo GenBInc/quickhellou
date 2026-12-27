@@ -147,6 +147,43 @@ export class Call extends FormService {
     }
   }
   /**
+   * Swaps the camera or microphone in the stream and in every peer
+   * connection. While the screen is shared the new camera waits, switched
+   * off, until the sharing ends (stopDisplayMedia).
+   *
+   * @param {MediaStreamTrack} oldTrack the track it replaces, or null
+   * @param {MediaStreamTrack} newTrack
+   * @memberof Call
+   */
+  public async replaceLocalTrack(
+    oldTrack: MediaStreamTrack,
+    newTrack: MediaStreamTrack
+  ): Promise<void> {
+    if (!this.localStream) {
+      return
+    }
+    const isVideo: boolean = newTrack.kind === 'video'
+    const sharing: boolean = isVideo && !!this.displayTrack && this.displayTrack.readyState === 'live'
+    if (isVideo) {
+      this.cameraTrack = newTrack
+    }
+    if (sharing) {
+      newTrack.enabled = false
+      return
+    }
+    if (oldTrack && this.localStream.getTrackById(oldTrack.id)) {
+      this.localStream.removeTrack(oldTrack)
+    }
+    this.localStream.addTrack(newTrack)
+    if (isVideo) {
+      MediaQuality.setContentHint(newTrack, false)
+    }
+    this.pcClients.forEach((pcClient: PeerConnectionClient) => {
+      pcClient.replaceSenderTrack(newTrack)
+    })
+  }
+
+  /**
    * Stops the display media.
    *
    * @public

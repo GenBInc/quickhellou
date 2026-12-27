@@ -1,6 +1,8 @@
 import type {
   DisconnectReason,
+  LocalTrack,
   LocalTrackPublication,
+  LocalVideoTrack,
   Participant,
   RemoteParticipant,
   RemoteTrack,
@@ -19,6 +21,9 @@ import { MediaQuality } from './MediaQuality'
 import { ParticipantInfo } from '../model/ParticipantInfo'
 import { ChatContent } from '../ChatContent'
 import { DisplayName } from '../DisplayName'
+import { DeviceChoice } from '../DeviceChoice'
+import { Reactions } from '../Reactions'
+import { BackgroundBlur } from './BackgroundBlur'
 
 type LiveKit = typeof import('livekit-client')
 
@@ -90,6 +95,13 @@ export class SfuCall extends EventDispatcherService {
   public static CHAT_TOPIC: string = 'chat'
   /** LiveKit byte stream topic of files sent in the chat. */
   public static FILE_TOPIC: string = 'chat-file'
+  /** LiveKit data topic of reactions (👍, ❤️, ...). */
+  public static REACTION_TOPIC: string = 'reaction'
+  /**
+   * Participant attribute of a raised hand: when it went up (ms since 1970),
+   * '' when down. Attributes reach people who join later too.
+   */
+  public static HAND_ATTRIBUTE: string = 'hand'
   /** Error from the server when room.max_participants is reached. */
   private static ROOM_FULL_PATTERN: RegExp = /max participants|room is full/i
   /**
@@ -126,6 +138,33 @@ export class SfuCall extends EventDispatcherService {
   private infos: Map<string, string> = new Map<string, string>()
   private textEncoder: TextEncoder = new TextEncoder()
   private textDecoder: TextDecoder = new TextDecoder()
+  /** Last connection quality reported per identity ('' for this client). */
+  private qualities: Map<string, string> = new Map<string, string>()
+  /** Last raised-hand value reported per identity. */
+  private hands: Map<string, number> = new Map<string, number>()
+  /**
+   * When this user's hand went up (ms since 1970), 0 when down. Written
+   * again after a reconnect, so the hand keeps its place in line.
+   */
+  private handRaisedAt: number = 0
+  /** The camera / microphone publish in progress, if any. */
+  private localPublishing: Promise<void> = null
+  /** Last reaction sent, to space them out. */
+  private lastReactionAt: number = 0
+  /**
+   * The camera as a LiveKit track, published instead of the bare camera
+   * track so it can carry the background blur before and after joining.
+   */
+  private cameraLocal: LocalVideoTrack = null
+  /**
+   * The camera track inside cameraLocal: with blur on, LiveKit's
+   * mediaStreamTrack is the blurred copy, not the camera.
+   */
+  private cameraLocalSource: MediaStreamTrack = null
+  /** Background blur is on (or being turned on). */
+  private blurWanted: boolean = BackgroundBlur.isSupported() && BackgroundBlur.isWanted()
+  /** The blur change in progress, if any: one at a time. */
+  private blurSyncing: Promise<void> = Promise.resolve()
 
   constructor(findTileElement: TileElementLookup) {
     super()
@@ -231,6 +270,10 @@ export class SfuCall extends EventDispatcherService {
     this.registered.clear()
     this.sharing.clear()
     this.infos.clear()
+    this.qualities.clear()
+    this.hands.clear()
+    this.handRaisedAt = 0
+    this.localPublishing = null
     const room: Room = new sdk.Room({
       // Per-tile quality and pausing hidden videos: see attachVideo().
       adaptiveStream: true,
@@ -277,6 +320,7 @@ export class SfuCall extends EventDispatcherService {
     }
 
     await this.publishLocalTracks()
+    this.sendQuality('', String(this.room.localParticipant.connectionQuality || 'unknown'))
 
     this.room.remoteParticipants.forEach((participant: RemoteParticipant) => {
       this.registerParticipant(participant)
@@ -301,6 +345,12 @@ export class SfuCall extends EventDispatcherService {
   public setLocalStream(stream: MediaStream): void {
     this.localStream = stream
     this.cameraTrack = stream.getVideoTracks()[0]
+    if (this.cameraLocal && this.cameraLocalSource !== this.cameraTrack) {
+      this.dropCameraLocal()
+    }
+    if (this.blurWanted) {
+      this.syncBlur() // shows the blur in the join preview already
+    }
     if (this.isConnected()) {
       this.publishLocalTracks().catch((reason: any): void => {
         this.dispatchEvent(CallEvent.ERROR, `Publishing local media failed: ${reason}`)
@@ -471,6 +521,218 @@ export class SfuCall extends EventDispatcherService {
   }
 
   /**
+   * Sends a reaction to everyone. Only the emojis of Reactions.EMOJIS go out
+   * (and are shown when they come in), at most a few per second.
+   *
+   * @param {string} emoji
+   * @returns {boolean} false when not sent (too soon after the last one)
+   * @memberof SfuCall
+   */
+  public sendReaction(emoji: string): boolean {
+    const now: number = Date.now()
+    if (!this.isConnected() || !Reactions.isAllowed(emoji) || now - this.lastReactionAt < 250) {
+      return false
+    }
+    this.lastReactionAt = now
+    const payload = this.textEncoder.encode(JSON.stringify({ emoji }))
+    this.room.localParticipant
+      .publishData(payload, { reliable: true, topic: SfuCall.REACTION_TOPIC })
+      .catch((reason: any): void => {
+        Log.warn('SfuCall: reaction not sent', reason)
+      })
+    return true
+  }
+
+  /**
+   * Raises or lowers this user's hand, as a participant attribute: people
+   * who join later see it too, and it goes away when the user leaves.
+   *
+   * @param {boolean} raised
+   * @returns {Promise<void>}
+   * @memberof SfuCall
+   */
+  public async setHandRaised(raised: boolean): Promise<void> {
+    if (raised !== this.handRaisedAt > 0) {
+      this.handRaisedAt = raised ? Date.now() : 0
+    }
+    await this.writeHand()
+  }
+
+  /** Sends the hand state (once connected; Reconnected sends it again). */
+  private async writeHand(): Promise<void> {
+    if (!this.isConnected()) {
+      return
+    }
+    await this.room.localParticipant.setAttributes({
+      [SfuCall.HAND_ATTRIBUTE]: this.handRaisedAt > 0 ? String(this.handRaisedAt) : '',
+    })
+  }
+
+  /**
+   * Swaps the camera or microphone. Published tracks keep their publication
+   * (the others see no leave / join), and the new track's on / off state is
+   * the muted state.
+   *
+   * @param {MediaStreamTrack} oldTrack the track it replaces, or null
+   * @param {MediaStreamTrack} newTrack
+   * @memberof SfuCall
+   */
+  public async replaceLocalTrack(
+    oldTrack: MediaStreamTrack,
+    newTrack: MediaStreamTrack
+  ): Promise<void> {
+    if (!this.localStream) {
+      return
+    }
+    const isVideo: boolean = newTrack.kind === 'video'
+    if (isVideo) {
+      this.cameraTrack = newTrack
+      if (this.displayTrack) {
+        // The camera stays off while the screen is shared.
+        newTrack.enabled = false
+      } else {
+        MediaQuality.setContentHint(newTrack, false)
+      }
+    }
+    const publication: LocalTrackPublication = oldTrack ? this.findPublication(oldTrack) : null
+    if (oldTrack && this.localStream.getTrackById(oldTrack.id)) {
+      this.localStream.removeTrack(oldTrack)
+    }
+    this.localStream.addTrack(newTrack)
+    if (publication && publication.track) {
+      const isCamera: boolean = publication.track === this.cameraLocal
+      if (isCamera) {
+        this.cameraLocalSource = newTrack
+      }
+      // A running blur moves to the new camera (LiveKit restarts it).
+      await publication.track.replaceTrack(newTrack, { userProvidedTrack: true })
+      if (isCamera) {
+        this.showSelfView()
+      }
+    } else {
+      if (isVideo && this.cameraLocal) {
+        // Not published yet: LiveKit cannot swap it, so wrap the new camera.
+        this.dropCameraLocal()
+        if (this.blurWanted) {
+          this.syncBlur()
+        }
+      }
+      if (this.isConnected()) {
+        await this.publishLocalTracks()
+      }
+    }
+  }
+
+  /** Background blur can run in this browser. */
+  public canBlurBackground(): boolean {
+    return BackgroundBlur.isSupported()
+  }
+
+  /** Background blur is on (or being turned on). */
+  public isBackgroundBlurred(): boolean {
+    return this.blurWanted
+  }
+
+  /**
+   * Turns background blur on or off, for the join preview, the self view
+   * and what the others see; kept for the next call in this browser.
+   * Resolves when the change is done; when blur cannot start, it is off
+   * again and BACKGROUND_BLUR_FAILED was dispatched.
+   *
+   * @param {boolean} on
+   * @returns {Promise<void>}
+   * @memberof SfuCall
+   */
+  public setBackgroundBlur(on: boolean): Promise<void> {
+    on = on && BackgroundBlur.isSupported()
+    this.blurWanted = on
+    BackgroundBlur.remember(on)
+    return this.syncBlur()
+  }
+
+  /** Brings the camera's processor in line with blurWanted, one run at a time. */
+  private syncBlur(): Promise<void> {
+    const run = (): Promise<void> => this.doSyncBlur()
+    this.blurSyncing = this.blurSyncing.then(run, run)
+    return this.blurSyncing
+  }
+
+  private async doSyncBlur(): Promise<void> {
+    if (!this.cameraTrack || (!this.blurWanted && !this.cameraLocal)) {
+      return
+    }
+    let track: LocalVideoTrack = null
+    try {
+      await loadLiveKit()
+      track = this.getCameraLocal()
+      if (!track) {
+        return
+      }
+      const running: boolean = !!track.getProcessor()
+      if (this.blurWanted && !running) {
+        await track.setProcessor(await BackgroundBlur.createProcessor())
+      } else if (!this.blurWanted && running) {
+        await track.stopProcessor()
+      }
+    } catch (reason) {
+      Log.warn('SfuCall: background blur failed', reason)
+      const wanted: boolean = this.blurWanted
+      this.blurWanted = false
+      BackgroundBlur.remember(false)
+      if (track && track.getProcessor()) {
+        await track.stopProcessor().catch((): void => undefined)
+      }
+      if (wanted) {
+        this.dispatchEvent(CallEvent.BACKGROUND_BLUR_FAILED, String(reason))
+      }
+    }
+    this.showSelfView()
+  }
+
+  /** The LiveKit track of the current camera, made on first use. */
+  private getCameraLocal(): LocalVideoTrack {
+    const camera: MediaStreamTrack = this.cameraTrack
+    if (!camera || camera.readyState === 'ended') {
+      return null
+    }
+    if (!this.cameraLocal) {
+      // userProvidedTrack: LiveKit leaves stopping the camera to the page.
+      this.cameraLocal = new lk.LocalVideoTrack(camera, undefined, true)
+      this.cameraLocalSource = camera
+    }
+    return this.cameraLocal
+  }
+
+  /** Forgets the LiveKit track of a camera that is no longer used. */
+  private dropCameraLocal(): void {
+    const track: LocalVideoTrack = this.cameraLocal
+    this.cameraLocal = null
+    this.cameraLocalSource = null
+    if (track && track.getProcessor()) {
+      track.stopProcessor().catch((reason: any): void => {
+        Log.warn('SfuCall: stopping background blur failed', reason)
+      })
+    }
+  }
+
+  /** Tells the page which picture to show as the self view: blurred or not. */
+  private showSelfView(): void {
+    const camera: MediaStreamTrack = this.cameraTrack
+    if (!camera) {
+      return
+    }
+    const track: LocalVideoTrack = this.cameraLocal
+    const processor: any = track && this.cameraLocalSource === camera ? track.getProcessor() : null
+    const blurred: MediaStreamTrack = processor ? processor.processedTrack : null
+    this.dispatchEvent(CallEvent.LOCAL_SELF_VIEW, { camera, shown: blurred || camera })
+  }
+
+  /** The camera or microphone track a local track sends from. */
+  private sourceOf(track: LocalTrack): MediaStreamTrack {
+    return track === this.cameraLocal ? this.cameraLocalSource : track.mediaStreamTrack
+  }
+
+  /**
    * Leaves the room.
    *
    * @returns {Promise<any>}
@@ -479,6 +741,7 @@ export class SfuCall extends EventDispatcherService {
   public hangup(async: boolean = true): Promise<any> {
     this.isHangingUp = true
     this.registered.clear()
+    this.handRaisedAt = 0
     if (this.displayTrack) {
       this.displayTrack.stop()
       this.displayTrack = null
@@ -542,14 +805,27 @@ export class SfuCall extends EventDispatcherService {
     }
     let found: LocalTrackPublication = null
     this.room.localParticipant.trackPublications.forEach((publication: LocalTrackPublication) => {
-      if (publication.track && publication.track.mediaStreamTrack === track) {
+      if (publication.track && this.sourceOf(publication.track) === track) {
         found = publication
       }
     })
     return found
   }
 
-  private async publishLocalTracks(): Promise<void> {
+  /**
+   * Publishes the camera and microphone not published yet. One run at a
+   * time: connect and a device switch may both ask for it, and two runs at
+   * once would publish the same track twice.
+   */
+  private publishLocalTracks(): Promise<void> {
+    const run = (): Promise<void> => this.doPublishLocalTracks()
+    const previous: Promise<void> = this.localPublishing || Promise.resolve()
+    const next: Promise<void> = previous.then(run, run)
+    this.localPublishing = next.catch((): void => undefined)
+    return next
+  }
+
+  private async doPublishLocalTracks(): Promise<void> {
     if (!this.localStream || !this.isConnected()) {
       return
     }
@@ -557,7 +833,7 @@ export class SfuCall extends EventDispatcherService {
     const published: Set<string> = new Set<string>()
     participant.trackPublications.forEach((publication: LocalTrackPublication) => {
       if (publication.track) {
-        published.add(publication.track.mediaStreamTrack.id)
+        published.add(this.sourceOf(publication.track).id)
       }
     })
     const audio: MediaStreamTrack = this.localStream.getAudioTracks()[0]
@@ -573,8 +849,10 @@ export class SfuCall extends EventDispatcherService {
     if (this.cameraTrack && !published.has(this.cameraTrack.id)) {
       MediaQuality.setContentHint(this.cameraTrack, false)
       const options: TrackPublishOptions = { source: lk.Track.Source.Camera }
+      // As a LiveKit track: it keeps a blur set up before joining.
+      const camera: LocalVideoTrack = this.getCameraLocal()
       const publication: LocalTrackPublication = await participant.publishTrack(
-        this.cameraTrack,
+        camera || this.cameraTrack,
         options
       )
       if (!this.cameraTrack.enabled && !this.displayTrack) {
@@ -662,6 +940,17 @@ export class SfuCall extends EventDispatcherService {
       .on(RoomEvent.ParticipantNameChanged, (name: string, participant: Participant) => {
         updateInfo(participant)
       })
+      .on(RoomEvent.ParticipantAttributesChanged, (changed: Record<string, string>, participant: Participant) => {
+        if (participant && participant !== room.localParticipant) {
+          this.sendHand(participant as RemoteParticipant, false)
+        }
+      })
+      .on(RoomEvent.ConnectionQualityChanged, (quality: string, participant: Participant) => {
+        if (participant) {
+          const local: boolean = participant === room.localParticipant
+          this.sendQuality(local ? '' : participant.identity, quality)
+        }
+      })
       .on(RoomEvent.TrackMuted, (publication: TrackPublication, participant: Participant) => {
         updateInfo(participant)
       })
@@ -673,6 +962,8 @@ export class SfuCall extends EventDispatcherService {
       })
       .on(RoomEvent.ParticipantDisconnected, (participant: RemoteParticipant) => {
         this.infos.delete(participant.identity)
+        this.qualities.delete(participant.identity)
+        this.hands.delete(participant.identity)
         this.sharing.delete(participant.identity)
         if (this.registered.delete(participant.identity)) {
           this.dispatchEvent(CallEvent.REMOTE_HANGUP, participant.identity)
@@ -715,6 +1006,9 @@ export class SfuCall extends EventDispatcherService {
       })
       .on(RoomEvent.Reconnected, () => {
         this.dispatchEvent(CallEvent.STATUS_MESSAGE, 'Reconnected.')
+        // A change made while reconnecting was not sent, and a resumed
+        // session may have lost the attribute: send the current state.
+        this.writeHand().catch((): void => undefined)
       })
       .on(RoomEvent.Disconnected, (reason?: DisconnectReason) => {
         Log.log('SfuCall: disconnected', reason)
@@ -743,6 +1037,39 @@ export class SfuCall extends EventDispatcherService {
     options.displayName = participant.name || ''
     this.dispatchEvent(CallEvent.REMOTE_CLIENT_REGISTERED, options)
     this.sendParticipantInfo(participant)
+    this.sendHand(participant, true)
+    this.sendQuality(identity, String(participant.connectionQuality || 'unknown'))
+  }
+
+  /** A raised or lowered hand, when it changed. */
+  private sendHand(participant: RemoteParticipant, initial: boolean): void {
+    if (!this.registered.has(participant.identity)) {
+      return // registerParticipant sends it
+    }
+    const value: string = (participant.attributes || {})[SfuCall.HAND_ATTRIBUTE] || ''
+    const raisedAt: number = /^\d{1,15}$/.test(value) ? Number(value) : 0
+    if ((this.hands.get(participant.identity) || 0) === raisedAt) {
+      return
+    }
+    this.hands.set(participant.identity, raisedAt)
+    this.dispatchEvent(CallEvent.REMOTE_HAND, {
+      sessionId: participant.identity,
+      from: this.nameOf(participant.identity),
+      raisedAt,
+      initial,
+    })
+  }
+
+  /** Connection quality of a participant ('' = this client), when it changed. */
+  private sendQuality(identity: string, quality: string): void {
+    if (identity && !this.registered.has(identity)) {
+      return
+    }
+    if (this.qualities.get(identity) === quality) {
+      return
+    }
+    this.qualities.set(identity, quality)
+    this.dispatchEvent(CallEvent.CONNECTION_QUALITY, { sessionId: identity, quality })
   }
 
   /** Name and muted state for the participant's tile, when they changed. */
@@ -853,6 +1180,7 @@ export class SfuCall extends EventDispatcherService {
     const element: HTMLMediaElement = track.attach()
     element.setAttribute(SfuCall.SCREEN_AUDIO_ATTRIBUTE, '')
     element.style.display = 'none'
+    DeviceChoice.applySpeaker(element)
     document.body.appendChild(element)
     this.screenAudio.set(trackSid, element)
   }
@@ -885,6 +1213,10 @@ export class SfuCall extends EventDispatcherService {
   }
 
   private onDataReceived(payload: Uint8Array, topic?: string, participant?: RemoteParticipant): void {
+    if (topic === SfuCall.REACTION_TOPIC) {
+      this.onReaction(payload, participant)
+      return
+    }
     if (topic !== SfuCall.CHAT_TOPIC) {
       return
     }
@@ -898,6 +1230,25 @@ export class SfuCall extends EventDispatcherService {
       }
     } catch (reason) {
       Log.warn('SfuCall: bad data message', reason)
+    }
+  }
+
+  /** A reaction from someone: only known emojis are passed on. */
+  private onReaction(payload: Uint8Array, participant?: RemoteParticipant): void {
+    if (!participant || payload.length > 200) {
+      return
+    }
+    try {
+      const message: any = JSON.parse(this.textDecoder.decode(payload))
+      if (message && Reactions.isAllowed(message.emoji)) {
+        this.dispatchEvent(CallEvent.REMOTE_REACTION, {
+          sessionId: participant.identity,
+          from: this.nameOf(participant.identity),
+          emoji: message.emoji,
+        })
+      }
+    } catch (reason) {
+      Log.warn('SfuCall: bad reaction', reason)
     }
   }
 

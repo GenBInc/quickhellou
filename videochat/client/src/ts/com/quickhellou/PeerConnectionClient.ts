@@ -209,6 +209,28 @@ export class PeerConnectionClient extends FormService {
   }
 
   /**
+   * Sends another camera or microphone track in place of the current one of
+   * the same kind.
+   *
+   * @public
+   * @param {MediaStreamTrack} track
+   * @memberof PeerConnectionClient
+   */
+  public replaceSenderTrack(track: MediaStreamTrack): void {
+    if (!BaseUtils.isObjectDefined(this.peerConnection)) {
+      return
+    }
+    this.peerConnection.getSenders().forEach((sender: RTCRtpSender) => {
+      if (sender.track && sender.track.kind === track.kind) {
+        sender
+          .replaceTrack(track)
+          .then(() => this.applyQualitySettings())
+          .catch(() => Log.warn('Replace track failure.'))
+      }
+    })
+  }
+
+  /**
    * Returns peer connection stats.
    *
    * @public

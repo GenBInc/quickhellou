@@ -31,6 +31,29 @@ git.
   in the chat and open large. Files go straight to the others through the SFU,
   up to 25 MB each, and are never stored on the server. While the chat is
   closed, a new message shows a short preview and a count on the chat button.
+- A join screen for people opening a link: camera preview, microphone and
+  camera on / off, a microphone level meter, the name others will see, and the
+  camera, microphone and speaker to use (with a test sound). The choice is
+  kept for the next calls, and Settings in the new "More" menu changes the
+  devices during the call.
+- Raise hand: a ✋ on your tile, numbered in the order hands went up, and a
+  count above the tiles; people who join later see it too. Reactions
+  (👍 👏 ❤️ 😂 😮 🎉) float up over the call with the sender's name.
+- Connection bars on every tile, and a note when your own connection is weak.
+- Picture-in-picture (More menu or P): the speaker or the shared screen
+  floats over other tabs and apps, and follows whoever speaks.
+- Background blur in group calls (join screen, More menu or B): the room
+  behind you is blurred on your own device before the video goes out. The
+  blur engine (MediaPipe, about 10 MB, then cached) and its model are served
+  by this server, not a CDN, and load only when blur is first turned on. The
+  choice is kept for the next calls; offered in browsers with WebGL2 and
+  WebCodecs (Chrome, Edge, recent Safari and Firefox).
+- Keyboard shortcuts: M microphone, V camera, hold Space to talk while muted,
+  C chat, H hand, E reactions, P picture-in-picture, B background blur, ? for
+  the list.
+- A QR code of the room link in the invitation, to join from a phone; on
+  phones, "Switch camera" (front / back) in the More menu.
+- Fixed: when a third person joined, your own small video could go black.
 - The LiveKit SDK loads only when a call starts, so the page opens faster.
 - Joining retries briefly when two people race for the last place in a room.
 - Fixed: in the built (minified) client, joining a group call failed, so after

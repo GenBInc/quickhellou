@@ -26,6 +26,11 @@ export class DisplayName {
     }
   }
 
+  /** The page link sets the name (?name=), which wins over a typed one. */
+  public static hasUrlName(): boolean {
+    return !!DisplayName.fromUrl()
+  }
+
   /** Remembers the name for the next calls; returns it cleaned. */
   public static save(name: string): string {
     const cleaned: string = DisplayName.clean(name)

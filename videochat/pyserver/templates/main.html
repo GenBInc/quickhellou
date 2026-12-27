@@ -174,19 +174,19 @@
             </div>
             <div class="icons hidden">
               <div class="mute-audio"
-                aria-label="Audio"
+                aria-label="Microphone (M)"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
               </div>
               <div class="mute-video"
-                aria-label="Video"
+                aria-label="Camera (V)"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
               </div>
               <div class="button--chat-window"
-                aria-label="Chat"
+                aria-label="Chat (C)"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
@@ -202,11 +202,18 @@
             </div>
           </div>
           <!-- end of Video Controls -->
-          <!-- Confirm Join -->
+          <!-- Confirm Join: preview, name and devices (PreJoin.ts) -->
           <div class="confirm-join-div hidden">
-            <div>Ready to join
-              <span class="confirm-join-room-span"></span>?</div>
-            <button class="button confirm-join-button">Join</button>
+            <div class="prejoin">
+              <p class="prejoin__title">Ready to join<span class="confirm-join-room-span"></span>?</p>
+              <div class="prejoin__stage">
+                <video class="prejoin__preview" autoplay playsinline muted></video>
+                <span class="prejoin__camera-off">Your camera is off</span>
+                <div class="prejoin__toggles"></div>
+              </div>
+              <div class="prejoin__setup"></div>
+              <button class="button confirm-join-button">Join now</button>
+            </div>
           </div>
           <!-- end of Confirm Join -->
           <!-- Waiting -->
@@ -220,6 +227,12 @@
               <a class="room-link-href-waiting overlay-waiting-content__link link" href="{{ room_link }}">
                 {{ room_link }}
               </a>
+
+              <!-- QR code of the link (InviteQr.ts) -->
+              <div class="invite-qr" hidden>
+                <div class="invite-qr__code"></div>
+                <p class="invite-qr__text">Scan to join from a phone</p>
+              </div>
 
               <div class="invite-waiting-row">
                 <div class="df df-c df-col invite-waiting-row--top">

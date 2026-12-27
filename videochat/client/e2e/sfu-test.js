@@ -75,7 +75,9 @@ async function waitFor(page, fn, arg, ms = 20000) {
   check('LiveKit SDK came as its own chunk', chunks.length === 1, chunks)
   const main = fs.readFileSync('/dist/js/quickhellou.js', 'utf8')
   const appChunks = fs.readdirSync('/dist/js/chunks')
-  check('App bundle has no LiveKit SDK; it is in dist/js/chunks', !/livekit-client|RoomEvent\.ParticipantConnected|"participantConnected"/.test(main) && appChunks.length === 1 && /^\w+\.[0-9a-f]{8}\.js$/.test(appChunks[0]) && /RoomEvent|participantConnected/.test(fs.readFileSync('/dist/js/chunks/' + appChunks[0], 'utf8')), { mainKB: Math.round(main.length / 1024), appChunks })
+  // Chunks: the LiveKit SDK, and the QR code library of the invitation (InviteQr.ts).
+  const sdkChunks = appChunks.filter((name) => /RoomEvent|participantConnected/.test(fs.readFileSync('/dist/js/chunks/' + name, 'utf8')))
+  check('App bundle has no LiveKit SDK; it is in dist/js/chunks', !/livekit-client|RoomEvent\.ParticipantConnected|"participantConnected"/.test(main) && sdkChunks.length === 1 && appChunks.every((name) => /^\w+\.[0-9a-f]{8}\.js$/.test(name)), { mainKB: Math.round(main.length / 1024), appChunks })
 
   await b.evaluate(() => call.broadcast('text_chat_message', 'hello <b>A</b>'))
   const chat = await waitFor(a, () => chat.length ? chat : null)

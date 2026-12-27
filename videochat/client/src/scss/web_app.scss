@@ -7,3 +7,5 @@
 @import 'app/components';
 @import 'app/text-chat';
 @import 'trumps';
+// After trumps: it restyles the join box.
+@import 'app/call-extras';

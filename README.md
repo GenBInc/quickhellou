@@ -43,8 +43,18 @@ Try it at [qhellou.com](https://qhellou.com). Current release: **2.0.0**
 - **Names and mute indicators** on every video tile; rename yourself during the
   call.
 - **Grid and speaker views**, pinning, works on desktop and phone
-- **Chat with files and pictures**: paste (Ctrl+V), drop or attach, up to 25 MB, sent directly to the others in the call and never stored
   browsers.
+- **Chat with files and pictures**: paste (Ctrl+V), drop or attach, up to
+  25 MB, sent directly to the others in the call and never stored.
+- **Join screen**: check your camera and microphone (with a level meter),
+  pick the camera, microphone and speaker, and set your name before joining.
+  Devices can be switched during the call too.
+- **Raise hand and reactions** (👍 👏 ❤️ 😂 😮 🎉), and connection bars on every
+  tile.
+- **Background blur**, processed on your own device, with nothing loaded from
+  third parties.
+- **Picture-in-picture**, keyboard shortcuts (M, V, hold Space to talk, ...),
+  a QR code to join from a phone, and front / back camera switching on phones.
 - **Steady connections**: calls recover from short network drops, and TURN on
   port 443 helps on restrictive networks.
 
@@ -67,6 +77,8 @@ Try it at [qhellou.com](https://qhellou.com). Current release: **2.0.0**
 
 - Group calls of up to 30 people through a LiveKit SFU, with its own TURN server.
 - Names, mute indicators, screen sharing with tab sound, faster page loads.
+- A new chat with files and pictures; a join screen with device checks; raise
+  hand, reactions, background blur, picture-in-picture and keyboard shortcuts.
 - Signed access tokens for every room; apps reachable only through Apache.
 - Video chat on Django 5.2 LTS.
 - Scripts to build, deploy, read logs and audit the server, reading `prod.env`.

@@ -1,0 +1,730 @@
+// Join screen, raise hand, reactions, More menu, settings, shortcuts, QR
+// code, connection bars (PreJoin.ts, CallControls.ts, Reactions.ts, ...).
+// Imported after trumps.scss: it restyles the old confirm-join box.
+
+$extra-ink: #1d2340;
+$extra-muted: #6b7290;
+$extra-line: #dfe3ee;
+$extra-hand: #fce509;
+$extra-good: #3ddc84;
+$extra-weak: #ffb020;
+$extra-bad: #ff5252;
+
+@function qh-icon($paths, $color: '%23ffffff') {
+  @return url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#{$color}' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E#{$paths}%3C/svg%3E");
+}
+
+// --- Call buttons ---------------------------------------------------------------
+
+.button--hand {
+  transition: 200ms;
+  background-image: qh-icon("%3Cpath d='M18 11V6a2 2 0 0 0-4 0'/%3E%3Cpath d='M14 10V4a2 2 0 0 0-4 0v2'/%3E%3Cpath d='M10 10.5V6a2 2 0 0 0-4 0v8'/%3E%3Cpath d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15'/%3E");
+}
+
+.icons div.button--hand.is-raised {
+  background-color: $extra-hand;
+  background-image: qh-icon("%3Cpath d='M18 11V6a2 2 0 0 0-4 0' stroke='%231d2340'/%3E%3Cpath d='M14 10V4a2 2 0 0 0-4 0v2' stroke='%231d2340'/%3E%3Cpath d='M10 10.5V6a2 2 0 0 0-4 0v8' stroke='%231d2340'/%3E%3Cpath d='M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15' stroke='%231d2340'/%3E");
+}
+
+.button--react {
+  transition: 200ms;
+  background-image: qh-icon("%3Ccircle cx='12' cy='12' r='10'/%3E%3Cpath d='M8 14s1.5 2 4 2 4-2 4-2'/%3E%3Cline x1='9' y1='9' x2='9.01' y2='9'/%3E%3Cline x1='15' y1='9' x2='15.01' y2='9'/%3E");
+}
+
+.button--more {
+  transition: 200ms;
+  background-image: qh-icon("%3Ccircle cx='5' cy='12' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='12' cy='12' r='1.2' fill='%23ffffff'/%3E%3Ccircle cx='19' cy='12' r='1.2' fill='%23ffffff'/%3E");
+}
+
+.icons div.is-open {
+  background-color: $color--dark-blue;
+}
+
+// No tooltip over an open menu.
+.icons div.is-open::before,
+.icons div.is-open::after {
+  display: none;
+}
+
+.icons > div:focus-visible {
+  outline: 3px solid $extra-hand;
+  outline-offset: 2px;
+}
+
+// Up to eight round buttons have to fit a phone's width.
+@media (max-width: $s-xs) {
+  .icons > div {
+    width: 44px;
+    height: 44px;
+    margin-left: 4px;
+    margin-right: 4px;
+  }
+}
+
+// --- Menus over the buttons ----------------------------------------------------
+
+.call-menu {
+  position: absolute;
+  z-index: 8;
+  left: 50%;
+  bottom: calc(13vh + 74px);
+  transform: translateX(-50%);
+  padding: 6px;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, .35);
+  animation: call-menu-in .14s ease-out;
+}
+
+.call-menu[hidden] {
+  display: none;
+}
+
+@keyframes call-menu-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.call-menu--reactions {
+  display: flex;
+  gap: 2px;
+}
+
+.call-menu__emoji {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  font-size: 28px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform .12s ease, background-color .12s ease;
+}
+
+.call-menu__emoji:hover,
+.call-menu__emoji:focus-visible {
+  background: #eef2ff;
+  transform: scale(1.18);
+  outline: none;
+}
+
+.call-menu__emoji:active {
+  transform: scale(.95);
+}
+
+.call-menu--more {
+  display: flex;
+  flex-direction: column;
+  min-width: 220px;
+}
+
+.call-menu__item {
+  padding: 11px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: $extra-ink;
+  font: inherit;
+  font-size: .95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.call-menu__item:hover,
+.call-menu__item:focus-visible {
+  background: #eef2ff;
+  outline: none;
+}
+
+.call-menu__item[hidden] {
+  display: none;
+}
+
+.call-menu__item:disabled {
+  color: $extra-muted;
+  cursor: progress;
+}
+
+// Background blur: a check mark while it is on (role menuitemcheckbox).
+.call-menu__item--blur.is-on::after {
+  content: '\2713';
+  float: right;
+  margin-left: 12px;
+  color: $color--cornflower-blue;
+  font-weight: 700;
+}
+
+@media (max-width: $s-xs) {
+  .call-menu {
+    bottom: calc(13vh + 56px);
+  }
+
+  .call-menu__emoji {
+    width: 44px;
+    height: 44px;
+    font-size: 25px;
+  }
+}
+
+// --- Reactions and notes rising on the right ------------------------------------
+
+.reaction-lane {
+  position: absolute;
+  z-index: 7;
+  right: 16px;
+  bottom: 18vh;
+  width: 240px;
+  height: 0;
+  pointer-events: none;
+}
+
+.reaction-bubble {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 240px;
+  padding: 4px 12px 4px 6px;
+  border-radius: 22px;
+  background: rgba(0, 0, 0, .6);
+  color: #ffffff;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.reaction-bubble__emoji {
+  font-size: 28px;
+  line-height: 1;
+}
+
+.reaction-bubble__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.reaction-bubble--float {
+  animation: reaction-rise 4.2s ease-out forwards;
+}
+
+.reaction-bubble--note {
+  --drift: 0px;
+  animation: reaction-rise 4.2s ease-out forwards;
+  background: rgba(29, 35, 64, .92);
+}
+
+@keyframes reaction-rise {
+  0% { opacity: 0; transform: translate(0, 0) scale(.6); }
+  8% { opacity: 1; transform: translate(0, -12px) scale(1); }
+  75% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--drift, 0px), -42vh) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reaction-bubble--float,
+  .reaction-bubble--note {
+    animation: reaction-fade 4.2s linear forwards;
+  }
+
+  @keyframes reaction-fade {
+    0%, 85% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+}
+
+// --- Status line ("Your connection is weak", hold to talk) ----------------------
+
+.call-notice {
+  position: absolute;
+  z-index: 7;
+  top: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 7px 16px;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, .78);
+  color: #ffffff;
+  font-size: .9rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+.call-notice[hidden] {
+  display: none;
+}
+
+// --- Tiles: raised hand and connection bars -------------------------------------
+
+.remote-video-label__hand {
+  display: none;
+  flex: 0 0 auto;
+  padding: 0 6px;
+  border-radius: 9px;
+  background: $extra-hand;
+  color: $extra-ink;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
+.remote-video-wrap.is-hand-raised .remote-video-label__hand {
+  display: inline-block;
+}
+
+.remote-video-wrap.is-hand-raised .remote-video {
+  border-color: $extra-hand;
+}
+
+.remote-video-label__quality {
+  display: none;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 1px;
+  height: 12px;
+  margin-left: 2px;
+}
+
+.remote-video-wrap[data-quality] .remote-video-label__quality {
+  display: inline-flex;
+}
+
+.remote-video-label__quality i {
+  display: block;
+  width: 3px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, .3);
+}
+
+.remote-video-label__quality i:nth-child(1) { height: 5px; }
+.remote-video-label__quality i:nth-child(2) { height: 8px; }
+.remote-video-label__quality i:nth-child(3) { height: 12px; }
+
+.remote-video-wrap[data-quality='excellent'] .remote-video-label__quality i,
+.remote-video-wrap[data-quality='good'] .remote-video-label__quality i:nth-child(-n + 2) {
+  background: $extra-good;
+}
+
+.remote-video-wrap[data-quality='poor'] .remote-video-label__quality i:nth-child(1) {
+  background: $extra-weak;
+}
+
+.remote-video-wrap[data-quality='lost'] .remote-video-label__quality i:nth-child(1) {
+  background: $extra-bad;
+}
+
+.video-layout-bar__hands {
+  padding: 4px 10px;
+  border-radius: 14px;
+  background: $extra-hand;
+  color: $extra-ink;
+  font-weight: 700;
+  cursor: default;
+}
+
+// --- Dialogs: settings, keyboard shortcuts --------------------------------------
+
+.call-dialog {
+  position: fixed;
+  z-index: 1000;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(10, 14, 32, .55);
+}
+
+.call-dialog[hidden] {
+  display: none;
+}
+
+.call-dialog__card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  padding: 22px 24px 24px;
+  border-radius: 18px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+  color: $extra-ink;
+  animation: call-dialog-in .16s ease-out;
+}
+
+@keyframes call-dialog-in {
+  from { opacity: 0; transform: scale(.97); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.call-dialog__title {
+  margin: 0 0 16px;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.call-dialog__close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: $extra-muted;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.call-dialog__close:hover {
+  background: #eef2ff;
+  color: $extra-ink;
+}
+
+.shortcuts-help__list {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 10px 16px;
+  align-items: center;
+  margin: 0;
+}
+
+.shortcuts-help__list dt,
+.shortcuts-help__list dd {
+  margin: 0;
+}
+
+.shortcuts-help__list kbd {
+  display: inline-block;
+  min-width: 34px;
+  padding: 3px 8px;
+  border: 1px solid $extra-line;
+  border-bottom-width: 3px;
+  border-radius: 7px;
+  background: #f6f7fb;
+  color: $extra-ink;
+  font-family: inherit;
+  font-size: .85rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+// --- Camera, microphone and speaker ----------------------------------------------
+
+.device-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  color: $extra-ink;
+  font-size: .95rem;
+}
+
+.device-settings [hidden] {
+  display: none !important;
+}
+
+.device-settings__row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  // elements.scss makes every label click-through
+  pointer-events: auto;
+  white-space: normal;
+}
+
+.device-settings__label {
+  color: $extra-muted;
+  font-size: .8rem;
+  font-weight: 600;
+}
+
+.device-settings__select,
+.prejoin__name-input {
+  width: 100%;
+  min-width: 0;
+  padding: 9px 10px;
+  border: 1px solid $extra-line;
+  border-radius: 10px;
+  background: #ffffff;
+  color: $extra-ink;
+  font: inherit;
+  font-size: .95rem;
+}
+
+.device-settings__select:focus,
+.prejoin__name-input:focus {
+  border-color: $color--cornflower-blue;
+  outline: 2px solid rgba(66, 133, 244, .25);
+}
+
+.device-settings__speaker {
+  display: flex;
+  gap: 8px;
+}
+
+.device-settings__test {
+  flex: 0 0 auto;
+  padding: 0 14px;
+  border: 1px solid $extra-line;
+  border-radius: 10px;
+  background: #f6f7fb;
+  color: $extra-ink;
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+}
+
+.device-settings__test:hover {
+  border-color: $color--cornflower-blue;
+}
+
+.device-settings__meter {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: -4px;
+}
+
+.mic-meter {
+  flex: 0 0 96px;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: #e6e9f2;
+}
+
+.mic-meter__bar {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: $extra-good;
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 60ms linear;
+}
+
+.device-settings__hint {
+  color: $extra-muted;
+  font-size: .8rem;
+}
+
+.device-settings__error {
+  margin: 0;
+  color: $color--red-orange;
+  font-size: .85rem;
+}
+
+// --- Join screen ----------------------------------------------------------------
+
+.confirm-join-div {
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  overflow-y: auto;
+  background: rgba(10, 14, 32, .78);
+  text-align: left;
+  box-sizing: border-box;
+}
+
+.prejoin {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(440px, 100%);
+  margin: auto;
+  padding: 20px;
+  border-radius: 20px;
+  background: #ffffff;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .35);
+  color: $extra-ink;
+}
+
+.confirm-join-div .prejoin__title {
+  margin: 0;
+  color: $extra-ink;
+  font-size: 1.25rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.prejoin__stage {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 14px;
+  background: $extra-ink;
+}
+
+.prejoin__preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.prejoin__camera-off {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: none;
+  transform: translate(-50%, -80%);
+  color: rgba(255, 255, 255, .8);
+  font-size: .95rem;
+}
+
+.confirm-join-div.is-camera-off .prejoin__preview {
+  visibility: hidden;
+}
+
+.confirm-join-div.is-camera-off .prejoin__camera-off {
+  display: block;
+}
+
+.prejoin__toggles {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  display: flex;
+  gap: 12px;
+  transform: translateX(-50%);
+}
+
+.prejoin__toggle {
+  width: 46px;
+  height: 46px;
+  border: 0;
+  border-radius: 50%;
+  background-color: $color--cornflower-blue;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 50% 50%;
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, .15);
+  cursor: pointer;
+}
+
+.prejoin__toggle:hover {
+  background-color: $color--dark-blue;
+}
+
+.prejoin__toggle:disabled {
+  opacity: .45;
+  cursor: default;
+}
+
+.prejoin__toggle.is-off {
+  background-color: #f44336;
+}
+
+.prejoin__toggle--mic {
+  background-image: url('/static/images/sound.svg');
+}
+
+.prejoin__toggle--mic.is-off {
+  background-image: url('/static/images/no-sound.svg');
+}
+
+.prejoin__toggle--cam {
+  background-image: url('/static/images/camera.svg');
+}
+
+.prejoin__toggle--cam.is-off {
+  background-image: url('/static/images/no-camera.svg');
+}
+
+.prejoin__toggle--blur {
+  background-image: qh-icon("%3Ccircle cx='12' cy='9' r='3.2'/%3E%3Cpath d='M5.8 20a6.2 6.2 0 0 1 12.4 0'/%3E%3Cg fill='%23ffffff' stroke='none'%3E%3Ccircle cx='3.5' cy='4' r='1.1'/%3E%3Ccircle cx='3.5' cy='10' r='1.1'/%3E%3Ccircle cx='3.5' cy='16' r='1.1'/%3E%3Ccircle cx='20.5' cy='4' r='1.1'/%3E%3Ccircle cx='20.5' cy='10' r='1.1'/%3E%3Ccircle cx='20.5' cy='16' r='1.1'/%3E%3Ccircle cx='12' cy='2.5' r='1.1'/%3E%3C/g%3E");
+}
+
+.prejoin__toggle--blur[hidden] {
+  display: none;
+}
+
+.prejoin__toggle--blur.is-on {
+  background-color: $extra-hand;
+  background-image: qh-icon("%3Ccircle cx='12' cy='9' r='3.2'/%3E%3Cpath d='M5.8 20a6.2 6.2 0 0 1 12.4 0'/%3E%3Cg fill='%231d2340' stroke='none'%3E%3Ccircle cx='3.5' cy='4' r='1.1'/%3E%3Ccircle cx='3.5' cy='10' r='1.1'/%3E%3Ccircle cx='3.5' cy='16' r='1.1'/%3E%3Ccircle cx='20.5' cy='4' r='1.1'/%3E%3Ccircle cx='20.5' cy='10' r='1.1'/%3E%3Ccircle cx='20.5' cy='16' r='1.1'/%3E%3Ccircle cx='12' cy='2.5' r='1.1'/%3E%3C/g%3E", '%231d2340');
+}
+
+.prejoin__toggle--blur.is-busy {
+  animation: prejoin-busy 1s ease-in-out infinite alternate;
+}
+
+@keyframes prejoin-busy {
+  to {
+    opacity: .55;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .prejoin__toggle--blur.is-busy {
+    animation: none;
+  }
+}
+
+.prejoin__setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.prejoin .confirm-join-button {
+  width: 100%;
+  padding: 12px 25px;
+  font-size: 1.15rem;
+}
+
+@media (max-width: $s-xs) {
+  .confirm-join-div {
+    padding: 10px;
+  }
+
+  .prejoin {
+    gap: 12px;
+    padding: 14px;
+  }
+}
+
+// --- QR code in the invitation --------------------------------------------------
+
+.invite-qr {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 14px 0 4px;
+}
+
+.invite-qr[hidden] {
+  display: none;
+}
+
+.invite-qr__code svg {
+  display: block;
+  width: 136px;
+  height: 136px;
+  border-radius: 10px;
+}
+
+.overlay-waiting p.invite-qr__text {
+  margin: 0;
+  font-size: .85rem;
+  opacity: .85;
+}
+
+// On the phone itself a QR code has no use, and there is little room.
+@media (max-width: 599px) {
+  .invite-qr {
+    display: none !important;
+  }
+}

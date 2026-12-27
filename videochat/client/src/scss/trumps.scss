@@ -379,7 +379,8 @@ div.privacy a {
   z-index: 5;
 }
 
-.confirm-join-div div {
+// Only the title: the join screen holds other boxes (PreJoin.ts).
+.confirm-join-div .prejoin__title {
   font-size: 1.5em;
   margin-bottom: 10px;
   color: white;

@@ -38,6 +38,12 @@ module.exports = (env) => {
   config.resolve = {
     extensions: ['.ts', '.js', '.scss'],
     modules: [path.join(__dirname, 'ts/'), 'node_modules'],
+    alias: {
+      // Its CommonJS build: it then gets the same livekit-client file as the
+      // app (require: the UMD build). Its ESM build would import the ESM one,
+      // and the background blur chunk would carry a second copy of the SDK.
+      '@livekit/track-processors$': getPath('node_modules/@livekit/track-processors/dist/index.js'),
+    },
   }
   config.module = {
     rules: [
