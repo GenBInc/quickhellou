@@ -1,0 +1,61 @@
+// Shell of the app pages (home, call, scheduler): full-height layout and the
+// spinner shown until the bundle has started (the bundle adds .js-visible to
+// div.main and removes div.loader). Only on <html class="app-shell">: text
+// pages scroll normally.
+
+.app-shell {
+  &,
+  body,
+  main {
+    padding: 0;
+    margin: 0;
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+
+    @media (min-width: $s-lg) {
+      height: 100%;
+      overflow-y: hidden;
+    }
+  }
+
+  body *,
+  body::before,
+  body::after {
+    box-sizing: border-box;
+  }
+
+  // Hidden until the app is ready (.js-visible in elements.scss).
+  div.main {
+    opacity: 0;
+  }
+}
+
+div.loader,
+div.loader::after {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+div.loader {
+  position: fixed;
+  top: calc(50% - 24px);
+  left: calc(50% - 24px);
+  z-index: 1;
+  margin: auto;
+  font-size: .25rem;
+  text-indent: -9999em;
+  border-top: .3em solid #001588;
+  border-right: .3em solid #80d100;
+  border-bottom: .3em solid #001588;
+  border-left: .3em solid #80d100;
+  transform: translateZ(0);
+  animation: app-shell-spin 1.1s infinite linear;
+}
+
+@keyframes app-shell-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

@@ -1,5 +1,8 @@
+// Styles of the call page and the text pages (css/quickhellou.css).
+// The landing page adds its own on top: home.scss (css/home.css).
 @import 'settings';
 @import 'tools';
+@import 'base/app-shell';
 @import 'generic';
 @import 'elements';
 @import 'objects';
@@ -9,3 +12,4 @@
 @import 'trumps';
 // After trumps: it restyles the join box.
 @import 'app/call-extras';
+@import 'app/footer-version';

@@ -55,6 +55,11 @@ git.
   phones, "Switch camera" (front / back) in the More menu.
 - Fixed: when a third person joined, your own small video could go black.
 - The LiveKit SDK loads only when a call starts, so the page opens faster.
+- Video chat pages: templates hold markup only. They share one base layout
+  (`base.html`, `layouts/subpage.html`), and their styles and scripts moved
+  into SCSS and TypeScript files built by webpack (the landing page gets its
+  own `home.css`). Text pages no longer load the call app's JavaScript and
+  allow pinch zoom again. See docs/videochat.md.
 - Joining retries briefly when two people race for the last place in a room.
 - Fixed: in the built (minified) client, joining a group call failed, so after
   "Join" the invitation overlay never appeared. The old minifier broke the

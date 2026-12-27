@@ -1,0 +1,20 @@
+/* Release number in the call footer (VERSION, CHANGELOG.md). */
+a.footer__version {
+  display: none;
+  margin-right: 20px;
+  color: rgba(255, 255, 255, .65);
+  font-size: .75rem;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+a.footer__version:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+@media (min-width: 768px) {
+  a.footer__version {
+    display: block;
+  }
+}

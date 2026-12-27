@@ -306,7 +306,7 @@ git push origin v2.0.0
 
 | Topic | File |
 |---|---|
-| Video chat settings | [docs/videochat.md](docs/videochat.md) |
+| Video chat settings and front-end structure | [docs/videochat.md](docs/videochat.md) |
 | Console settings | [docs/console.md](docs/console.md) |
 | LiveKit: calls, ports, TURN, setup, load tests | [docs/livekit.md](docs/livekit.md) |
 | Let's Encrypt certificates | [docs/letsencrypt.md](docs/letsencrypt.md) |

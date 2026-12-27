@@ -1,17 +1,26 @@
-import "../scss/web_app.scss";
+import '../scss/home.scss'
 
-import { Log } from "./com/genb/base/utils/Log";
-import { HTMLUtils } from "./com/genb/base/utils/HTMLUtils";
-import { HomeController } from "./com/quickhellou/home/controller/HomeController";
+import { Log } from './com/genb/base/utils/Log'
+import { HTMLUtils } from './com/genb/base/utils/HTMLUtils'
+import { Analytics } from './com/quickhellou/Analytics'
+import { HomeController } from './com/quickhellou/home/controller/HomeController'
+import { ScrollReveal } from './com/quickhellou/home/ScrollReveal'
+import { WhatsNew } from './com/quickhellou/home/WhatsNew'
+
+// Landing page (home_template.html). The bundle is deferred: the document is
+// parsed when this runs.
+Analytics.start()
+WhatsNew.init()
+ScrollReveal.init()
 
 try {
-  window.addEventListener("load", (): void => {
-    const homeController: HomeController = new HomeController();
-    homeController.init();
-    const loader: HTMLElement = HTMLUtils.get("div.loader");
-    loader.remove();
-    HTMLUtils.get("div.main").classList.add("js-visible");
-  });
+  window.addEventListener('load', (): void => {
+    const homeController: HomeController = new HomeController()
+    homeController.init()
+    const loader: HTMLElement = HTMLUtils.get('div.loader')
+    loader.remove()
+    HTMLUtils.get('div.main').classList.add('js-visible')
+  })
 } catch (error) {
-  Log.warn(error);
+  Log.warn(error)
 }

@@ -5,6 +5,7 @@ import { Log } from './com/genb/base/utils/Log'
 import { StringUtils } from './com/genb/base/utils/StringUtils'
 import { AppController } from './com/quickhellou/AppController'
 import { AppControllerEvent } from './com/quickhellou/AppControllerEvent'
+import { Analytics } from './com/quickhellou/Analytics'
 
 import 'expose-loader?exposes=videochat!./comProxy'
 
@@ -34,6 +35,8 @@ window.addEventListener('orientationchange', updateAppViewportHeight)
 if ((window as any).visualViewport) {
   ;(window as any).visualViewport.addEventListener('resize', updateAppViewportHeight)
 }
+
+Analytics.start()
 
 window.addEventListener('load', (): void => {
   preinit()

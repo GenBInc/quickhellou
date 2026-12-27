@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load static %}
+{# Text pages (contact, policy, terms, problem, room full): logo, a heading #}
+{# and content. Styles only (.subpage in quickhellou.css), no scripts.      #}
+
+{% block body_attrs %} class="subpage"{% endblock %}
+
+{% block body %}
+  <div class="subpage--wrap">
+    <img class="logo-image" src="{% static 'images/hellou-quick.svg' %}" alt="Quick Hellou">
+    <br/>
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </div>
+{% endblock %}
