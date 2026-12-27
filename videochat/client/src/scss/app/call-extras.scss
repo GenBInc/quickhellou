@@ -507,6 +507,7 @@ $extra-bad: #ff5252;
   background: $extra-good;
   transform: scaleX(0);
   transform-origin: left center;
+  will-change: transform; // its own layer: moving it repaints nothing else
   transition: transform 60ms linear;
 }
 
@@ -533,7 +534,9 @@ $extra-bad: #ff5252;
   height: 100%;
   padding: 16px;
   overflow-y: auto;
-  background: rgba(10, 14, 32, .78);
+  // Solid: a see-through layer over the playing camera video behind it
+  // flickered in Firefox each time the mic meter repainted the card.
+  background: #0a0e20;
   text-align: left;
   box-sizing: border-box;
 }

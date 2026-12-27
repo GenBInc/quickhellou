@@ -243,10 +243,15 @@ export class DeviceSettings {
         // Rise at once, fall slowly: easier to read.
         shown = level > shown ? level : shown * 0.9 + level * 0.1
         const on: boolean = track.enabled && track.readyState === 'live'
-        this.meterBar.style.transform = `scaleX(${on ? shown.toFixed(3) : 0})`
-        this.hint.textContent = on
-          ? 'Say something: the bar should move.'
-          : 'Your microphone is off.'
+        const transform: string = `scaleX(${on ? shown.toFixed(2) : 0})`
+        // Only real changes: every write repaints the join screen.
+        if (this.meterBar.style.transform !== transform) {
+          this.meterBar.style.transform = transform
+        }
+        const hint: string = on ? 'Say something: the bar should move.' : 'Your microphone is off.'
+        if (this.hint.textContent !== hint) {
+          this.hint.textContent = hint
+        }
         this.meterFrame = window.requestAnimationFrame(draw)
       }
       this.meterFrame = window.requestAnimationFrame(draw)
