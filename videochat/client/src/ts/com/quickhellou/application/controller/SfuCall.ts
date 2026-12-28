@@ -617,7 +617,14 @@ export class SfuCall extends EventDispatcherService {
         this.cameraLocalSource = newTrack
       }
       // A running blur moves to the new camera (LiveKit restarts it).
+      // replaceTrack carries a muted state over to (disables) the new track.
+      const wantedOn: boolean = newTrack.enabled
       await publication.track.replaceTrack(newTrack, { userProvidedTrack: true })
+      if (publication.isMuted && wantedOn) {
+        // LiveKit muted it when the old track ended (device lost): the
+        // others would keep a frozen picture / silence.
+        await publication.unmute()
+      }
       if (isCamera) {
         this.showSelfView()
       }

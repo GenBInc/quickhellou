@@ -680,6 +680,11 @@ export class AppController extends EventDispatcherService {
       this
     )
     this.mediaCommunication.addEventListener(
+      CallEvent.LOCAL_MEDIA_RESUMED,
+      (): void => this.resumePausedVideos(),
+      this
+    )
+    this.mediaCommunication.addEventListener(
       CallEvent.LOCAL_CAMERA_LOST,
       (): void => {
         // Show it as off (and mute it for the others): the track has ended.
@@ -1782,6 +1787,21 @@ export class AppController extends EventDispatcherService {
     this.applySelfView()
     this.preJoin.showStream()
     this.showBackgroundBlur()
+  }
+
+  /**
+   * Phones pause videos while the page is in the background (or the camera
+   * is interrupted) and do not always start them again: the picture stays
+   * frozen. Plays the autoplay ones that hold a stream (self views, join
+   * preview, tiles) again.
+   */
+  private resumePausedVideos(): void {
+    document.querySelectorAll('video[autoplay]').forEach((element: Element): void => {
+      const video: HTMLVideoElement = element as HTMLVideoElement
+      if (video.paused && video.srcObject) {
+        video.play().catch((): void => undefined)
+      }
+    })
   }
 
   /** Puts the blurred camera, or the camera again, into the self views. */

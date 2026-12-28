@@ -49,6 +49,11 @@ export class CallEvent {
   /** No camera could be opened after a failed switch (phones): it is off now. */
   public static LOCAL_CAMERA_LOST: string = 'local_camera_lost'
   /**
+   * The page came back to the front, or the camera or microphone works again
+   * after an interruption: videos the browser paused should play again.
+   */
+  public static LOCAL_MEDIA_RESUMED: string = 'local_media_resumed'
+  /**
    * SFU calls; data: { camera, shown }: the self view shows `shown`, the
    * background-blurred copy of `camera` while blur is on, else camera.
    */

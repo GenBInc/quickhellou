@@ -79,6 +79,11 @@ git.
 - Fixed: after hanging up and rejoining, the small self view could freeze on
   phones. A rejoin opened the camera and microphone a second time while the
   first ones were still running; it now reuses them.
+- Fixed: the video could freeze on phones after a switch to another app (to
+  send the invite, for example) or a camera interruption. Paused videos play
+  again when the page is back; a camera or microphone the phone stopped is
+  opened again (another one if it is gone), in the same on / off state, and
+  the others see it move again instead of a frozen picture.
 
 ### Security and platform
 

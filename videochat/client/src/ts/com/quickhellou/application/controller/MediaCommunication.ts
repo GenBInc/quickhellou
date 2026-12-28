@@ -70,6 +70,12 @@ export class MediaCommunication extends EventDispatcherService {
   private cameraTrack: MediaStreamTrack = null
   /** One device switch at a time. */
   private switching: Promise<void> = Promise.resolve()
+  /** Camera and microphone tracks with 'ended' / 'unmute' listeners. */
+  private watchedTracks: WeakSet<MediaStreamTrack> = new WeakSet()
+  private wasOnWhenEnded: WeakMap<MediaStreamTrack, boolean> = new WeakMap()
+  /** Tracks that ended while the page was hidden: reopened when it shows. */
+  private endedWhileHidden: Set<MediaStreamTrack> = new Set()
+  private visibilityWatched: boolean = false
 
   /**
    * Creates an instance of MediaCommunication.
@@ -514,9 +520,10 @@ export class MediaCommunication extends EventDispatcherService {
    */
   public switchDevice(
     kind: MediaDeviceKind,
-    choice: { deviceId?: string; facingMode?: string }
+    choice: { deviceId?: string; preferredId?: string; facingMode?: string },
+    on?: boolean
   ): Promise<void> {
-    const run = (): Promise<void> => this.doSwitchDevice(kind, choice)
+    const run = (): Promise<void> => this.doSwitchDevice(kind, choice, on)
     const next: Promise<void> = this.switching.then(run, run)
     this.switching = next.catch((): void => undefined)
     return next
@@ -524,7 +531,8 @@ export class MediaCommunication extends EventDispatcherService {
 
   private async doSwitchDevice(
     kind: MediaDeviceKind,
-    choice: { deviceId?: string; facingMode?: string }
+    choice: { deviceId?: string; preferredId?: string; facingMode?: string },
+    on?: boolean
   ): Promise<void> {
     const stream: MediaStream = this.localStream
     if (!stream || !BaseUtils.isObjectDefined(this.media)) {
@@ -535,14 +543,16 @@ export class MediaCommunication extends EventDispatcherService {
       ? this.cameraTrack
       : stream.getAudioTracks()[0] || null
     const base: any = DeviceChoice.parse(this.loadingParams.mediaConstraints)[isVideo ? 'video' : 'audio']
-    const open = async (wanted: { deviceId?: string; facingMode?: string }): Promise<MediaStreamTrack> => {
+    const open = async (wanted: { deviceId?: string; preferredId?: string; facingMode?: string }): Promise<MediaStreamTrack> => {
       const constraints: MediaTrackConstraints = DeviceChoice.constraints(base, wanted)
       const fresh: MediaStream = await navigator.mediaDevices.getUserMedia(
         isVideo ? { video: constraints } : { audio: constraints }
       )
       return isVideo ? fresh.getVideoTracks()[0] : fresh.getAudioTracks()[0]
     }
-    const wasOn: boolean = oldTrack ? oldTrack.enabled : true
+    // An ended track is already switched off (LiveKit mutes it): the caller
+    // says whether it was on.
+    const wasOn: boolean = on !== undefined ? on : oldTrack ? oldTrack.enabled : true
     const oldDeviceId: string = oldTrack ? oldTrack.getSettings().deviceId || '' : ''
     // Phones open one camera at a time: free the current one first. A
     // computer keeps it running until the new one works.
@@ -570,6 +580,8 @@ export class MediaCommunication extends EventDispatcherService {
       throw reason
     }
     newTrack.enabled = wasOn
+    // Before LiveKit adds its own 'ended' listener (see watchLocalTrack).
+    this.watchLocalTrack(newTrack)
     await this.media.replaceLocalTrack(oldTrack, newTrack)
     if (oldTrack) {
       oldTrack.stop()
@@ -582,6 +594,88 @@ export class MediaCommunication extends EventDispatcherService {
       DeviceChoice.save(kind, deviceId)
     }
     this.dispatchEvent(CallEvent.LOCAL_TRACK_REPLACED, { oldTrack, newTrack })
+  }
+
+  /**
+   * Phones end the camera or microphone when another app takes it or the
+   * page sleeps in the background; the browser does not reopen it, and the
+   * self view (and what the others see) stays frozen. Listens for that, and
+   * for the end of an interruption ('unmute').
+   */
+  private watchLocalTrack(track: MediaStreamTrack): void {
+    if (!track || this.watchedTracks.has(track)) {
+      return
+    }
+    this.watchedTracks.add(track)
+    // 'ended' fires only when the device stops by itself, never for stop().
+    // Runs before LiveKit's listener, which mutes (disables) the track: note
+    // whether it was on.
+    track.addEventListener('ended', (): void => {
+      this.wasOnWhenEnded.set(track, track.enabled)
+      this.onLocalTrackEnded(track)
+    })
+    track.addEventListener('unmute', (): void => {
+      this.dispatchEvent(CallEvent.LOCAL_MEDIA_RESUMED)
+    })
+  }
+
+  private watchVisibility(): void {
+    if (this.visibilityWatched) {
+      return
+    }
+    this.visibilityWatched = true
+    document.addEventListener('visibilitychange', (): void => {
+      if (document.visibilityState !== 'visible') {
+        return
+      }
+      this.dispatchEvent(CallEvent.LOCAL_MEDIA_RESUMED)
+      // Ended in the background (the event may also have been missed).
+      const stream: MediaStream = this.localStream
+      if (stream) {
+        stream.getTracks()
+          .filter((track: MediaStreamTrack): boolean => track.readyState === 'ended')
+          .forEach((track: MediaStreamTrack): void => { this.endedWhileHidden.add(track) })
+      }
+      const pending: MediaStreamTrack[] = Array.from(this.endedWhileHidden)
+      this.endedWhileHidden.clear()
+      pending.forEach((track: MediaStreamTrack): void => this.reopenLocalTrack(track))
+    })
+  }
+
+  private onLocalTrackEnded(track: MediaStreamTrack): void {
+    if (!this.isCurrentLocalTrack(track)) {
+      return // replaced meanwhile
+    }
+    if (document.visibilityState === 'hidden') {
+      // Phones open no camera for a page in the background.
+      this.endedWhileHidden.add(track)
+      return
+    }
+    this.reopenLocalTrack(track)
+  }
+
+  private isCurrentLocalTrack(track: MediaStreamTrack): boolean {
+    return !!this.localStream && (track === this.cameraTrack || !!this.localStream.getTrackById(track.id))
+  }
+
+  /** Opens the same camera or microphone again (any one if it is gone). */
+  private reopenLocalTrack(track: MediaStreamTrack): void {
+    if (!this.isCurrentLocalTrack(track) || track.readyState !== 'ended') {
+      return
+    }
+    const kind: MediaDeviceKind = track.kind === 'video' ? 'videoinput' : 'audioinput'
+    const deviceId: string = track.getSettings().deviceId || ''
+    Log.warn(`MediaCommunication: the ${track.kind === 'video' ? 'camera' : 'microphone'} stopped; opening it again`)
+    // preferred, not exact: another device when this one is gone
+    const on: boolean = this.wasOnWhenEnded.has(track) ? this.wasOnWhenEnded.get(track) : undefined
+    this.switchDevice(kind, { preferredId: deviceId }, on).catch((reason: any): void => {
+      this.onError(`Reopening the ${track.kind === 'video' ? 'camera' : 'microphone'} failed: ${reason && reason.message ? reason.message : reason}`)
+      // On phones doSwitchDevice already fell back (and reported a loss).
+      const cameraLive: boolean = !!this.cameraTrack && this.cameraTrack.readyState === 'live'
+      if (track.kind === 'video' && !Util.isMobile() && !cameraLive) {
+        this.dispatchEvent(CallEvent.LOCAL_CAMERA_LOST)
+      }
+    })
   }
 
   /**
@@ -819,6 +913,8 @@ export class MediaCommunication extends EventDispatcherService {
     }
     this.localStream = stream
     this.cameraTrack = stream.getVideoTracks()[0] || null
+    stream.getTracks().forEach((track: MediaStreamTrack): void => this.watchLocalTrack(track))
+    this.watchVisibility()
     this.media.setLocalStream(stream)
     this.dispatchEvent(CallEvent.LOCAL_STREAM_ADDED, stream)
   }
