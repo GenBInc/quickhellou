@@ -1,0 +1,47 @@
+const puppeteer = require('puppeteer');
+const BASE = process.env.BASE || 'https://video.test:8080';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const btns = () => [...document.querySelectorAll('.button--share-screen')].map((e) => {
+  const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+  return { cls: e.className, shown: e.offsetParent !== null && cs.visibility !== 'hidden' && +cs.opacity > 0, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height), opacity: cs.opacity, pe: cs.pointerEvents };
+});
+(async () => {
+  const args = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--ignore-certificate-errors',
+    '--auto-select-desktop-capture-source=Entire screen', '--enable-usermedia-screen-capturing', '--auto-accept-this-tab-capture'];
+  const b = await puppeteer.launch({args});
+  const a = await b.newPage(); await a.setViewport({width: 1280, height: 800});
+  const logs = []; a.on('console', (m) => logs.push('A ' + m.type() + ': ' + m.text().slice(0, 200)));
+  await a.goto(BASE + '/', {waitUntil: 'networkidle0'});
+  await Promise.all([a.waitForNavigation(), a.click('.join-button.button--quick-talk')]);
+  const link = a.url();
+  await sleep(6000);
+  await a.evaluate(() => { const c = [...document.querySelectorAll('.overlay-waiting button, .overlay-waiting a')].find(e => /close/i.test(e.textContent)); c && c.click(); });
+  const ctx = await b.createBrowserContext();
+  const g = await ctx.newPage(); await g.setViewport({width: 1280, height: 800});
+  await g.goto(link, {waitUntil: 'networkidle0'}); await sleep(1000);
+  await g.click('.confirm-join-button'); await sleep(7000);
+  let failed = 0;
+  const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name + '  ' + JSON.stringify(info)); if (!ok) failed++; };
+  const screenOnGuest = () => g.evaluate(() => [...document.querySelectorAll('video')].some((v) => v.videoWidth === 800 && v.getBoundingClientRect().width > 1000));
+  let bs = await a.evaluate(btns);
+  check('footer Share Screen button visible', bs[1].shown, bs[1]);
+  check('footer says Invite others', await a.evaluate(() => document.querySelector('.room-link').textContent.trim().startsWith('Invite others')), '');
+  await a.screenshot({path: '/out/share-1-footer.png'});
+  await a.click('.button--footer.button--share-screen');
+  await sleep(6000);
+  bs = await a.evaluate(btns);
+  check('both buttons active', bs.every((b) => /js-active/.test(b.cls)), bs.map((b) => b.cls));
+  check('footer label Stop Sharing', await a.evaluate(() => document.querySelector('.button--share-screen__label').textContent) === 'Stop Sharing', '');
+  check('guest sees the screen large', await screenOnGuest(), '');
+  await a.screenshot({path: '/out/share-2-sharer.png'});
+  await g.screenshot({path: '/out/share-3-viewer.png'});
+  console.log('A at stop point:', await a.evaluate(() => { const b = document.querySelector('.button--footer.button--share-screen'); const r = b.getBoundingClientRect(); const out = []; for (const [dx, dy] of [[0.5, 0.5], [0.2, 0.5], [0.8, 0.5]]) { const e = document.elementFromPoint(r.x + r.width * dx, r.y + r.height * dy); out.push(e === b || b.contains(e) ? 'button' : (e.tagName + '.' + e.className + ' z=' + getComputedStyle(e).zIndex + ' pe=' + getComputedStyle(e).pointerEvents)); } return out; }));
+  await a.click('.button--footer.button--share-screen').catch((e) => console.log('A stop click: ' + e.message));
+  await sleep(5000);
+  bs = await a.evaluate(btns);
+  check('stopped: buttons back to Share Screen', bs.every((b) => !/js-active/.test(b.cls)) && await a.evaluate(() => document.querySelector('.button--share-screen__label').textContent) === 'Share Screen', bs.map((b) => b.cls));
+  check('stopped: guest no longer sees the screen', !(await screenOnGuest()), '');
+  if (failed) process.exitCode = 1;
+  console.log(logs.filter((l) => /share|display|screen|error|warn/i.test(l)).slice(0, 15).join('\n'));
+  await b.close();
+})().catch((e) => { console.log('CRASH', e.message); process.exit(2); });

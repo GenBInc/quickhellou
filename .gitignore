@@ -24,3 +24,7 @@ prod.env
 /console/client/dist/
 /console/pyserver/bundles/
 /console/pyserver/staticfiles/
+
+# End-to-end test output
+/tests/e2e/out/
+/tests/e2e/.work/

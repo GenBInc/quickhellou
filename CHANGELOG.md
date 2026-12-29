@@ -148,4 +148,9 @@ git.
   `prod.env`.
 - LiveKit restarts after certificate renewals wait until no call is running.
 - The home page has a features overview (video chat, widgets, booking, console)
+- Tests run from the repository with Docker only: `tests/run-unit.sh` (Django
+  tests of both apps) and `tests/e2e/run.sh` (both apps end to end in headless
+  Chrome: live calls, security headers, calls, chat, screen sharing, rejoin,
+  phone interruptions, background blur).
+- Client builds use Node 22 (was Node 17, out of support).
   and a "What's new" panel; the footer shows the version.

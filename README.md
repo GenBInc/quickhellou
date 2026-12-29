@@ -279,15 +279,20 @@ For a private fork, `deploy.sh` can fetch with a read-only token: set
 
 ## Tests
 
+Everything runs in Docker; on Windows use Git Bash.
+
 ```bash
-# Video chat (Django)
-docker compose -f docker-compose.yml -f videochat/docker-compose.yml --env-file .env \
-  run --rm videochat_pyserver sh -c "pip install -q 'fakeredis[lua]' && python manage.py test"
+# Django tests of the console (on PostgreSQL) and the video chat
+tests/run-unit.sh                 # or: tests/run-unit.sh console | videochat
+
+# The whole apps in headless Chrome (tests/e2e/README.md)
+tests/e2e/run.sh                  # or: console | videochat [spec.js ...]
+NO_BUILD=1 tests/e2e/run.sh videochat rejoin.js   # reuse the last build
 
 # Collider (Go)
 cd goserver/src/collider && go test -race ./...
 
-# Browser tests in Docker: SFU calls, screen sharing, layouts with 1-30
+# Browser tests of the call client parts: SFU calls, screen sharing, layouts with 1-30
 # people, TURN over TLS, browser-to-browser reconnects
 ./videochat/client/e2e/run.sh
 ```

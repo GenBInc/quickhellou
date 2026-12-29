@@ -41,7 +41,7 @@ docker run -d --rm --name "$LK" --network "$NET" --ip 172.30.9.10 \
   "$LK_IMAGE" --config /etc/livekit.yaml --bind 0.0.0.0 >/dev/null
 
 echo "==> Building the client (dist/) and the test pages (e2e/out/)"
-docker run --rm -v "$ROOT/videochat/client:/client" -w /client node:17 \
+docker run --rm -v "$ROOT/videochat/client:/client" -w /client node:22 \
   sh -c "npm install --no-audit --no-fund >/dev/null && npm run production >/dev/null && npx webpack --config e2e/webpack.e2e.js >/dev/null"
 
 # root: the test writes screenshots into the mounted folder
