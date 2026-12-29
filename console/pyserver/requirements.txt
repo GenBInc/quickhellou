@@ -1,5 +1,5 @@
 Django>=5.2,<5.3
-djangorestframework>=3.16,<3.17
+djangorestframework>=3.18.2,<3.19
 requests>=2.32,<3
 psycopg[binary]>=3.2,<4
 django-cors-headers>=4.7,<5

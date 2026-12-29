@@ -23,7 +23,7 @@
     "babel-loader": "^8.2.2",
     "css-loader": "^5.2.6",
     "eslint": "^7.32.0",
-    "js-cookie": "^2.2.1",
+    "js-cookie": "^3.0.8",
     "material-components-web": "^14.0.0",
     "mini-css-extract-plugin": "^2.4.5",
     "postcss": "^8.3.4",
@@ -31,6 +31,7 @@
     "prettier": "^2.8.1",
     "sass": "^1.56.2",
     "sass-loader": "^12.6.0",
+    "terser-webpack-plugin": "^5.6.1",
     "webpack": "^5.56.1",
     "webpack-auto-inject-version": "^1.2.2",
     "webpack-cli": "^4.8.0"

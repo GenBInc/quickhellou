@@ -1,5 +1,5 @@
 Django>=5.2,<5.3
-djangorestframework>=3.16,<3.17
+djangorestframework>=3.18.2,<3.19
 django-cors-headers>=4.7,<5
 whitenoise>=6.9,<7
 redis>=5,<7
