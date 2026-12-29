@@ -414,6 +414,14 @@ class RecaptchaTests(RedisTestCase):
             self.assertFalse(sent)
             self.assertIn('not a robot', response.content.decode())
 
+    def test_the_log_says_why_there_is_no_token(self):
+        with self.assertLogs('qhv2.recaptcha', 'WARNING') as logs:
+            response, sent = self.invite('error:script not loaded\nforged line')
+        self.assertEqual(response.status_code, 403)
+        self.assertFalse(sent)
+        self.assertIn('browser: script not loaded?forged line; site key site-key', logs.output[0])
+        self.assertNotIn('\n', logs.output[0])
+
     def test_google_down_lets_people_through(self):
         import urllib.error
         with mock.patch('qhv2.recaptcha.urllib.request.urlopen', side_effect=urllib.error.URLError('down')):

@@ -8,9 +8,12 @@ of at least RECAPTCHA_MIN_SCORE (0 = bot, 1 = human).
 Off when RECAPTCHA_SITE_KEY or RECAPTCHA_SECRET_KEY is unset (development,
 tests). When Google can't be reached the form goes through and the event is
 logged: an outage there must not lock people out here.
+
+A browser that gets no token sends `error:<reason>` in its place, for the log.
 """
 import json
 import logging
+import re
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -21,6 +24,7 @@ logger = logging.getLogger(__name__)
 
 VERIFY_URL = 'https://www.google.com/recaptcha/api/siteverify'
 TOKEN_FIELD = 'recaptcha_token'
+ERROR_PREFIX = 'error:'
 TIMEOUT_SECONDS = 4
 
 # Content-Security-Policy additions while it is on (security_headers.py).
@@ -42,13 +46,21 @@ def context(request):
     return {'recaptcha_site_key': site_key() if enabled() else ''}
 
 
+def _browser_reason(token):
+    """Why the browser has no token, safe to log (anyone can send anything)."""
+    if not token.startswith(ERROR_PREFIX):
+        return 'too long' if token else 'nothing sent'
+    return re.sub(r'[^\w .,:()/-]', '?', token[len(ERROR_PREFIX):], flags=re.ASCII)[:160]
+
+
 def verify(request, action, client_ip=None):
     """True if the request's token shows a person sending |action|."""
     if not enabled():
         return True
     token = (request.POST.get(TOKEN_FIELD) or '').strip()
-    if not token or len(token) > 4096:
-        logger.warning('recaptcha: %s without a token', action)
+    if not token or len(token) > 4096 or token.startswith(ERROR_PREFIX):
+        logger.warning('recaptcha: %s without a token (browser: %s; site key %s)',
+                       action, _browser_reason(token), site_key())
         return False
     data = {'secret': settings.RECAPTCHA_SECRET_KEY, 'response': token}
     if client_ip:
@@ -65,6 +77,9 @@ def verify(request, action, client_ip=None):
     ok = (result.get('success') is True and result.get('action') == action
           and isinstance(score, (int, float)) and score >= settings.RECAPTCHA_MIN_SCORE)
     if not ok:
-        logger.warning('recaptcha: %s refused (success=%s action=%s score=%s errors=%s)', action,
-                    result.get('success'), result.get('action'), score, result.get('error-codes'))
+        logger.warning('recaptcha: %s refused (success=%s action=%s score=%s min=%s hostname=%s errors=%s)', action,
+                       result.get('success'), result.get('action'), score, settings.RECAPTCHA_MIN_SCORE,
+                       result.get('hostname'), result.get('error-codes'))
+    else:
+        logger.info('recaptcha: %s accepted (score=%s)', action, score)
     return ok

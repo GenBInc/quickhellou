@@ -146,6 +146,9 @@ compose stop $(client_services) >/dev/null 2>&1 || true
 step "Status"
 ./logs.sh status
 
+# A wrong key locks people out of the forms: say so, but the deploy is done.
+bash scripts/check-recaptcha.sh || true
+
 cat <<EOF
 
 Deployed $CURRENT.

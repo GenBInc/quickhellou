@@ -19,7 +19,12 @@ people to click pictures: Google scores each submission from 0 (a bot) to
    | `RECAPTCHA_SECRET_KEY` | the secret key |
    | `RECAPTCHA_MIN_SCORE` | optional, default `0.5` |
 
-3. Deploy. The compose files pass the keys to both apps.
+3. Deploy. The compose files pass the keys to both apps, and `deploy.sh`
+   ends with a check of the keys (`scripts/check-recaptcha.sh`, below).
+
+The key must be **Score based (v3)**. A v2 ("I'm not a robot") key can't be
+converted, and with one every protected form refuses everybody. The site and
+the secret key must come from the same entry in Google's console.
 
 Without both keys reCAPTCHA is off: nothing loads from Google and every form
 works as before. Development and the tests run that way.
@@ -71,8 +76,23 @@ Mention reCAPTCHA and Google in the privacy policy as well.
 
 ## Checking it
 
-- Log lines `recaptcha: ... refused (... score=...)` show refused forms and
-  their scores; read them with `./logs.sh`.
+- `scripts/check-recaptcha.sh` on the server prints the site key at every step
+  (`prod.env`, docker compose, both containers, the live page), says where it
+  changes, and asks Google whether it is a v3 key for your domains. It never
+  prints the secret key, and can't check it: send a form and read the log.
+- The apps log every check; read the lines with `./logs.sh`:
+
+  | Line | Meaning |
+  |---|---|
+  | `accepted (score=0.9)` | fine |
+  | `refused (... score=0.2 min=0.5 ...)` | taken for a bot |
+  | `refused (... errors=['invalid-input-secret'])` | wrong secret key |
+  | `without a token (browser: script not loaded ...)` | not a v3 key, or an ad blocker |
+  | `without a token (browser: timeout while ...)` | Google slow or blocked |
+  | `without a token (browser: nothing sent ...)` | a bot, or a page with an old script |
+  | `Google not reachable` | the server can't reach Google; the form went through |
+
+  The browser's console shows the same reason (`reCAPTCHA: no token for ...`).
 - The reCAPTCHA admin console shows the score distribution per action. If
   real people get refused, lower `RECAPTCHA_MIN_SCORE` (for example `0.3`).
 - `RECAPTCHA_SITE_KEY=... RECAPTCHA_SECRET_KEY=... tests/e2e/run.sh ...`

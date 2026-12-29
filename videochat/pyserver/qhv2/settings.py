@@ -37,6 +37,13 @@ try:
     RECAPTCHA_MIN_SCORE = float(os.environ.get('RECAPTCHA_MIN_SCORE') or 0.5)
 except ValueError:
     RECAPTCHA_MIN_SCORE = 0.5
+# Accepted checks are logged too, with their score (Django shows only warnings).
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'handlers': {'recaptcha': {'class': 'logging.StreamHandler'}},
+    'loggers': {'qhv2.recaptcha': {'handlers': ['recaptcha'], 'level': 'INFO', 'propagate': False}},
+}
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent

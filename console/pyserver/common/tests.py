@@ -278,6 +278,12 @@ class RecaptchaTests(TestCase):
             self.assertFalse(self.created(), result)
             self.assertContains(response, 'not a robot')
 
+    def test_the_log_says_why_there_is_no_token(self):
+        with self.assertLogs('common.recaptcha', 'WARNING') as logs:
+            self.signup('error:script not loaded\nforged line')
+        self.assertIn('browser: script not loaded?forged line; site key site-key', logs.output[0])
+        self.assertNotIn('\n', logs.output[0])
+
     def test_google_down_lets_people_through(self):
         import urllib.error
         from unittest import mock

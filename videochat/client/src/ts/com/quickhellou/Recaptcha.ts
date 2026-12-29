@@ -5,7 +5,8 @@
  * (keys unset) nothing loads and tokens are empty. Google's script loads
  * once someone starts filling a form, not with the page. Forms with
  * data-recaptcha-action get a fresh token in a hidden recaptcha_token field
- * when they are sent.
+ * when they are sent. When there is no token, `error:<reason>` goes in its
+ * place: the server refuses it and logs the reason.
  */
 interface Grecaptcha {
   ready(callback: () => void): void
@@ -56,20 +57,32 @@ export function loadRecaptcha(): Promise<Grecaptcha | null> {
   return loading
 }
 
-/** A token for |action|, or '' (no key, script blocked, Google down). */
+/** A token for |action|, '' without a key, or `error:<reason>` (script blocked, wrong key, Google down). */
 export async function recaptchaToken(action: string): Promise<string> {
   const key = siteKey()
   if (!key) {
     return ''
   }
+  const why = (reason: string): string => {
+    console.warn(`reCAPTCHA: no token for ${action} (${reason})`)
+    return `error:${reason}`
+  }
+  let step = 'loading the script'
   // One deadline for loading and executing: execute() can stall (Google's
   // frame blocked or slow), and the form must still go out.
   const token = (async (): Promise<string> => {
     const grecaptcha = await loadRecaptcha()
-    return grecaptcha ? await grecaptcha.execute(key, { action }) : ''
-  })().catch(() => '')
-  const timeout = new Promise<string>((resolve) => window.setTimeout(() => resolve(''), LOAD_TIMEOUT_MS))
-  return Promise.race([token, timeout])
+    if (!grecaptcha) {
+      return why('script not loaded: blocked in the browser, or the key is not a v3 key')
+    }
+    step = 'getting a token'
+    return (await grecaptcha.execute(key, { action })) || why('Google gave an empty token')
+  })().catch((error: unknown) => why(`Google: ${(error instanceof Error && error.message) || error || 'unknown error'}`))
+  let timer = 0
+  const timeout = new Promise<string>((resolve) => {
+    timer = window.setTimeout(() => resolve(why(`timeout while ${step}`)), LOAD_TIMEOUT_MS)
+  })
+  return Promise.race([token, timeout]).finally(() => window.clearTimeout(timer))
 }
 
 /** Starts loading Google's script when a field inside |root| gets focus. */

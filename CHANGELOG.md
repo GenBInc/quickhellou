@@ -117,6 +117,10 @@ git.
   check stalled. The wait for reCAPTCHA is capped, the button shows it is
   busy, and every failure ends in a message on the form. Refused reCAPTCHA
   checks are logged as warnings, with Google's reason.
+- reCAPTCHA problems can be traced: the log says why a browser had no token
+  and which score passed, and `scripts/check-recaptcha.sh` (also run by
+  `deploy.sh`) follows the key from `prod.env` to the live page and asks
+  Google whether it is a v3 key for the site's domains.
 
 ### Security and platform
 
