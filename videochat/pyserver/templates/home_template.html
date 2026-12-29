@@ -101,7 +101,14 @@
                 <div class="df df-col home__g1 home__group room-selection-column--right__group-texts qh-brand-home-row">
 
                   <div class="df qh-brand-home-row_wrap">
-                    <img class="open-source-chat-image" src="{% static 'images/open-source-videochat.svg' %}" alt="{% translate "Open source video meeting and scheduling platform" %}">                    
+                    {# One text per line, not per word: each language builds its own headline (docs/i18n.md). #}
+                    <h2 class="open-source-chat-image headline">
+                      <span class="headline__line headline__line--1">{% translate "Open Source" context "headline, line 1" %}</span>
+                      <span class="headline__line headline__line--2">{% translate "Video" context "headline, line 2" %}</span>
+                      <span class="headline__line headline__line--3">{% translate "Meeting" context "headline, line 3" %} <span class="headline__and">{% translate "&amp;" context "headline, end of line 3" %}</span></span>
+                      <span class="headline__line headline__line--4">{% translate "Scheduling" context "headline, line 4" %}</span>
+                      <span class="headline__line headline__line--5">{% translate "Platform" context "headline, line 5" %}</span>
+                    </h2>
                     <img class="open-source-chat-brand" src="{% static 'images/qh-brand-mark.png' %}" alt="">                                      
                   </div>
 

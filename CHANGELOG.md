@@ -110,6 +110,8 @@ git.
   motion.
 - On phones the home page's top menu stays on one line in every language
   instead of breaking its labels in two.
+- The home page's headline is text instead of a picture, so it is translated
+  too. It looks the same in English.
 - The language switcher in the page footers is a menu of its own (a white
   card with the current language marked, opening upwards, usable with the
   keyboard) instead of the system's plain list.

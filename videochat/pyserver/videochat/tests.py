@@ -204,16 +204,17 @@ class LanguageTests(RedisTestCase):
             self.assertNotIn('#, fuzzy', po, lang)
             entries = {}
             for block in po.split('\n\n'):
-                parts = re.split(r'^(msgid|msgstr) ', block, flags=re.M)
+                parts = re.split(r'^(msgctxt|msgid|msgstr) ', block, flags=re.M)
                 fields = dict(zip(parts[1::2], parts[2::2]))
                 if 'msgid' in fields:
                     text = lambda v: ''.join(ast.literal_eval(line) for line in v.split('\n') if line.startswith('"'))
-                    entries[text(fields['msgid'])] = text(fields['msgstr'])
-            entries.pop('', None)
+                    entries[text(fields.get('msgctxt', '')), text(fields['msgid'])] = text(fields['msgstr'])
+            entries.pop(('', ''), None)
             self.assertEqual([k for k, v in entries.items() if not v], [], lang + ': untranslated')
             with open(base + '.mo', 'rb') as f:
                 compiled = gettext.GNUTranslations(f)
-            stale = [k for k, v in entries.items() if compiled.gettext(k) != v]
+            stale = [(context, k) for (context, k), v in entries.items()
+                     if (compiled.pgettext(context, k) if context else compiled.gettext(k)) != v]
             self.assertEqual(stale, [], lang + ': run scripts/i18n.sh compile')
 
 

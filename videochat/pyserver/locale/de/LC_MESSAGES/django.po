@@ -221,8 +221,29 @@ msgstr "Anmelden"
 msgid "Sign Up"
 msgstr "Registrieren"
 
-msgid "Open source video meeting and scheduling platform"
-msgstr "Open-Source-Plattform für Videomeetings und Terminplanung"
+msgctxt "headline, line 1"
+msgid "Open Source"
+msgstr "Plattform für"
+
+msgctxt "headline, line 2"
+msgid "Video"
+msgstr "Video"
+
+msgctxt "headline, line 3"
+msgid "Meeting"
+msgstr "Meetings"
+
+msgctxt "headline, end of line 3"
+msgid "&amp;"
+msgstr "&amp;"
+
+msgctxt "headline, line 4"
+msgid "Scheduling"
+msgstr "Termine"
+
+msgctxt "headline, line 5"
+msgid "Platform"
+msgstr "Open Source"
 
 msgid "Features"
 msgstr "Funktionen"

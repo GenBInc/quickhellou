@@ -1,0 +1,76 @@
+/*
+ * The landing page's headline (home_template.html): five lines of real text,
+ * set like the drawing they replace, which was 566 units wide. Sizes are in
+ * cqw, percents of the headline's own width, so it scales as a picture does.
+ * --fit shrinks a line whose translation is too long (Headline.ts).
+ */
+@function hl($units) {
+  @return calc(#{$units / 5.66} * var(--unit));
+}
+
+@mixin headline-line($size, $height) {
+  font-size: calc(#{$size / 5.66} * var(--unit) * var(--fit, 1));
+  // The line keeps its height when --fit makes its text smaller.
+  line-height: hl($height);
+}
+
+.headline {
+  container-type: inline-size;
+  // Beside the photo: as wide as a picture would be, and centred on its height.
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: center;
+  padding: 0;
+  font-family: 'Raleway', sans-serif;
+  font-weight: 800;
+  letter-spacing: normal;
+  text-align: left;
+  color: #001588;
+}
+
+// The unit is a variable because the CSS minifier can't parse cqw in calc().
+.headline__line {
+  --unit: 1cqw;
+  display: block;
+  white-space: nowrap;
+  letter-spacing: -.051em;
+
+  &--1 {
+    @include headline-line(79.1, 66.4);
+    margin-left: hl(.6);
+    color: #4285f4;
+  }
+
+  &--2 {
+    @include headline-line(105.4, 83);
+    margin-left: hl(81);
+  }
+
+  &--3 {
+    @include headline-line(105.4, 73.6);
+    margin-left: hl(5.8);
+  }
+
+  &--4 {
+    @include headline-line(105.4, 96.4);
+    margin-left: hl(32.2);
+  }
+
+  // Ends at the same place in every language, instead of starting there.
+  &--5 {
+    @include headline-line(60, 41.4);
+    margin-right: hl(69);
+    margin-bottom: hl(5);
+    text-align: right;
+  }
+}
+
+.headline__and {
+  position: relative;
+  top: -.05em;
+  margin-left: -.09em;
+  font-size: .645em;
+  line-height: 0;
+  color: #4285f4;
+}

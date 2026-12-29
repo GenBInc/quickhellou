@@ -4,6 +4,7 @@ import { Log } from './com/genb/base/utils/Log'
 import { HTMLUtils } from './com/genb/base/utils/HTMLUtils'
 import { Analytics } from './com/quickhellou/Analytics'
 import { LanguageSwitcher } from './com/quickhellou/i18n/LanguageSwitcher'
+import { Headline } from './com/quickhellou/home/Headline'
 import { HomeController } from './com/quickhellou/home/controller/HomeController'
 import { ScrollReveal } from './com/quickhellou/home/ScrollReveal'
 import { WhatsNew } from './com/quickhellou/home/WhatsNew'
@@ -13,6 +14,7 @@ import { WhatsNew } from './com/quickhellou/home/WhatsNew'
 Analytics.start()
 LanguageSwitcher.init()
 WhatsNew.init()
+Headline.init()
 ScrollReveal.init()
 
 try {
