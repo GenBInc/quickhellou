@@ -96,7 +96,8 @@ git.
 - Connection notices in calls: "Connection lost. Reconnecting…" while the
   call reconnects, "Reconnected" when it is back, and a notice when the
   device goes offline. The weak-connection hint suggests turning the camera
-  off.
+  off. Coming back online after a short outage, which the call survives
+  without reconnecting, also shows "Reconnected".
 - Fixed: the video could freeze on phones after a switch to another app (to
   send the invite, for example) or a camera interruption. Paused videos play
   again when the page is back; a camera or microphone the phone stopped is

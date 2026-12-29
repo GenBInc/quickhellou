@@ -39,6 +39,10 @@ export class CallNotice {
     this.render()
   }
 
+  public isShown(key: string): boolean {
+    return this.messages.has(key)
+  }
+
   public hide(key: string): void {
     window.clearTimeout(this.timers.get(key))
     this.timers.delete(key)

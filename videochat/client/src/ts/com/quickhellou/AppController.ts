@@ -498,11 +498,21 @@ export class AppController extends EventDispatcherService {
     })
   }
 
-  /** The device lost (or got back) its network during a call. */
+  /**
+   * The device lost (or got back) its network during a call. A short outage
+   * often doesn't break the call's connection (LiveKit sends no Reconnecting
+   * then), so being back online is confirmed here; while LiveKit is still
+   * reconnecting, its own Reconnected says so later.
+   */
   private updateOnlineStatus(event: Event): void {
     if (navigator.onLine || this.isHungUp || this.isDestroyed || !this.callNotice) {
       if (this.callNotice) {
+        const wasOffline: boolean = this.callNotice.isShown('offline')
         this.callNotice.hide('offline')
+        if (wasOffline && navigator.onLine && !this.isHungUp && !this.isDestroyed
+            && !this.callNotice.isShown('reconnect')) {
+          this.callNotice.show('reconnected', t('Reconnected'), 2500)
+        }
       }
       return
     }
