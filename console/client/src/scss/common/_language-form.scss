@@ -30,7 +30,9 @@
 }
 
 .language-form--page {
+  position: relative;
   display: flex;
   justify-content: center;
-  margin: 24px auto;
+  margin: 0 auto 40px;
+  padding-top: 8px;
 }

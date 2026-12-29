@@ -1,7 +1,9 @@
 /** Login */
 
 .container {
-  height:100%;
+  // Grows with the form: a fixed height let the sign-up form overflow onto
+  // the language switcher below it, and hid the switcher on short screens.
+  min-height: 0;
   position: relative;
   z-index: 0;
 }
@@ -123,7 +125,6 @@
 .signup {
   width:100%;
   margin-top:78px;
-  padding-bottom:80px;
 
   @media (min-width: $s-lg) {
     width:800px;

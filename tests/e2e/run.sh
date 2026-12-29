@@ -106,7 +106,7 @@ videochat() {
 
 console() {
   local specs=("$@")
-  [ ${#specs[@]} -eq 0 ] && specs=(live-calls.js security-headers.js)
+  [ ${#specs[@]} -eq 0 ] && specs=(live-calls.js security-headers.js accounts-language.js)
   specs=("${specs[@]/#/console/}")
   busy qh-e2e-console console && return 1
   local net=qh-e2e-console
