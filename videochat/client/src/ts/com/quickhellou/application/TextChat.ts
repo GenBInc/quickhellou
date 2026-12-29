@@ -1,4 +1,5 @@
 import { ChatContent } from './ChatContent'
+import { t, displayName } from '../i18n/I18n'
 
 /** How the chat reaches the others in the call. */
 export interface ChatTransport {
@@ -87,8 +88,8 @@ export class TextChat {
     this.filesSupported = isSupported
     this.attachButton.hidden = !isSupported
     this.input.placeholder = isSupported
-      ? 'Message, or paste / drop files'
-      : 'Message'
+      ? t('Message, or paste / drop files')
+      : t('Message')
   }
 
   public isOpen(): boolean {
@@ -124,9 +125,9 @@ export class TextChat {
     if (!clean.trim()) {
       return
     }
-    const bubble: HTMLElement = this.addBubble('in', from || 'Guest')
+    const bubble: HTMLElement = this.addBubble('in', displayName(from) || t('Guest'))
     bubble.innerHTML = ChatContent.toHTML(clean)
-    this.notify(from || 'Guest', clean)
+    this.notify(displayName(from) || t('Guest'), clean)
   }
 
   /** Progress of a file someone else is sending. */
@@ -134,14 +135,14 @@ export class TextChat {
     const name: string = ChatContent.cleanFileName(file.name)
     let entry: FileBubble = this.incoming[file.id]
     if (!entry) {
-      const bubble: HTMLElement = this.addBubble('in', file.from || 'Guest')
+      const bubble: HTMLElement = this.addBubble('in', displayName(file.from) || t('Guest'))
       entry = this.fileCard(bubble, name, file.size)
       this.incoming[file.id] = entry
       const isPicture: boolean = ChatContent.isPreviewableImage(file.mimeType)
-      this.notify(file.from || 'Guest', isPicture ? 'sent a picture' : `sent ${name}`)
+      this.notify(displayName(file.from) || t('Guest'), isPicture ? t('sent a picture') : t('sent {name}', { name }))
     }
     if (file.failed) {
-      entry.status.textContent = `${ChatContent.formatBytes(file.size)} · Not received`
+      entry.status.textContent = `${ChatContent.formatBytes(file.size)} · ${t('Not received')}`
       entry.element.classList.add('chat-file--failed')
       delete this.incoming[file.id]
       return
@@ -151,7 +152,7 @@ export class TextChat {
       this.finishFile(entry, file.blob, name, file.mimeType)
       return
     }
-    this.setProgress(entry, file.progress || 0, 'Receiving')
+    this.setProgress(entry, file.progress || 0, t('Receiving'))
   }
 
   /** Forgets what was typed and attached (the call ended). */
@@ -169,20 +170,20 @@ export class TextChat {
     this.root.classList.add('chat')
     this.root.innerHTML = `
       <div class="chat__header">
-        <span class="chat__title">Chat</span>
-        <button type="button" class="chat__close" aria-label="Close chat" title="Close chat">${ICON_CLOSE}</button>
+        <span class="chat__title">${t('Chat')}</span>
+        <button type="button" class="chat__close" aria-label="${t('Close chat')}" title="${t('Close chat')}">${ICON_CLOSE}</button>
       </div>
       <div class="chat__messages" role="log" aria-live="polite">
-        <p class="chat__empty">Messages and files are seen by everyone in the call, and only while you are in it.</p>
+        <p class="chat__empty">${t('Messages and files are seen by everyone in the call, and only while you are in it.')}</p>
       </div>
       <div class="chat__composer">
         <div class="chat__tray" hidden></div>
         <div class="chat__row">
-          <button type="button" class="chat__attach" aria-label="Attach files" title="Attach files">${ICON_ATTACH}</button>
-          <textarea class="chat__input" rows="1" maxlength="${ChatContent.MAX_TEXT_LENGTH}" placeholder="Message, or paste / drop files" aria-label="Message"></textarea>
-          <button type="button" class="chat__send" aria-label="Send" title="Send (Enter)" disabled>${ICON_SEND}</button>
+          <button type="button" class="chat__attach" aria-label="${t('Attach files')}" title="${t('Attach files')}">${ICON_ATTACH}</button>
+          <textarea class="chat__input" rows="1" maxlength="${ChatContent.MAX_TEXT_LENGTH}" placeholder="${t('Message, or paste / drop files')}" aria-label="${t('Message')}"></textarea>
+          <button type="button" class="chat__send" aria-label="${t('Send')}" title="${t('Send')} (Enter)" disabled>${ICON_SEND}</button>
         </div>
-        <p class="chat__hint">Enter to send &middot; Shift+Enter for a new line</p>
+        <p class="chat__hint">${t('Enter to send · Shift+Enter for a new line')}</p>
         <input class="chat__file-input" type="file" multiple hidden>
       </div>`
     this.list = this.root.querySelector('.chat__messages') as HTMLElement
@@ -207,7 +208,7 @@ export class TextChat {
     this.dropOverlay = document.createElement('div')
     this.dropOverlay.className = 'chat-drop'
     this.dropOverlay.hidden = true
-    this.dropOverlay.innerHTML = `<div class="chat-drop__box">${ICON_ATTACH}<span>Drop files to share them in the chat</span></div>`
+    this.dropOverlay.innerHTML = `<div class="chat-drop__box">${ICON_ATTACH}<span>${t('Drop files to share them in the chat')}</span></div>`
     document.body.appendChild(this.dropOverlay)
 
     this.lightbox = document.createElement('div')
@@ -216,8 +217,8 @@ export class TextChat {
     this.lightbox.innerHTML = `
       <div class="chat-lightbox__bar">
         <span class="chat-lightbox__name"></span>
-        <a class="chat-lightbox__download" title="Download">${ICON_DOWNLOAD}<span>Download</span></a>
-        <button type="button" class="chat-lightbox__close" aria-label="Close" title="Close (Esc)">${ICON_CLOSE}</button>
+        <a class="chat-lightbox__download" title="${t('Download')}">${ICON_DOWNLOAD}<span>${t('Download')}</span></a>
+        <button type="button" class="chat-lightbox__close" aria-label="${t('Close')}" title="${t('Close')} (Esc)">${ICON_CLOSE}</button>
       </div>
       <img class="chat-lightbox__image" alt="">`
     document.body.appendChild(this.lightbox)
@@ -331,16 +332,16 @@ export class TextChat {
       return
     }
     if (!this.filesSupported) {
-      this.note('Files can be shared in group calls only.')
+      this.note(t('Files can be shared in group calls only.'))
       return
     }
     files.forEach((original: File) => {
       if (this.pending.length >= ChatContent.MAX_PENDING_FILES) {
-        this.note(`Up to ${ChatContent.MAX_PENDING_FILES} files at a time.`)
+        this.note(t('Up to {n} files at a time.', { n: ChatContent.MAX_PENDING_FILES }))
         return
       }
       if (original.size > ChatContent.MAX_FILE_BYTES) {
-        this.note(`${ChatContent.cleanFileName(original.name)} is larger than ${ChatContent.formatBytes(ChatContent.MAX_FILE_BYTES)}.`)
+        this.note(t('{name} is larger than {size}.', { name: ChatContent.cleanFileName(original.name), size: ChatContent.formatBytes(ChatContent.MAX_FILE_BYTES) }))
         return
       }
       if (original.size === 0) {
@@ -395,8 +396,8 @@ export class TextChat {
       const remove: HTMLButtonElement = document.createElement('button')
       remove.type = 'button'
       remove.className = 'chat-chip__remove'
-      remove.title = `Remove ${file.name}`
-      remove.setAttribute('aria-label', `Remove ${file.name}`)
+      remove.title = t('Remove {name}', { name: file.name })
+      remove.setAttribute('aria-label', t('Remove {name}', { name: file.name }))
       remove.innerHTML = ICON_CLOSE
       remove.addEventListener('click', () => {
         this.pending.splice(index, 1)
@@ -426,16 +427,16 @@ export class TextChat {
 
     // Files first, then the words about them; one after another.
     files.forEach((file: File) => {
-      const bubble: HTMLElement = this.addBubble('out', 'You')
+      const bubble: HTMLElement = this.addBubble('out', t('You'))
       const entry: FileBubble = this.fileCard(bubble, file.name, file.size)
-      this.setProgress(entry, 0, 'Sending')
+      this.setProgress(entry, 0, t('Sending'))
       this.sendQueue = this.sendQueue.then(() =>
         this.transport
-          .sendFile(file, (progress: number) => this.setProgress(entry, progress, 'Sending'))
+          .sendFile(file, (progress: number) => this.setProgress(entry, progress, t('Sending')))
           .then(
             () => this.finishFile(entry, file, file.name, file.type),
             () => {
-              entry.status.textContent = `${ChatContent.formatBytes(file.size)} · Not sent`
+              entry.status.textContent = `${ChatContent.formatBytes(file.size)} · ${t('Not sent')}`
               entry.element.classList.add('chat-file--failed')
             }
           )
@@ -443,7 +444,7 @@ export class TextChat {
     })
     if (text.trim()) {
       const message: string = text.slice(0, ChatContent.MAX_TEXT_LENGTH)
-      const bubble: HTMLElement = this.addBubble('out', 'You')
+      const bubble: HTMLElement = this.addBubble('out', t('You'))
       bubble.innerHTML = ChatContent.toHTML(message)
       this.sendQueue = this.sendQueue.then(() => this.transport.sendText(message))
     }
@@ -551,8 +552,8 @@ export class TextChat {
     link.className = 'chat-file__download'
     link.href = url
     link.download = name
-    link.title = `Download ${name}`
-    link.setAttribute('aria-label', `Download ${name}`)
+    link.title = t('Download {name}', { name })
+    link.setAttribute('aria-label', t('Download {name}', { name }))
     link.innerHTML = ICON_DOWNLOAD
     card.appendChild(link)
   }

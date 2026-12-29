@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 {# Call page. Styles: scss/web_app.scss (css/quickhellou.css); script:     #}
 {# ts/web_app.ts, which reads the room from the room_id meta tag.          #}
 
 {% block html_class %}app-shell{% endblock %}
 {% block viewport %}width=device-width, initial-scale=1, maximum-scale=1{% endblock %}
-{% block title %}Quick Hellou | open source video chat made easy{% endblock %}
+{% block title %}Quick Hellou | {% translate "open source video chat made easy" %}{% endblock %}
 
 {% block meta %}
   <meta name="room_id" content="{{ room_id }}">
@@ -28,7 +28,7 @@
     <div class="df df-col view view--videos hidden"> 
       <div class="pr df df-f1 df-lc video-columns-wrap">
         <!-- Text chat: filled in by TextChat.ts -->
-        <aside class="view-column--left text-chat-window hidden" aria-label="Chat"></aside>
+        <aside class="view-column--left text-chat-window hidden" aria-label="{% translate "Chat" %}"></aside>
         <div class="df df-ct df-col df-f1 view-column column--video">
           <div class="videos-wrap">
             <video class="mini-video" autoplay playsinline muted></video>
@@ -40,25 +40,25 @@
             </div>
             <div class="icons hidden">
               <div class="mute-audio"
-                aria-label="Microphone (M)"
+                aria-label="{% translate "Microphone (M)" %}"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
               </div>
               <div class="mute-video"
-                aria-label="Camera (V)"
+                aria-label="{% translate "Camera (V)" %}"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
               </div>
               <div class="button--chat-window"
-                aria-label="Chat (C)"
+                aria-label="{% translate "Chat (C)" %}"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
               </div>
               <div class="button--screenshare button--share-screen js-disabled"
-                aria-label="Screen Share"
+                aria-label="{% translate "Screen Share" %}"
                 data-microtip-position="bottom"
                 role="tooltip"
               >
@@ -71,14 +71,14 @@
           <!-- Confirm Join: preview, name and devices (PreJoin.ts) -->
           <div class="confirm-join-div hidden">
             <div class="prejoin">
-              <p class="prejoin__title">Ready to join<span class="confirm-join-room-span"></span>?</p>
+              <p class="prejoin__title">{% blocktranslate %}Ready to join<span class="confirm-join-room-span"></span>?{% endblocktranslate %}</p>
               <div class="prejoin__stage">
                 <video class="prejoin__preview" autoplay playsinline muted></video>
-                <span class="prejoin__camera-off">Your camera is off</span>
+                <span class="prejoin__camera-off">{% translate "Your camera is off" %}</span>
                 <div class="prejoin__toggles"></div>
               </div>
               <div class="prejoin__setup"></div>
-              <button class="button confirm-join-button">Join now</button>
+              <button class="button confirm-join-button">{% translate "Join now" %}</button>
             </div>
           </div>
           <!-- end of Confirm Join -->
@@ -89,7 +89,7 @@
 
             <div class="df df-c df-col cover overlay-waiting-content">
               <p class="overlay-waiting-content__desc">
-                <strong>Invite someone to join you!</strong> Share following link:</p>
+                {% blocktranslate %}<strong>Invite someone to join you!</strong> Share following link:{% endblocktranslate %}</p>
               <a class="room-link-href-waiting overlay-waiting-content__link link" href="{{ room_link }}">
                 {{ room_link }}
               </a>
@@ -97,25 +97,25 @@
               <!-- QR code of the link (InviteQr.ts) -->
               <div class="invite-qr" hidden>
                 <div class="invite-qr__code"></div>
-                <p class="invite-qr__text">Scan to join from a phone</p>
+                <p class="invite-qr__text">{% translate "Scan to join from a phone" %}</p>
               </div>
 
               <div class="invite-waiting-row">
                 <div class="df df-c df-col invite-waiting-row--top">
-                  <p class="invite-waiting-row__text">or use &nbsp;</p>
+                  <p class="invite-waiting-row__text">{% translate "or use" %} &nbsp;</p>
                   <a class="df df-lc email button--bordered invite-waiting-button invite-waiting-button--send-invitation button--overlay button--send-invitation" data-screen="send-invitation">
-                    <img class="invite-waiting-button__icon" src="{% static 'images/send-invitation.svg' %}" alt="send email icon"> Send invitation by email</a>
+                    <img class="invite-waiting-button__icon" src="{% static 'images/send-invitation.svg' %}" alt="send email icon"> {% translate "Send invitation by email" %}</a>
                 </div>
                 <div class="invite-waiting-button--sms">
                   <div>
-                    Send by sms
+                    {% translate "Send by sms" %}
                   </div>
                   <img class="icon hidden" src="{% static 'images/send-sms.svg' %}" alt="Send Email">
                 </div>
               </div>
 
               <a class="button--bordered invite-waiting-button invite-waiting-button--thanks thanks">
-                Close
+                {% translate "Close" %}
               </a>
             </div>
           </div>
@@ -128,39 +128,39 @@
             <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static 'images/close.svg' %}" alt="close icon">
           </a>
           <form class="df df-col form form--overlay form--send-invitation send-invitation-form" action="/sendinvitation" method="post">
-            <p class="send-invitation__header">Send invitation</p>
+            <p class="send-invitation__header">{% translate "Send invitation" %}</p>
             <div class="df df-col send-invitation__body overlay__body overlay--send-invitation__body">
               <div class="df df-lc">
-                <p class="send-invitation__subheader">Talk topic & description</p>
-                <p class="send-invitation__error send-invitation__error--message overlay__error overlay--send-invitation__error hidden">Please enter a message.</p>
+                <p class="send-invitation__subheader">{% translate "Talk topic &amp; description" %}</p>
+                <p class="send-invitation__error send-invitation__error--message overlay__error overlay--send-invitation__error hidden">{% translate "Please enter a message." %}</p>
               </div>
               <div class="send-invitation__message-box">
                 <div contenteditable="true" class="send-invitation__message-editable overlay--send-invitation__message-editable">
-                  I'm waiting now for you at
+                  {% translate "I'm waiting now for you at" %}
                   <br/>
                   <a href="{{ room_link }}">{{ room_link }}</a>
                   <br/>
-                  <br/> Please join me.
+                  <br/> {% translate "Please join me." %}
                 </div>
               </div>
               <div class="send-invitation__">
 
                 <div class="df df-lc send-invitation__buttons">
-                  <p class="send-invitation__text-send">Send invitation to (email)</p>
-                  <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">Please enter a valid email address.</p>
+                  <p class="send-invitation__text-send">{% translate "Send invitation to (email)" %}</p>
+                  <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
                 </div>              
 
-                <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">Please enter a valid email address.</p>
+                <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
                 <input type="text" name="email" class="send-invitation__email" value="">
               </div>
               <div class="df df-c">
-                <button class="button--bordered send-invitation__send-button">Send Invitation</button>
+                <button class="button--bordered send-invitation__send-button">{% translate "Send Invitation" %}</button>
               </div>
             </div>
             <div class="send-invitation__result overlay__result overlay--send-invitation__result hidden">
               <div class="send-invitation__result-message overlay__result-message overlay--send-invitation__result-message"></div>
               <div class="button--bordered send-invitation__result-ok overlay__closer-button send-invitation__closer-button overlay__result-ok overlay--send-invitation__result-ok"
-                data-screen="send-invitation">Ok</div>
+                data-screen="send-invitation">{% translate "Ok" %}</div>
             </div>
           </form>
         </div> 
@@ -168,33 +168,34 @@
       <!-- VIDEO FOOTER -->
       <footer class="df df-lc footer">
         <div class="df df-col sharing-div">
-          <div class="room-link">Invite others to this room:
+          <div class="room-link">{% translate "Invite others to this room:" %}
             <span class="room-link-href">{{ room_link }}</span>
           </div>
           <div class="df df-lc">
             <a class="df df-c button--light-blue button--footer button--overlay button--send-invitation" data-screen="send-invitation">
-              <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> Send invitation
+              <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> {% translate "Send invitation" %}
             </a>
             <a class="df df-c button--light-blue button--footer button--overlay button--setup-future-talk" href="/scheduler/{{ room_id }}" target="_self">
-              <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/setup-talk.svg' %}" alt="setup talk icon"> Setup future talk
+              <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/setup-talk.svg' %}" alt="setup talk icon"> {% translate "Setup future talk" %}
             </a>
             <div class="df df-c button--light-blue button--footer button--overlay button--share-screen js-disabled">
               <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/share-screen.svg' %}" alt="share screen icon">
-              <span class="button--share-screen__label" >Share Screen</span>
+              <span class="button--share-screen__label" >{% translate "Share Screen" %}</span>
             </div>
           </div>
         </div>
         <div class="df df-f1"></div>
         <div class="rejoin-div hidden">
           <div class="df df-lc">
-            <p class="text-left-call">You have left the call.</p>
-            <button class="button button--light-blue rejoin-button">Rejoin</button>
-            <button class="button button--light-blue new-room-button">New talk</button>
+            <p class="text-left-call">{% translate "You have left the call." %}</p>
+            <button class="button button--light-blue rejoin-button">{% translate "Rejoin" %}</button>
+            <button class="button button--light-blue new-room-button">{% translate "New talk" %}</button>
           </div>
         </div>
         <div class="df df-col df-lb footer__content--right">
-          <a class="footer__button-have-problem" href="/problem" target="_blank" rel="noopener">Have a problem or found a bug?</a>
-          <a class="footer__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" target="_blank" rel="noopener" title="What changed in this release">v{{ qh_version }}</a>
+          <a class="footer__button-have-problem" href="/problem" target="_blank" rel="noopener">{% translate "Have a problem or found a bug?" %}</a>
+          <a class="footer__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" target="_blank" rel="noopener" title="{% translate "What changed in this release" %}">v{{ qh_version }}</a>
+          <select class="language-switcher footer__language" aria-label="{% translate "Language" %}"></select>
           <img class="quickhellou-logo-footer quickhellou-logo-icon" src="{% static 'images/hellou-quick-white.svg' %}" alt="quick hellou icon">
         </div>
         <div class="info-div" hidden>Some info</div>

@@ -1,3 +1,4 @@
+import { t } from '../i18n/I18n'
 type NoticeKind = 'joined' | 'left'
 
 /**
@@ -19,36 +20,36 @@ export class ParticipantNotifier {
 
   /** Another participant joined. */
   public participantJoined(participantCount: number): void {
-    this.show('joined', 'A participant joined', this.describeCount(participantCount))
+    this.show('joined', t('A participant joined'), this.describeCount(participantCount))
   }
 
   /** Another participant left. */
   public participantLeft(participantCount: number): void {
-    this.show('left', 'A participant left', this.describeCount(participantCount))
+    this.show('left', t('A participant left'), this.describeCount(participantCount))
   }
 
   /** This user joined the call. */
   public youJoined(participantCount: number): void {
     const detail: string =
       participantCount <= 1
-        ? 'Waiting for others to join'
+        ? t('Waiting for others to join')
         : this.describeCount(participantCount)
-    this.show('joined', 'You joined the call', detail)
+    this.show('joined', t('You joined the call'), detail)
   }
 
   /** This user hung up. */
   public youLeft(): void {
-    this.show('left', 'You left the call')
+    this.show('left', t('You left the call'))
   }
 
   /** The host removed this user from the call. */
   public youWereRemoved(): void {
-    this.show('left', 'The host removed you from the call')
+    this.show('left', t('The host removed you from the call'))
   }
 
   /** This user's connection to the call was lost. */
   public youWereDisconnected(): void {
-    this.show('left', 'You were disconnected')
+    this.show('left', t('You were disconnected'))
   }
 
   /**
@@ -100,9 +101,9 @@ export class ParticipantNotifier {
 
   private describeCount(participantCount: number): string {
     if (participantCount <= 1) {
-      return "You're the only one here"
+      return t("You're the only one here")
     }
-    return `${participantCount} people in the call`
+    return t('{n} people in the call', { n: participantCount })
   }
 
   private getContainer(): HTMLElement {

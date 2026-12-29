@@ -1,0 +1,505 @@
+# Polish translation of the Quick Hellou video chat (docs/i18n.md).
+# First version machine-translated: corrections welcome.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Quick Hellou video chat\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 11:56+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Language: pl\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n==1 ? 0 : (n%10>=2 && n%10<=4) && "
+"(n%100<12 || n%100>14) ? 1 : n!=1 && (n%10>=0 && n%10<=1) || (n%10>=5 && "
+"n%10<=9) || (n%100>=12 && n%100<=14) ? 2 : 3);\n"
+
+msgid ""
+"QuickHellou, lets you do just that: connect for a quick video chat with "
+"anyone you like. No accounts to setup and no hoops to jump through, with a "
+"single click of the mouse, you’re up and running with a sharable link to a "
+"private video chat room."
+msgstr "Quick Hellou pozwala szybko porozmawiać przez wideo z kimkolwiek chcesz. Bez zakładania kont i bez kombinowania: jednym kliknięciem otwierasz prywatny pokój wideo i dostajesz link, który możesz udostępnić."
+
+msgid "Quick Hellou app"
+msgstr "Aplikacja Quick Hellou"
+
+msgid "Contact"
+msgstr "Kontakt"
+
+msgid "contact"
+msgstr "kontakt"
+
+msgid ""
+"If you have any question about QuickHellou or other aspects of WebRTC video "
+"conferences, get in touch with us at <a href=\"mailto:say@qhellou."
+"com\">say@qhellou.com</a>, we are happy to hear from you ;)"
+msgstr "Masz pytanie o Quick Hellou albo o wideokonferencje WebRTC? Napisz do nas na <a href=\"mailto:say@qhellou.com\">say@qhellou.com</a>, chętnie odpowiemy ;)"
+
+msgid "This room is full"
+msgstr "Ten pokój jest pełny"
+
+msgid "this room is full"
+msgstr "ten pokój jest pełny"
+
+#, python-format
+msgid ""
+"A room holds up to %(max_participants)s people, and that many are already in "
+"this call. Try again when someone leaves, or <a href=\"/\">start a new video "
+"chat</a>."
+msgstr "W pokoju może być najwyżej %(max_participants)s osób i tyle już jest w tej rozmowie. Spróbuj ponownie, gdy ktoś wyjdzie, albo <a href=\"/\">rozpocznij nowy czat wideo</a>."
+
+msgid "open source video meeting scheduling made easy"
+msgstr "proste planowanie spotkań wideo, open source"
+
+#, python-format
+msgid "100%% free"
+msgstr "100%% darmowe"
+
+msgid "and secure"
+msgstr "i bezpieczne"
+
+msgid "video chats"
+msgstr "czaty wideo"
+
+msgid "Start a Video Chat"
+msgstr "Rozpocznij czat wideo"
+
+msgid "with Screen Sharing"
+msgstr "z udostępnianiem ekranu"
+
+msgid "Open Source (MIT License)"
+msgstr "Open Source (licencja MIT)"
+
+msgid "Check out @ Github"
+msgstr "Zobacz na GitHubie"
+
+#, python-format
+msgid "Version %(qh_version)s"
+msgstr "Wersja %(qh_version)s"
+
+msgid ""
+"<strong><a class=\"top-link-signup\" href=\"http://console.qhellou.com/"
+"signup/\">Sign up</a> to setup</strong> your custom video chat scheduling "
+"dot on your webpage!"
+msgstr "<strong><a class=\"top-link-signup\" href=\"http://console.qhellou.com/signup/\">Zarejestruj się</a> i dodaj</strong> na swojej stronie własny przycisk do umawiania rozmów wideo!"
+
+msgid "What's new"
+msgstr "Co nowego"
+
+#, python-format
+msgid "Version %(qh_version)s &middot; December 2026"
+msgstr "Wersja %(qh_version)s &middot; grudzień 2026"
+
+msgid "Chat with files and photos."
+msgstr "Czat z plikami i zdjęciami."
+
+msgid ""
+"Send files and pictures in the call chat, or paste a screenshot. They go "
+"straight to the others and are never stored."
+msgstr "Wysyłaj pliki i zdjęcia na czacie rozmowy albo wklej zrzut ekranu. Trafiają prosto do innych i nigdzie nie są zapisywane."
+
+msgid "Background blur."
+msgstr "Rozmycie tła."
+
+msgid ""
+"Blur the room behind you, right on your device: from the join screen, the "
+"More menu or the B key."
+msgstr "Rozmyj pokój za sobą, bezpośrednio na swoim urządzeniu: na ekranie dołączania, w menu Więcej lub klawiszem B."
+
+msgid "Raise hand and reactions."
+msgstr "Podniesiona ręka i reakcje."
+
+msgid ""
+"Ask to speak without interrupting, send a quick 👍 or 🎉, and see connection "
+"bars on every tile."
+msgstr "Poproś o głos, nie przerywając innym, wyślij szybkie 👍 lub 🎉 i sprawdzaj jakość połączenia na każdym kafelku."
+
+msgid "Check before you join."
+msgstr "Sprawdź przed dołączeniem."
+
+msgid ""
+"Preview your camera, test your microphone and speaker, and pick your name "
+"first."
+msgstr "Zobacz podgląd kamery, przetestuj mikrofon i głośnik i najpierw wybierz swoje imię."
+
+msgid "Handy extras."
+msgstr "Przydatne dodatki."
+
+msgid ""
+"Picture-in-picture, keyboard shortcuts, a QR code to join from your phone, "
+"and front / back camera switching."
+msgstr "Obraz w obrazie, skróty klawiszowe, kod QR do dołączenia z telefonu i przełączanie przedniej / tylnej kamery."
+
+#, python-format
+msgid "Group calls for up to %(max_participants)s people."
+msgstr "Rozmowy grupowe do %(max_participants)s osób."
+
+msgid ""
+"Video now goes through our own media server, so bigger calls stay smooth on "
+"every device."
+msgstr "Obraz idzie teraz przez nasz własny serwer mediów, więc większe rozmowy działają płynnie na każdym urządzeniu."
+
+msgid "Names on video tiles."
+msgstr "Imiona na kafelkach wideo."
+
+msgid "Pick a name in the call bar and change it any time during the call."
+msgstr "Wybierz imię na pasku rozmowy i zmieniaj je w dowolnym momencie."
+
+msgid "See who is muted."
+msgstr "Widać, kto jest wyciszony."
+
+msgid ""
+"A mic icon shows muted microphones, and initials stand in for cameras that "
+"are off."
+msgstr "Ikona mikrofonu pokazuje wyciszone mikrofony, a inicjały zastępują wyłączone kamery."
+
+msgid "Faster start."
+msgstr "Szybszy start."
+
+msgid "The page loads less up front, so you are in the call sooner."
+msgstr "Strona ładuje na starcie mniej, więc szybciej jesteś w rozmowie."
+
+msgid "Steadier connections."
+msgstr "Stabilniejsze połączenia."
+
+msgid ""
+"Calls recover by themselves after a short network drop, and connect from "
+"more office and public networks."
+msgstr "Rozmowy same wracają po krótkiej przerwie w sieci i łączą się z większej liczby sieci firmowych i publicznych."
+
+msgid "Security and platform updates."
+msgstr "Aktualizacje bezpieczeństwa i platformy."
+
+msgid "Up-to-date server software and signed access to every call room."
+msgstr "Aktualne oprogramowanie serwera i podpisany dostęp do każdego pokoju."
+
+msgid "All changes"
+msgstr "Wszystkie zmiany"
+
+msgid "Log In"
+msgstr "Zaloguj się"
+
+msgid "Sign Up"
+msgstr "Zarejestruj się"
+
+msgid "Features"
+msgstr "Funkcje"
+
+msgid "Everything you need for video meetings"
+msgstr "Wszystko, czego potrzebujesz do spotkań wideo"
+
+msgid ""
+"Free video chat for anyone, plus scheduling and website widgets for your "
+"business."
+msgstr "Darmowy czat wideo dla każdego oraz umawianie spotkań i widżety na stronę dla Twojej firmy."
+
+msgid "Free"
+msgstr "Za darmo"
+
+msgid "Video chat"
+msgstr "Czat wideo"
+
+msgid "One click to start"
+msgstr "Start jednym kliknięciem"
+
+msgid "No accounts, no installs. Open a room and share the link."
+msgstr "Bez kont i instalacji. Otwórz pokój i udostępnij link."
+
+msgid "Group calls"
+msgstr "Rozmowy grupowe"
+
+#, python-format
+msgid ""
+"Up to %(max_participants)s people in one room, from a quick 1:1 to a team "
+"meeting."
+msgstr "Do %(max_participants)s osób w jednym pokoju, od szybkiej rozmowy 1:1 po spotkanie zespołu."
+
+msgid "Screen sharing"
+msgstr "Udostępnianie ekranu"
+
+msgid "Show your screen, slides or a document while you talk."
+msgstr "Pokaż ekran, slajdy albo dokument podczas rozmowy."
+
+msgid "Any device"
+msgstr "Każde urządzenie"
+
+msgid ""
+"Runs in modern browsers on desktop, tablet and phone. Scan a QR code to join "
+"from your phone, or keep the call in picture-in-picture."
+msgstr "Działa w nowoczesnych przeglądarkach na komputerze, tablecie i telefonie. Zeskanuj kod QR, by dołączyć z telefonu, albo zostaw rozmowę w trybie obrazu w obrazie."
+
+msgid "Chat, files and photos"
+msgstr "Czat, pliki i zdjęcia"
+
+msgid ""
+"Send messages, files and pictures during the call. Paste a screenshot to "
+"share it; nothing is stored on the server."
+msgstr "Wysyłaj wiadomości, pliki i zdjęcia podczas rozmowy. Wklej zrzut ekranu, żeby go udostępnić; nic nie jest zapisywane na serwerze."
+
+msgid "Background blur"
+msgstr "Rozmycie tła"
+
+msgid ""
+"Blur the room behind you. It runs on your own device, so your picture never "
+"leaves it unblurred."
+msgstr "Rozmyj pokój za sobą. Działa na Twoim urządzeniu, więc nierozmyty obraz nigdy go nie opuszcza."
+
+msgid "Raise hand and reactions"
+msgstr "Podniesiona ręka i reakcje"
+
+msgid ""
+"Ask to speak without interrupting, react with an emoji, and see who is "
+"talking and how good each connection is."
+msgstr "Poproś o głos, nie przerywając, zareaguj emoji i zobacz, kto mówi i jak dobre jest każde połączenie."
+
+msgid "Check before you join"
+msgstr "Sprawdź przed dołączeniem"
+
+msgid ""
+"Preview your camera, test your microphone and speaker, and pick your name "
+"before you go in."
+msgstr "Zobacz podgląd kamery, przetestuj mikrofon i głośnik i wybierz imię, zanim wejdziesz."
+
+msgid "Business"
+msgstr "Dla firm"
+
+msgid "Scheduler and widgets"
+msgstr "Kalendarz i widżety"
+
+msgid "Website widget"
+msgstr "Widżet na stronę"
+
+msgid ""
+"Add a video call button to your site. Visitors reach your team live, in one "
+"click."
+msgstr "Dodaj na stronę przycisk rozmowy wideo. Odwiedzający łączą się z Twoim zespołem na żywo, jednym kliknięciem."
+
+msgid "Appointment booking"
+msgstr "Rezerwacja terminów"
+
+msgid ""
+"Visitors pick a time from your calendar. Invitations and reminders go out by "
+"email."
+msgstr "Odwiedzający wybierają termin z Twojego kalendarza. Zaproszenia i przypomnienia wychodzą mailem."
+
+msgid "Team console"
+msgstr "Konsola zespołu"
+
+msgid ""
+"Answer calls and manage widgets, appointments and your team from one "
+"dashboard."
+msgstr "Odbieraj rozmowy i zarządzaj widżetami, terminami i zespołem z jednego panelu."
+
+msgid "Secure and open source"
+msgstr "Bezpieczne i open source"
+
+msgid ""
+"Calls are encrypted in transit. MIT licensed, so you can host it yourself."
+msgstr "Rozmowy są szyfrowane w trakcie przesyłania. Licencja MIT, więc możesz hostować je u siebie."
+
+msgid "Start a video chat"
+msgstr "Rozpocznij czat wideo"
+
+msgid "Set up the scheduler"
+msgstr "Skonfiguruj kalendarz"
+
+msgid "Check Out at"
+msgstr "Zobacz na"
+
+msgid "Have a problem or found a bug?"
+msgstr "Masz problem albo widzisz błąd?"
+
+msgid "Language"
+msgstr "Język"
+
+msgid "open source video chat made easy"
+msgstr "prosty czat wideo, open source"
+
+msgid "Chat"
+msgstr "Czat"
+
+msgid "Microphone (M)"
+msgstr "Mikrofon (M)"
+
+msgid "Camera (V)"
+msgstr "Kamera (V)"
+
+msgid "Chat (C)"
+msgstr "Czat (C)"
+
+msgid "Screen Share"
+msgstr "Udostępnij ekran"
+
+msgid "Ready to join<span class=\"confirm-join-room-span\"></span>?"
+msgstr "Chcesz dołączyć<span class=\"confirm-join-room-span\"></span>?"
+
+msgid "Your camera is off"
+msgstr "Kamera jest wyłączona"
+
+msgid "Join now"
+msgstr "Dołącz teraz"
+
+msgid "<strong>Invite someone to join you!</strong> Share following link:"
+msgstr "<strong>Zaproś kogoś do rozmowy!</strong> Udostępnij ten link:"
+
+msgid "Scan to join from a phone"
+msgstr "Zeskanuj, by dołączyć z telefonu"
+
+msgid "or use"
+msgstr "lub użyj"
+
+msgid "Send invitation by email"
+msgstr "Wyślij zaproszenie mailem"
+
+msgid "Send by sms"
+msgstr "Wyślij SMS-em"
+
+msgid "Close"
+msgstr "Zamknij"
+
+msgid "Send invitation"
+msgstr "Wyślij zaproszenie"
+
+msgid "Talk topic &amp; description"
+msgstr "Temat i opis rozmowy"
+
+msgid "Please enter a message."
+msgstr "Wpisz wiadomość."
+
+msgid "I'm waiting now for you at"
+msgstr "Czekam na Ciebie tutaj:"
+
+msgid "Please join me."
+msgstr "Dołącz do mnie."
+
+msgid "Send invitation to (email)"
+msgstr "Wyślij zaproszenie na adres (email)"
+
+msgid "Please enter a valid email address."
+msgstr "Wpisz poprawny adres email."
+
+msgid "Send Invitation"
+msgstr "Wyślij zaproszenie"
+
+msgid "Ok"
+msgstr "OK"
+
+msgid "Invite others to this room:"
+msgstr "Zaproś innych do tego pokoju:"
+
+msgid "Setup future talk"
+msgstr "Zaplanuj rozmowę"
+
+msgid "Share Screen"
+msgstr "Udostępnij ekran"
+
+msgid "You have left the call."
+msgstr "Nie jesteś już w rozmowie."
+
+msgid "Rejoin"
+msgstr "Dołącz ponownie"
+
+msgid "New talk"
+msgstr "Nowa rozmowa"
+
+msgid "What changed in this release"
+msgstr "Co się zmieniło w tej wersji"
+
+msgid "Private Policy"
+msgstr "Polityka prywatności"
+
+msgid "private policy"
+msgstr "polityka prywatności"
+
+msgid "have a problem or found a bug?"
+msgstr "masz problem albo widzisz błąd?"
+
+msgid ""
+"If you have encountered any issues while using QuickHellou, shoot us a note "
+"at <a href=\"mailto:say@qhellou.com\">say@qhellou.com</a>. We are constantly "
+"improving our product and the support of community members like you helps us "
+"in that effort!"
+msgstr "Jeśli coś nie działa w Quick Hellou, napisz do nas na <a href=\"mailto:say@qhellou.com\">say@qhellou.com</a>. Cały czas ulepszamy nasz produkt, a wsparcie społeczności, takich osób jak Ty, bardzo nam w tym pomaga!"
+
+msgid "Scheduler"
+msgstr "Kalendarz"
+
+msgid "Date &amp; time"
+msgstr "Data i godzina"
+
+msgid "Please enter event date and time."
+msgstr "Podaj datę i godzinę spotkania."
+
+msgid "Hours"
+msgstr "Godziny"
+
+msgid "Minutes"
+msgstr "Minuty"
+
+msgid "Send invitation to email"
+msgstr "Wyślij zaproszenie na adres email"
+
+msgid "Attach Google Calendar file"
+msgstr "Dołącz plik Kalendarza Google"
+
+msgid "Please enter email address."
+msgstr "Podaj adres email."
+
+msgid "Please enter valid email address."
+msgstr "Podaj poprawny adres email."
+
+msgid "Please provide any information on the talk."
+msgstr "Napisz kilka słów o rozmowie."
+
+msgid "Waiting for someone to join this room:"
+msgstr "Czekamy, aż ktoś dołączy do tego pokoju:"
+
+msgid "Setup quick talk"
+msgstr "Rozpocznij szybką rozmowę"
+
+msgid "Terms of Use"
+msgstr "Warunki korzystania"
+
+msgid "terms of use"
+msgstr "warunki korzystania"
+
+msgid "Quick Hellou - Invitation"
+msgstr "Quick Hellou - zaproszenie"
+
+msgid "Quick Hellou - Quick Talk Invitation"
+msgstr "Quick Hellou - zaproszenie na rozmowę"
+
+msgid "The message is empty or too long."
+msgstr "Wiadomość jest pusta lub za długa."
+
+msgid "The calendar data is too large."
+msgstr "Dane kalendarza są za duże."
+
+msgid "Too many invitations sent. Please try again later."
+msgstr "Wysłano za dużo zaproszeń. Spróbuj ponownie później."
+
+msgid "Too many invitations sent to this address today."
+msgstr "Na ten adres wysłano dziś za dużo zaproszeń."
+
+msgid "Invitations are temporarily unavailable. Please try again later."
+msgstr "Zaproszenia są chwilowo niedostępne. Spróbuj ponownie później."
+
+msgid "You've got a talk invitation."
+msgstr "Masz zaproszenie na rozmowę."
+
+msgid "Description:"
+msgstr "Opis:"
+
+msgid "Scheduled time:"
+msgstr "Termin:"
+
+msgid "You've got a Quick Hellou invitation."
+msgstr "Masz zaproszenie do Quick Hellou."
+
+msgid "The invitation could not be sent. Please try again later."
+msgstr "Nie udało się wysłać zaproszenia. Spróbuj ponownie później."
+
+msgid "Invitation has been sent."
+msgstr "Zaproszenie zostało wysłane."

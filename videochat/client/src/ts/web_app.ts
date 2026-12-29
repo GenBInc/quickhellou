@@ -6,6 +6,7 @@ import { StringUtils } from './com/genb/base/utils/StringUtils'
 import { AppController } from './com/quickhellou/AppController'
 import { AppControllerEvent } from './com/quickhellou/AppControllerEvent'
 import { Analytics } from './com/quickhellou/Analytics'
+import { LanguageSwitcher } from './com/quickhellou/i18n/LanguageSwitcher'
 
 import 'expose-loader?exposes=videochat!./comProxy'
 
@@ -37,6 +38,7 @@ if ((window as any).visualViewport) {
 }
 
 Analytics.start()
+LanguageSwitcher.init()
 
 window.addEventListener('load', (): void => {
   preinit()

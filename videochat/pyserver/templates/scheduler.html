@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 {# Scheduler (legacy): its bundle comes from ts/scheduler.ts, which the     #}
 {# webpack build does not include at the moment.                            #}
 
 {% block html_class %}app-shell{% endblock %}
-{% block description %}QuickHellou, lets you do just that: connect for a quick hello with anyone you like. No accounts to setup and no hoops to jump through, with a single click of the mouse, you’re up and running with a sharable link to a private video chat room.{% endblock %}
-{% block title %}Quick Hellou | Scheduler{% endblock %}
+{% block description %}{% translate "QuickHellou, lets you do just that: connect for a quick video chat with anyone you like. No accounts to setup and no hoops to jump through, with a single click of the mouse, you’re up and running with a sharable link to a private video chat room." %}{% endblock %}
+{% block title %}Quick Hellou | {% translate "Scheduler" %}{% endblock %}
 
 {% block styles %}{% endblock %}
 
@@ -26,14 +26,14 @@
     </a>
     {% endif %}  
     <div class="scheduler__content">
-      <h1>Setup future talk</h1>
+      <h1>{% translate "Setup future talk" %}</h1>
       <form class="form active form--overlay form--scheduler overlay__body overlay--scheduler__body" action="/sendinvitation" method="post">
         <div class="fcol form__content">
           <div class="df df-col date-time">
-            <h3 class="single">Date & time</h3>
+            <h3 class="single">{% translate "Date &amp; time" %}</h3>
             <input type="hidden" name="date">
             <div class="fcol calendar">
-              <p class="error overlay__error overlay--scheduler__error" data-error="date_time_not_set">Please enter event date and time.</p>
+              <p class="error overlay__error overlay--scheduler__error" data-error="date_time_not_set">{% translate "Please enter event date and time." %}</p>
               <div class="flt df-f1 calendar__highlight">
                 <div class="highlight__text highlight__year"></div>
                 <div class="highlight__text highlight__date highlight__date-time"></div>
@@ -44,12 +44,12 @@
               <div class="df df-f1 calendar__time">
                 <div class="df df-lt df-f1">
                   <div class="df df-col df-ct calendar__time-column calendar__time-column--left calendar__hours">
-                    <h4>Hours</h4>
+                    <h4>{% translate "Hours" %}</h4>
                     <div class="df df-col df-ct time__list hours__list">
                     </div>
                   </div>
                   <div class="df df-col df-ct calendar__time-column calendar__time-column--right calendar__minutes">
-                    <h4>Minutes</h4>
+                    <h4>{% translate "Minutes" %}</h4>
                     <div class="df df-f1 df-col df-ct time__list minutes__list">
                     </div>
                   </div>
@@ -58,38 +58,38 @@
             </div>
             <div class="df df-col send-invitation">
               <div class="fcol df-f1 send-invitation__header">
-               <h3>Send invitation to email</h3>
+               <h3>{% translate "Send invitation to email" %}</h3>
                 <div class="df df-f1"></div>
                 <div class="google-calendar">
                   <input class="checkbox googleCalendar" id="styled-checkbox-1" type="checkbox">
-                  <label class="df df-lc" for="styled-checkbox-1">Attach Google Calendar file</label>
+                  <label class="df df-lc" for="styled-checkbox-1">{% translate "Attach Google Calendar file" %}</label>
                 </div>
               </div>
               <div class="df send-invitation__email-wrap">
-                <p class="error overlay__error overlay--scheduler__error" data-error="email_empty">Please enter email address.</p>
-                <p class="error overlay__error overlay--scheduler__error" data-error="email_invalid">Please enter valid email address.</p>
+                <p class="error overlay__error overlay--scheduler__error" data-error="email_empty">{% translate "Please enter email address." %}</p>
+                <p class="error overlay__error overlay--scheduler__error" data-error="email_invalid">{% translate "Please enter valid email address." %}</p>
                 <input class="send-invitation__email form--scheduler__input--email" name="email" value="">
               </div>
             </div>
           </div>
           <div class="df df-col df-f1 talk-topic">
-            <h3 class="single">Talk topic & description</h3>
+            <h3 class="single">{% translate "Talk topic &amp; description" %}</h3>
             <div class="df df-f1 talk-topic__description-wrap">
-              <p class="error overlay__error overlay--scheduler__error" data-error="description_empty">Please provide any information on the talk.</p>
+              <p class="error overlay__error overlay--scheduler__error" data-error="description_empty">{% translate "Please provide any information on the talk." %}</p>
               <textarea name="description" class="form--scheduler__textarea--description"></textarea>
             </div>
           </div>
         </div>
         <div class="df df-c">
           <button class="button scheduler__submit">
-            <label>Send Invitation</label>
+            <label>{% translate "Send Invitation" %}</label>
           </button>
         </div>
       </form>
       <div class="send-invitation__result overlay__result overlay--scheduler__result hidden">
         <div class="send-invitation__result-message overlay__result-message overlay--scheduler__result-message"></div>
         <div class="button--bordered send-invitation__result-ok overlay__closer-button send-invitation__closer-button overlay__result-ok overlay--scheduler__result-ok"
-          data-screen="send-invitation">Ok</div>
+          data-screen="send-invitation">{% translate "Ok" %}</div>
       </div>
     </div>
   </div>
@@ -97,35 +97,35 @@
    <footer class="df df-lc footer">
       <div class="df df-col sharing-div">
         {% if room_link %}
-        <div class="room-link">Waiting for someone to join this room:
+        <div class="room-link">{% translate "Waiting for someone to join this room:" %}
           <span class="room-link-href" href="/r/{{ room_id }}" target="_blank" rel="noopener">https://www.qhellou.com/r/{{ room_id }}</span>
         </div>
         {% endif %}
         <div class="df df-lc">
           {% if room_id %}
           <a class="df df-c button--light-blue button--footer button--overlay button--send-invitation" href="/r/{{ room_id }}/invite" target="_self">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> Send invitation
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> {% translate "Send invitation" %}
           </a>
           {% else %}
           <a class="df df-c button--light-blue button--footer button--overlay button--setup-quick-talk" href="" target="_self">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> Setup quick talk
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/send-invitation.svg' %}" alt="envelope icon"> {% translate "Setup quick talk" %}
           </a>
           {% endif %}
           <p class="df df-c button--light-blue button--footer button--overlay button--setup-future-talk js-active">
-            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/setup-talk.svg' %}" alt="setup talk icon"> Setup future talk
+            <img class="button--footer__icon button-with-text--footer__icon" src="{% static 'images/setup-talk.svg' %}" alt="setup talk icon"> {% translate "Setup future talk" %}
           </p>  
         </div>
       </div>
       <div class="df df-f1"></div>
       <div class="rejoin-div hidden">
         <div class="df df-lc">
-          <p class="text-left-call">You have left the call.</p>
-          <button class="button button--light-blue rejoin-button">Rejoin</button>
-          <button class="button button--light-blue new-room-button">New talk</button>
+          <p class="text-left-call">{% translate "You have left the call." %}</p>
+          <button class="button button--light-blue rejoin-button">{% translate "Rejoin" %}</button>
+          <button class="button button--light-blue new-room-button">{% translate "New talk" %}</button>
         </div>
       </div>
       <div class="df df-col df-lb footer__content--right">
-        <a class="footer__button-have-problem" href="/problem.html" target="_blank" rel="noopener">Have a problem or found a bug?</a>
+        <a class="footer__button-have-problem" href="/problem.html" target="_blank" rel="noopener">{% translate "Have a problem or found a bug?" %}</a>
         <img class="quickhellou-logo-footer quickhellou-logo-icon" src="{% static 'images/hellou-quick-white.svg' %}" alt="quick hellou icon">
       </div>
       <div class="info-div hidden">Some info</div>

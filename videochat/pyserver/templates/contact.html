@@ -1,11 +1,12 @@
 {% extends "layouts/subpage.html" %}
+{% load i18n %}
 
-{% block description %}Quick Hellou app{% endblock %}
-{% block title %}Quick Hellou | Contact{% endblock %}
-{% block heading %}contact{% endblock %}
+{% block description %}{% translate "Quick Hellou app" %}{% endblock %}
+{% block title %}Quick Hellou | {% translate "Contact" %}{% endblock %}
+{% block heading %}{% translate "contact" %}{% endblock %}
 
 {% block content %}
     <p>
-      If you have any question about QuickHellou or other aspects of WebRTC video conferences, get in touch with us at <a href="mailto:say@qhellou.com">say@qhellou.com</a>, we are happy to hear from you ;)
+      {% blocktranslate %}If you have any question about QuickHellou or other aspects of WebRTC video conferences, get in touch with us at <a href="mailto:say@qhellou.com">say@qhellou.com</a>, we are happy to hear from you ;){% endblocktranslate %}
     </p>
 {% endblock %}

@@ -8,6 +8,11 @@ git.
 
 ### Calls
 
+- The video chat speaks Polish, German and Spanish as well as English: pages,
+  the call screen and invitation emails follow the browser's language, or
+  the one picked in the switcher (home page and call footer, and the call's
+  More menu). The first translations are machine-made and want a review;
+  see [docs/i18n.md](docs/i18n.md).
 - Group calls through a LiveKit SFU, up to 30 people per room (`VIDEOCHAT_SFU`,
   see [docs/livekit.md](docs/livekit.md)). Two-person calls without the SFU work
   as before.

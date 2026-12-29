@@ -1,6 +1,7 @@
 import { EventDispatcherService } from "./EventDispatcherService";
 import { BaseUtils } from "../utils/BaseUtils";
 import { Log } from "../utils/Log";
+import { t } from '../../../quickhellou/i18n/I18n'
 
 /**
  * Form services facade
@@ -39,7 +40,7 @@ export class FormService extends EventDispatcherService {
           request.status === FormService.STATUS_INTERNAL_SERVER_ERROR
         ) {
           Log.warn(
-            "There was an error while processing your request.",
+            t("There was an error while processing your request."),
             request.statusText,
             request.responseText
           );
@@ -74,7 +75,7 @@ export class FormService extends EventDispatcherService {
       if (request.status === FormService.STATUS_FORBIDDEN) {
         alert("You've been logged out. Please try again.");
       } else if (request.status === FormService.STATUS_INTERNAL_SERVER_ERROR) {
-        alert("There was an error while processing your request.");
+        alert(t("There was an error while processing your request."));
       } else if (
         request.status === FormService.STATUS_OK &&
         BaseUtils.isObjectDefined(resolve)

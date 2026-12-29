@@ -138,6 +138,85 @@ class PageTests(RedisTestCase):
             self.assertIn('Names on video tiles', page)
 
 
+class LanguageTests(RedisTestCase):
+    """Pages come in the browser's language or the one picked in the switcher."""
+
+    def test_english_by_default(self):
+        page = self.client.get('/').content.decode()
+        self.assertIn('<html lang="en"', page)
+        self.assertIn('Start a Video Chat', page)
+
+    def test_browser_language(self):
+        for header, lang, text in (('pl-PL,pl;q=0.9,en;q=0.8', 'pl', 'Rozpocznij czat wideo'),
+                                   ('de-DE,de;q=0.9', 'de', 'Videochat starten'),
+                                   ('es-ES,es;q=0.9', 'es', 'Iniciar un videochat')):
+            page = self.client.get('/', HTTP_ACCEPT_LANGUAGE=header).content.decode()
+            self.assertIn('<html lang="%s"' % lang, page)
+            self.assertIn(text, page)
+
+    def test_unknown_language_falls_back_to_english(self):
+        page = self.client.get('/', HTTP_ACCEPT_LANGUAGE='fr-FR,fr;q=0.9').content.decode()
+        self.assertIn('<html lang="en"', page)
+
+    def test_the_cookie_wins_over_the_browser(self):
+        self.client.cookies['django_language'] = 'de'
+        page = self.client.get('/r/room1', HTTP_ACCEPT_LANGUAGE='pl').content.decode()
+        self.assertIn('<html lang="de"', page)
+        self.assertIn('Jetzt beitreten', page)
+        self.assertIn('class="language-switcher', page)
+
+    @override_settings(VIDEOCHAT_SFU=False)
+    def test_placeholders_are_filled(self):
+        page = self.client.get('/full', HTTP_ACCEPT_LANGUAGE='pl').content.decode()
+        self.assertIn('najwyżej 8 osób', page)
+
+    def test_invitation_email_in_the_senders_language(self):
+        env = {'EMAIL_HOST': 'smtp.test', 'EMAIL_PORT': '25', 'EMAIL_USE_SSL': 'False',
+               'EMAIL_HOST_USER': '', 'SUPPORT_EMAIL': 'no-reply@example.com'}
+        with mock.patch.dict('os.environ', env), mock.patch.object(main.smtplib, 'SMTP') as smtp:
+            response = self.client.post('/sendinvitation', {
+                'email': 'guest@example.com', 'message': 'Hallo', 'subject': 'Quick Hellou - Invitation',
+            }, HTTP_ACCEPT_LANGUAGE='de')
+        self.assertEqual(response.content.decode(), 'Die Einladung wurde gesendet.')
+        sent = smtp.return_value.sendmail.call_args[0][2]
+        from email import message_from_string
+        from email.header import decode_header, make_header
+        mail = message_from_string(sent)
+        self.assertEqual(str(make_header(decode_header(mail['Subject']))), 'Quick Hellou - Einladung')
+        self.assertEqual(mail['Content-Language'], 'de')
+
+    def test_invitation_errors_are_translated(self):
+        response = self.client.post('/sendinvitation', {'email': 'nope', 'message': 'x'},
+                                    HTTP_ACCEPT_LANGUAGE='es')
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(response.content.decode(), 'Escribe una dirección de correo válida.')
+
+    def test_catalogs_are_compiled_and_complete(self):
+        # Every string translated, and the .mo matches the .po (scripts/i18n.sh).
+        import ast
+        import gettext
+        import os
+        import re
+        for lang in ('pl', 'de', 'es'):
+            base = os.path.join(settings.BASE_DIR, 'locale', lang, 'LC_MESSAGES', 'django')
+            po = open(base + '.po', encoding='utf-8').read()
+            self.assertNotIn('#, fuzzy', po, lang)
+            entries = {}
+            for block in po.split('\n\n'):
+                parts = re.split(r'^(msgid|msgstr) ', block, flags=re.M)
+                fields = dict(zip(parts[1::2], parts[2::2]))
+                if 'msgid' in fields:
+                    text = lambda v: ''.join(ast.literal_eval(line) for line in v.split('\n') if line.startswith('"'))
+                    entries[text(fields['msgid'])] = text(fields['msgstr'])
+            entries.pop('', None)
+            self.assertEqual([k for k, v in entries.items() if not v], [], lang + ': untranslated')
+            with open(base + '.mo', 'rb') as f:
+                compiled = gettext.GNUTranslations(f)
+            stale = [k for k, v in entries.items() if compiled.gettext(k) != v]
+            self.assertEqual(stale, [], lang + ': run scripts/i18n.sh compile')
+
+
+
 class CorsTests(RedisTestCase):
 
     def test_other_origins_get_no_cors_headers(self):

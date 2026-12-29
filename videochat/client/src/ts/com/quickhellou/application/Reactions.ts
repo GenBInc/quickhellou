@@ -1,3 +1,4 @@
+import { t } from '../i18n/I18n'
 /**
  * Reactions (👍, ❤️, ...) floating up over the call, with the sender's name,
  * and short notes such as "Anna raised a hand".
@@ -11,7 +12,9 @@
 export class Reactions {
   public static EMOJIS: string[] = ['\u{1F44D}', '\u{1F44F}', '\u2764\uFE0F', '\u{1F602}', '\u{1F62E}', '\u{1F389}']
   /** Names read out by screen readers and shown as tooltips. */
-  public static LABELS: string[] = ['Thumbs up', 'Clap', 'Heart', 'Laugh', 'Wow', 'Celebrate']
+  public static labels(): string[] {
+    return [t('Thumbs up'), t('Clap'), t('Heart'), t('Laugh'), t('Wow'), t('Celebrate')]
+  }
   /** Bubbles on screen at once; older ones go first. */
   private static MAX_SHOWN: number = 12
   private static SHOW_MS: number = 4200

@@ -24,6 +24,7 @@ import { RemoteVideos } from '../RemoteVideos'
 import { RemoteVideo } from '../RemoteVideo'
 import { DeviceChoice } from '../DeviceChoice'
 import { HostControls } from '../HostControls'
+import { t } from '../../i18n/I18n'
 
 /** What the facade needs from a call, mesh (Call) or SFU (SfuCall). */
 interface MediaCall {
@@ -1053,7 +1054,7 @@ export class MediaCommunication extends EventDispatcherService {
       `Failed to get access to local media. Error name was ${reason.name}.` +
       'Continuing without sending a stream.'
     this.onError(`getUserMedia error: ${errorMessage}`)
-    alert(errorMessage)
+    alert(t('Your camera and microphone could not be opened ({error}). The call continues without them.', { error: reason.name }))
   }
 
   /**

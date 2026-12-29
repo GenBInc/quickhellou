@@ -1,5 +1,6 @@
 import { DeviceSettings } from './DeviceSettings'
 import { DisplayName } from './DisplayName'
+import { t } from '../i18n/I18n'
 
 /** What the join screen needs from the call. */
 export interface PreJoinHost {
@@ -71,12 +72,12 @@ export class PreJoin {
       label.className = 'device-settings__row prejoin__name'
       const caption: HTMLElement = document.createElement('span')
       caption.className = 'device-settings__label'
-      caption.textContent = 'Your name'
+      caption.textContent = t('Your name')
       this.nameInput = document.createElement('input')
       this.nameInput.type = 'text'
       this.nameInput.className = 'prejoin__name-input'
       this.nameInput.maxLength = DisplayName.MAX_LENGTH
-      this.nameInput.placeholder = 'How others see you'
+      this.nameInput.placeholder = t('How others see you')
       this.nameInput.autocomplete = 'name'
       this.nameInput.value = DisplayName.get()
       this.nameInput.addEventListener('keydown', (event: KeyboardEvent): void => {
@@ -125,11 +126,11 @@ export class PreJoin {
     const camOff: boolean = this.host.isCameraOff()
     this.micToggle.classList.toggle('is-off', micOff)
     this.micToggle.setAttribute('aria-pressed', String(micOff))
-    this.micToggle.setAttribute('aria-label', micOff ? 'Turn microphone on' : 'Turn microphone off')
+    this.micToggle.setAttribute('aria-label', micOff ? t('Turn microphone on') : t('Turn microphone off'))
     this.micToggle.title = this.micToggle.getAttribute('aria-label')
     this.camToggle.classList.toggle('is-off', camOff)
     this.camToggle.setAttribute('aria-pressed', String(camOff))
-    this.camToggle.setAttribute('aria-label', camOff ? 'Turn camera on' : 'Turn camera off')
+    this.camToggle.setAttribute('aria-label', camOff ? t('Turn camera on') : t('Turn camera off'))
     this.camToggle.title = this.camToggle.getAttribute('aria-label')
     this.root.classList.toggle('is-camera-off', camOff)
     const blur: { on: boolean; busy: boolean } = this.host.getBackgroundBlur()
@@ -140,7 +141,7 @@ export class PreJoin {
     this.blurToggle.setAttribute('aria-pressed', String(blur.on))
     this.blurToggle.setAttribute(
       'aria-label',
-      blur.busy ? 'Blurring your background\u2026' : blur.on ? 'Stop blurring your background' : 'Blur your background'
+      blur.busy ? t('Blurring your background\u2026') : blur.on ? t('Stop blurring your background') : t('Blur your background')
     )
     this.blurToggle.title = this.blurToggle.getAttribute('aria-label')
   }

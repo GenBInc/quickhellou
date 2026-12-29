@@ -319,6 +319,7 @@ git push origin v2.0.0
 | Let's Encrypt certificates | [docs/letsencrypt.md](docs/letsencrypt.md) |
 | Server hardening | [docs/server-hardening.md](docs/server-hardening.md) |
 | Backups and health checks | [docs/backups.md](docs/backups.md) |
+| Languages and translations | [docs/i18n.md](docs/i18n.md) |
 | coturn (browser-to-browser calls) | [docs/turn.md](docs/turn.md) |
 | Collider | [docs/goserver.md](docs/goserver.md) |
 

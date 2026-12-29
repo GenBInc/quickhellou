@@ -13,6 +13,7 @@ import requests
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
 from email.mime.base import MIMEBase
+from email.header import Header
 from email.utils import COMMASPACE, formatdate, make_msgid
 from email.encoders import encode_base64
 
@@ -24,6 +25,7 @@ from django.http import HttpResponse
 from django.views import View
 
 from django.utils.decorators import method_decorator
+from django.utils.translation import get_language, gettext as _, gettext_noop
 from django.views.decorators.csrf import csrf_exempt
 
 from django.core.exceptions import ValidationError
@@ -469,7 +471,8 @@ class SendInvitation(View):
   IP_LIMITS = (('inv-ip-10m', 5, 600), ('inv-ip-day', 20, 86400))
   RECIPIENT_LIMIT = ('inv-to-day', 5, 86400)
   GLOBAL_LIMIT = ('inv-all-day', 300, 86400)
-  SUBJECTS = ('Quick Hellou - Invitation', 'Quick Hellou - Quick Talk Invitation')
+  # The client sends one of these (in English); the email gets it translated.
+  SUBJECTS = (gettext_noop('Quick Hellou - Invitation'), gettext_noop('Quick Hellou - Quick Talk Invitation'))
   MAX_MESSAGE = 5000
   MAX_CALENDAR = 20000
 
@@ -501,45 +504,49 @@ class SendInvitation(View):
         raise ValidationError('invalid')
       validate_email(receiver)
     except ValidationError:
-      return self.fail('Please enter a valid email address.', 400)
+      return self.fail(_('Please enter a valid email address.'), 400)
     if not message.strip() or len(message) > self.MAX_MESSAGE:
-      return self.fail('The message is empty or too long.', 400)
+      return self.fail(_('The message is empty or too long.'), 400)
     if len(calendar_data) > self.MAX_CALENDAR:
-      return self.fail('The calendar data is too large.', 400)
+      return self.fail(_('The calendar data is too large.'), 400)
 
     # --- rate limits (shared by all workers via Redis)
     ip = client_ip(request)
     for scope, limit, window in self.IP_LIMITS:
       if is_rate_limited(redis_client, scope, ip, limit, window):
         logging.warning('SendInvitation: rate limit %s hit by %s' % (scope, ip))
-        return self.fail('Too many invitations sent. Please try again later.', 429)
+        return self.fail(_('Too many invitations sent. Please try again later.'), 429)
     scope, limit, window = self.RECIPIENT_LIMIT
     if is_rate_limited(redis_client, scope, receiver.lower(), limit, window):
-      return self.fail('Too many invitations sent to this address today.', 429)
+      return self.fail(_('Too many invitations sent to this address today.'), 429)
     scope, limit, window = self.GLOBAL_LIMIT
     if is_rate_limited(redis_client, scope, 'all', limit, window):
       logging.error('SendInvitation: global daily limit reached')
-      return self.fail('Invitations are temporarily unavailable. Please try again later.', 429)
+      return self.fail(_('Invitations are temporarily unavailable. Please try again later.'), 429)
 
     # --- build the email (user content sanitized, links only to our own app)
     safe_message = sanitize_message(message, self.allowed_link_hosts())
     if date_time:
-      body = ("<p>You've got a talk invitation.</p><br>"
-              "<div>Description: %s</div><br/>"
-              "<p>Scheduled time: %s</p><br/>") % (safe_message, html_escape(date_time))
+      body = ("<p>%s</p><br>"
+              "<div>%s %s</div><br/>"
+              "<p>%s %s</p><br/>") % (
+                html_escape(_("You've got a talk invitation.")),
+                html_escape(_('Description:')), safe_message,
+                html_escape(_('Scheduled time:')), html_escape(date_time))
     else:
       body = safe_message
-    html = '<html><head></head><body>%s</body></html>' % body
+    html = '<html lang="%s"><head></head><body>%s</body></html>' % (get_language() or 'en', body)
 
     msg = MIMEMultipart('mixed')
     msg['From'] = 'Quick Hellou <no-reply@qhellou.com>'
     msg['To'] = receiver
     msg['Date'] = formatdate(localtime=True)
     msg['Message-Id'] = make_msgid()
-    msg['Subject'] = subject
+    msg['Subject'] = Header(_(subject), 'utf-8')
     textual_message = MIMEMultipart('alternative')
-    textual_message.attach(MIMEText("You've got a Quick Hellou invitation.", 'plain'))
+    textual_message.attach(MIMEText(_("You've got a Quick Hellou invitation."), 'plain', 'utf-8'))
     textual_message.attach(MIMEText(html, 'html'))
+    msg['Content-Language'] = get_language() or 'en'
     msg.attach(textual_message)
     if attach_calendar and calendar_data:
       attachment = MIMEText(calendar_data)
@@ -562,9 +569,9 @@ class SendInvitation(View):
         smtp.quit()
     except (smtplib.SMTPException, OSError) as e:
       logging.error('SendInvitation: sending to %s failed: %s' % (receiver, e))
-      return self.fail('The invitation could not be sent. Please try again later.', 502)
+      return self.fail(_('The invitation could not be sent. Please try again later.'), 502)
     print('SendInvitation: invitation sent from %s' % ip)
-    return HttpResponse("Invitation has been sent.")
+    return HttpResponse(_("Invitation has been sent."))
 
 @method_decorator(csrf_exempt, name='dispatch')
 class RemoveRoomPage(View):

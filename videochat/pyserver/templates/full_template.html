@@ -1,12 +1,13 @@
 {% extends "layouts/subpage.html" %}
+{% load i18n %}
 
-{% block description %}Quick Hellou app{% endblock %}
-{% block title %}Quick Hellou | This room is full{% endblock %}
+{% block description %}{% translate "Quick Hellou app" %}{% endblock %}
+{% block title %}Quick Hellou | {% translate "This room is full" %}{% endblock %}
 {% block base_target %}_self{% endblock %}
-{% block heading %}this room is full{% endblock %}
+{% block heading %}{% translate "this room is full" %}{% endblock %}
 
 {% block content %}
     <p>
-      A room holds up to {{ max_participants }} people, and that many are already in this call. Try again when someone leaves, or <a href="/">start a new video chat</a>.
+      {% blocktranslate %}A room holds up to {{ max_participants }} people, and that many are already in this call. Try again when someone leaves, or <a href="/">start a new video chat</a>.{% endblocktranslate %}
     </p>
 {% endblock %}

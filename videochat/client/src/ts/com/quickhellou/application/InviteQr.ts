@@ -1,4 +1,5 @@
 import { Log } from '../../genb/base/utils/Log'
+import { t } from '../i18n/I18n'
 
 type QrFactory = typeof import('qrcode-generator')
 
@@ -80,7 +81,7 @@ export class InviteQr {
     svg.setAttribute('viewBox', `0 0 ${size} ${size}`)
     svg.setAttribute('shape-rendering', 'crispEdges')
     svg.setAttribute('role', 'img')
-    svg.setAttribute('aria-label', 'QR code of the room link')
+    svg.setAttribute('aria-label', t('QR code of the room link'))
     const background = document.createElementNS(InviteQr.SVG_NS, 'rect')
     background.setAttribute('width', String(size))
     background.setAttribute('height', String(size))

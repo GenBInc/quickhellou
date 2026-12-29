@@ -3,6 +3,7 @@ import '../scss/home.scss'
 import { Log } from './com/genb/base/utils/Log'
 import { HTMLUtils } from './com/genb/base/utils/HTMLUtils'
 import { Analytics } from './com/quickhellou/Analytics'
+import { LanguageSwitcher } from './com/quickhellou/i18n/LanguageSwitcher'
 import { HomeController } from './com/quickhellou/home/controller/HomeController'
 import { ScrollReveal } from './com/quickhellou/home/ScrollReveal'
 import { WhatsNew } from './com/quickhellou/home/WhatsNew'
@@ -10,6 +11,7 @@ import { WhatsNew } from './com/quickhellou/home/WhatsNew'
 // Landing page (home_template.html). The bundle is deferred: the document is
 // parsed when this runs.
 Analytics.start()
+LanguageSwitcher.init()
 WhatsNew.init()
 ScrollReveal.init()
 

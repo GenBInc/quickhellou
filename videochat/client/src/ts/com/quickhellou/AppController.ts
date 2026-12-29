@@ -39,6 +39,8 @@ import { PreJoin } from './application/PreJoin'
 import { Reactions } from './application/Reactions'
 import { DisplayName } from './application/DisplayName'
 import { BackgroundBlur } from './application/controller/BackgroundBlur'
+import { t, displayName } from './i18n/I18n'
+import { LanguageSwitcher } from './i18n/LanguageSwitcher'
 
 /**
  * Quick Hellou controller.
@@ -504,18 +506,18 @@ export class AppController extends EventDispatcherService {
       }
       return
     }
-    this.callNotice.show('offline', 'You are offline. The call continues when your connection is back.')
+    this.callNotice.show('offline', t('You are offline. The call continues when your connection is back.'))
   }
 
   /** LiveKit lost the connection and reconnects (SFU calls). */
   private onConnectionState(state: string): void {
     if (state === 'reconnecting') {
-      this.callNotice.show('reconnect', 'Connection lost. Reconnecting\u2026')
+      this.callNotice.show('reconnect', t('Connection lost. Reconnecting\u2026'))
       return
     }
     this.callNotice.hide('reconnect')
     this.callNotice.hide('offline')
-    this.callNotice.show('reconnected', 'Reconnected', 2500)
+    this.callNotice.show('reconnected', t('Reconnected'), 2500)
   }
 
   /**
@@ -605,7 +607,7 @@ export class AppController extends EventDispatcherService {
       CallEvent.KNOCK_ENDED,
       (state: string): void => {
         if (state === 'denied') {
-          this.knockScreen.showDenied('The host did not let you in. You can try again later.')
+          this.knockScreen.showDenied(t('The host did not let you in. You can try again later.'))
         } else {
           this.knockScreen.hide()
         }
@@ -616,6 +618,10 @@ export class AppController extends EventDispatcherService {
       CallEvent.JOINED_ROOM,
       (participantCount: number): void => {
         if (!this.isHungUp) {
+          // Switching the language reloads the page: ask first during a call.
+          LanguageSwitcher.setGuard((): boolean =>
+            window.confirm(t('Changing the language reloads the page, and you leave the call. Continue?'))
+          )
           this.startHostControls()
           this.participantNotifier.youJoined(participantCount)
           // Raised hands and reactions go through the SFU.
@@ -700,7 +706,7 @@ export class AppController extends EventDispatcherService {
     this.mediaCommunication.addEventListener(
       CallEvent.REMOTE_REACTION,
       (data: any): void => {
-        this.reactions.show(data.emoji, data.from)
+        this.reactions.show(data.emoji, displayName(data.from))
       },
       this
     )
@@ -709,7 +715,7 @@ export class AppController extends EventDispatcherService {
       (data: any): void => {
         this.remoteVideos.setHandRaised(data.sessionId, data.raisedAt)
         if (data.raisedAt > 0 && !data.initial) {
-          this.reactions.note('\u270B', `${data.from} raised a hand`)
+          this.reactions.note('\u270B', t('{name} raised a hand', { name: displayName(data.from) }))
         }
       },
       this
@@ -742,7 +748,7 @@ export class AppController extends EventDispatcherService {
         if (!this.muteVideoIconSet.iconElement.classList.contains('on')) {
           this.toggleVideoMute()
         }
-        this.callNotice.show('camera', 'Your camera stopped. Pick a camera in Settings.', 6000)
+        this.callNotice.show('camera', t('Your camera stopped. Pick a camera in Settings.'), 6000)
       },
       this
     )
@@ -763,7 +769,7 @@ export class AppController extends EventDispatcherService {
     this.mediaCommunication.addEventListener(
       CallEvent.BACKGROUND_BLUR_FAILED,
       (): void => {
-        this.callNotice.show('blur', 'Background blur is not working on this device, so it is off.', 6000)
+        this.callNotice.show('blur', t('Background blur is not working on this device, so it is off.'), 6000)
       },
       this
     )
@@ -982,6 +988,7 @@ export class AppController extends EventDispatcherService {
   }
 
   private stopHostControls(): void {
+    LanguageSwitcher.setGuard(null)
     if (this.hostControls) {
       this.hostControls.stop()
       this.hostControls = null
@@ -1394,7 +1401,7 @@ export class AppController extends EventDispatcherService {
     if (Util.isMobile()) {
       inviteBySMSButtonElement.addEventListener('click', (): void => {
         window.open(
-          'sms://?body=Please join talk with me:' + tmpRoomLink,
+          'sms://?body=' + encodeURIComponent(t('Please join talk with me:')) + tmpRoomLink,
           '_self'
         )
       })
@@ -1718,14 +1725,14 @@ export class AppController extends EventDispatcherService {
       {
         sendReaction: (emoji: string): void => {
           if (this.mediaCommunication.sendReaction(emoji)) {
-            this.reactions.show(emoji, 'You')
+            this.reactions.show(emoji, t('You'))
           }
         },
         setHandRaised: (raised: boolean): void => {
           this.mediaCommunication.setHandRaised(raised).catch((reason: any): void => {
             Log.warn('Raising the hand failed', reason)
             this.callControls.showHandRaised(!raised)
-            this.callNotice.show('hand', 'Your hand could not be raised. Try again.', 4000)
+            this.callNotice.show('hand', t('Your hand could not be raised. Try again.'), 4000)
           })
         },
         togglePictureInPicture: (): void => this.togglePictureInPicture(),
@@ -1765,7 +1772,7 @@ export class AppController extends EventDispatcherService {
             if (this.isMicrophoneOff()) {
               this.toggleAudioMute()
               this.talkingWithSpace = true
-              this.callNotice.show('talk', 'Microphone on while you hold Space')
+              this.callNotice.show('talk', t('Microphone on while you hold Space'))
             }
             return
           }
@@ -1846,7 +1853,7 @@ export class AppController extends EventDispatcherService {
     this.blurBusy = true
     if (on) {
       // The first time it downloads the blur engine (about 10 MB, then cached).
-      this.callNotice.show('blur', 'Blurring your background\u2026')
+      this.callNotice.show('blur', t('Blurring your background\u2026'))
     }
     const change: Promise<void> = this.mediaCommunication.setBackgroundBlur(on)
     this.showBackgroundBlur()
@@ -1958,12 +1965,12 @@ export class AppController extends EventDispatcherService {
       .toggle()
       .then((shown: boolean): void => {
         if (!shown) {
-          this.callNotice.show('pip', 'Picture-in-picture starts once someone else is in the call.', 4000)
+          this.callNotice.show('pip', t('Picture-in-picture starts once someone else is in the call.'), 4000)
         }
       })
       .catch((reason: any): void => {
         Log.warn('Picture-in-picture failed', reason)
-        this.callNotice.show('pip', 'Picture-in-picture is not available right now.', 4000)
+        this.callNotice.show('pip', t('Picture-in-picture is not available right now.'), 4000)
       })
   }
 
@@ -1974,7 +1981,7 @@ export class AppController extends EventDispatcherService {
     const next: string = facing === 'environment' ? 'user' : 'environment'
     this.mediaCommunication.switchDevice('videoinput', { facingMode: next }).catch((reason: any): void => {
       Log.warn('Switching the camera failed', reason)
-      this.callNotice.show('camera', 'The other camera could not be started.', 4000)
+      this.callNotice.show('camera', t('The other camera could not be started.'), 4000)
     })
   }
 
@@ -1991,8 +1998,8 @@ export class AppController extends EventDispatcherService {
       this.callNotice.show(
         'connection',
         quality === 'lost'
-          ? 'Your connection was lost. Reconnecting\u2026'
-          : 'Your connection is weak: others may see and hear you with delays. Turning your camera off helps.'
+          ? t('Your connection was lost. Reconnecting\u2026')
+          : t('Your connection is weak: others may see and hear you with delays. Turning your camera off helps.')
       )
     }, 3000)
   }

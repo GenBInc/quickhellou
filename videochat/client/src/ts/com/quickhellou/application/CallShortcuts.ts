@@ -1,3 +1,4 @@
+import { t } from '../i18n/I18n'
 /** What the shortcuts act on; an action left out has no key. */
 export interface ShortcutActions {
   toggleMicrophone(): void
@@ -68,26 +69,26 @@ export class CallShortcuts {
   /** The list of keys, for the help dialog and tooltips. */
   public list(): string[][] {
     const rows: string[][] = [
-      ['M', 'Microphone on / off'],
-      ['V', 'Camera on / off'],
-      ['Space', 'Hold to talk while muted'],
+      ['M', t('Microphone on / off')],
+      ['V', t('Camera on / off')],
+      ['Space', t('Hold to talk while muted')],
     ]
     if (this.actions.toggleChat) {
-      rows.push(['C', 'Open / close the chat'])
+      rows.push(['C', t('Open / close the chat')])
     }
     if (this.actions.toggleHand) {
-      rows.push(['H', 'Raise / lower your hand'])
+      rows.push(['H', t('Raise / lower your hand')])
     }
     if (this.actions.openReactions) {
-      rows.push(['E', 'Send a reaction'])
+      rows.push(['E', t('Send a reaction')])
     }
     if (this.actions.togglePictureInPicture) {
-      rows.push(['P', 'Picture-in-picture'])
+      rows.push(['P', t('Picture-in-picture')])
     }
     if (this.actions.toggleBackgroundBlur) {
-      rows.push(['B', 'Blur your background on / off'])
+      rows.push(['B', t('Blur your background on / off')])
     }
-    rows.push(['?', 'Show these shortcuts'], ['Esc', 'Close menus'])
+    rows.push(['?', t('Show these shortcuts')], ['Esc', t('Close menus')])
     return rows
   }
 
@@ -102,16 +103,16 @@ export class CallShortcuts {
       this.help.className = 'call-dialog shortcuts-help'
       document.querySelectorAll('.shortcuts-help').forEach((old: Element) => old.remove())
       this.help.setAttribute('role', 'dialog')
-      this.help.setAttribute('aria-label', 'Keyboard shortcuts')
+      this.help.setAttribute('aria-label', t('Keyboard shortcuts'))
       const card: HTMLElement = document.createElement('div')
       card.className = 'call-dialog__card'
       const title: HTMLElement = document.createElement('h2')
       title.className = 'call-dialog__title'
-      title.textContent = 'Keyboard shortcuts'
+      title.textContent = t('Keyboard shortcuts')
       const close: HTMLButtonElement = document.createElement('button')
       close.type = 'button'
       close.className = 'call-dialog__close'
-      close.setAttribute('aria-label', 'Close')
+      close.setAttribute('aria-label', t('Close'))
       close.textContent = '\u00d7'
       close.addEventListener('click', (): void => {
         this.help.hidden = true

@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static i18n %}
 {# Landing page. Styles: scss/home.scss (css/home.css); script: ts/home.ts. #}
 
 {% block html_class %}app-shell{% endblock %}
-{% block title %}Quick Hellou | open source video meeting scheduling made easy{% endblock %}
+{% block title %}Quick Hellou | {% translate "open source video meeting scheduling made easy" %}{% endblock %}
 
 {% block styles %}
   <link rel="stylesheet" href="{% static 'css/home.css' %}">
@@ -25,9 +25,9 @@
                 </div>
                 <div class="df df-f1 df-col df-rc room-selection-column--left__top-texts home__column-hw">
                   <div class="df df-col df-c safe_proc">
-                    <p>100% free</p>
-                    <p>and secure</p>
-                    <p>video chats</p>
+                    <p>{% translate "100% free" %}</p>
+                    <p>{% translate "and secure" %}</p>
+                    <p>{% translate "video chats" %}</p>
                   </div>
                 </div>
               </div>
@@ -38,17 +38,17 @@
                   </div>
                   <button class="feature-option__button join-button button--quick-talk">
                     <label>
-                      Start a Video Chat
+                      {% translate "Start a Video Chat" %}
                     </label>
                   </button>
                   <p class="desc-invite">
-                    with Screen Sharing
+                    {% translate "with Screen Sharing" %}
                   </p>
                 </div>
                 <div class="df df-f1"></div>
               </div>
               <p class="copyright-note copyright-note--desktop">
-                Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">Version {{ qh_version }}</a>
+                Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>{% translate "Open Source (MIT License)" %} <a href="https://github.com/genbinc/quickhellou">{% translate "Check out @ Github" %}</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">{% blocktranslate %}Version {{ qh_version }}{% endblocktranslate %}</a>
               </p>
             </div>
             <div class="df df-ct df-col df-f1 view-column room-selection-column--right home-column-right">
@@ -62,38 +62,38 @@
                   </div>                
   
                   <div class="flc top-texts-menu df-f1">
-                    <p><strong><a class="top-link-signup" href="http://console.qhellou.com/signup/">Sign up</a> to setup</strong> your custom video chat scheduling dot on your webpage!</p>
+                    <p>{% blocktranslate %}<strong><a class="top-link-signup" href="http://console.qhellou.com/signup/">Sign up</a> to setup</strong> your custom video chat scheduling dot on your webpage!{% endblocktranslate %}</p>
                   </div>
   
                 </div>
 
                 <div class="flc top-menu-buttons">
                   <details class="whats-new">
-                    <summary class="top-menu-link whats-new__toggle">What's new<span class="whats-new__dot" aria-hidden="true"></span></summary>
+                    <summary class="top-menu-link whats-new__toggle">{% translate "What's new" %}<span class="whats-new__dot" aria-hidden="true"></span></summary>
                     <div class="whats-new__panel">
-                      <p class="whats-new__title">What's new <span class="whats-new__date">Version {{ qh_version }} &middot; December 2026</span></p>
+                      <p class="whats-new__title">{% translate "What's new" %} <span class="whats-new__date">{% blocktranslate %}Version {{ qh_version }} &middot; December 2026{% endblocktranslate %}</span></p>
                       <ul class="whats-new__list">
                         {% if sfu_enabled %}
-                        <li><strong>Chat with files and photos.</strong> Send files and pictures in the call chat, or paste a screenshot. They go straight to the others and are never stored.</li>
-                        <li><strong>Background blur.</strong> Blur the room behind you, right on your device: from the join screen, the More menu or the B key.</li>
-                        <li><strong>Raise hand and reactions.</strong> Ask to speak without interrupting, send a quick 👍 or 🎉, and see connection bars on every tile.</li>
+                        <li><strong>{% translate "Chat with files and photos." %}</strong> {% translate "Send files and pictures in the call chat, or paste a screenshot. They go straight to the others and are never stored." %}</li>
+                        <li><strong>{% translate "Background blur." %}</strong> {% translate "Blur the room behind you, right on your device: from the join screen, the More menu or the B key." %}</li>
+                        <li><strong>{% translate "Raise hand and reactions." %}</strong> {% translate "Ask to speak without interrupting, send a quick 👍 or 🎉, and see connection bars on every tile." %}</li>
                         {% endif %}
-                        <li><strong>Check before you join.</strong> Preview your camera, test your microphone and speaker, and pick your name first.</li>
-                        <li><strong>Handy extras.</strong> Picture-in-picture, keyboard shortcuts, a QR code to join from your phone, and front / back camera switching.</li>
+                        <li><strong>{% translate "Check before you join." %}</strong> {% translate "Preview your camera, test your microphone and speaker, and pick your name first." %}</li>
+                        <li><strong>{% translate "Handy extras." %}</strong> {% translate "Picture-in-picture, keyboard shortcuts, a QR code to join from your phone, and front / back camera switching." %}</li>
                         {% if sfu_enabled %}
-                        <li><strong>Group calls for up to {{ max_participants }} people.</strong> Video now goes through our own media server, so bigger calls stay smooth on every device.</li>
-                        <li><strong>Names on video tiles.</strong> Pick a name in the call bar and change it any time during the call.</li>
-                        <li><strong>See who is muted.</strong> A mic icon shows muted microphones, and initials stand in for cameras that are off.</li>
-                        <li><strong>Faster start.</strong> The page loads less up front, so you are in the call sooner.</li>
+                        <li><strong>{% blocktranslate %}Group calls for up to {{ max_participants }} people.{% endblocktranslate %}</strong> {% translate "Video now goes through our own media server, so bigger calls stay smooth on every device." %}</li>
+                        <li><strong>{% translate "Names on video tiles." %}</strong> {% translate "Pick a name in the call bar and change it any time during the call." %}</li>
+                        <li><strong>{% translate "See who is muted." %}</strong> {% translate "A mic icon shows muted microphones, and initials stand in for cameras that are off." %}</li>
+                        <li><strong>{% translate "Faster start." %}</strong> {% translate "The page loads less up front, so you are in the call sooner." %}</li>
                         {% endif %}
-                        <li><strong>Steadier connections.</strong> Calls recover by themselves after a short network drop, and connect from more office and public networks.</li>
-                        <li><strong>Security and platform updates.</strong> Up-to-date server software and signed access to every call room.</li>
+                        <li><strong>{% translate "Steadier connections." %}</strong> {% translate "Calls recover by themselves after a short network drop, and connect from more office and public networks." %}</li>
+                        <li><strong>{% translate "Security and platform updates." %}</strong> {% translate "Up-to-date server software and signed access to every call room." %}</li>
                       </ul>
-                      <a class="whats-new__all" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">All changes</a>
+                      <a class="whats-new__all" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">{% translate "All changes" %}</a>
                     </div>
                   </details>
-                  <a href="http://console.qhellou.com" class="top-menu-link">Log In</a>
-                  <a href="http://console.qhellou.com/signup/" class="top-menu-link button-sign-up">Sign Up</a>
+                  <a href="http://console.qhellou.com" class="top-menu-link">{% translate "Log In" %}</a>
+                  <a href="http://console.qhellou.com/signup/" class="top-menu-link button-sign-up">{% translate "Sign Up" %}</a>
                 </div>
               </div>
               <div class="df df-col df-f1 home__column--rt">
@@ -110,85 +110,85 @@
 
                 
                 <section class="features" aria-labelledby="features-title">
-                  <p class="features__eyebrow">Features</p>
-                  <h2 class="features__title" id="features-title">Everything you need for video meetings</h2>
-                  <p class="features__lead">Free video chat for anyone, plus scheduling and website widgets for your business.</p>
+                  <p class="features__eyebrow">{% translate "Features" %}</p>
+                  <h2 class="features__title" id="features-title">{% translate "Everything you need for video meetings" %}</h2>
+                  <p class="features__lead">{% translate "Free video chat for anyone, plus scheduling and website widgets for your business." %}</p>
 
                   <div class="features__group">
-                    <p class="features__group-label"><span class="features__tag features__tag--free">Free</span> Video chat</p>
+                    <p class="features__group-label"><span class="features__tag features__tag--free">{% translate "Free" %}</span> {% translate "Video chat" %}</p>
                     <ul class="features__grid">
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 9l10.5 3.5-4.5 1.5-1.5 4.5z"/><path d="M5 3v2M3 5h2M8.5 4.5 7.6 6M4.5 8.5 6 7.6"/></svg></span>
-                        <h3 class="feature-card__title">One click to start</h3>
-                        <p class="feature-card__text">No accounts, no installs. Open a room and share the link.</p>
+                        <h3 class="feature-card__title">{% translate "One click to start" %}</h3>
+                        <p class="feature-card__text">{% translate "No accounts, no installs. Open a room and share the link." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3 2.8-5 5.5-5s4.9 2 5.5 5"/><circle cx="17" cy="9" r="2.3"/><path d="M15.5 14.3c2.3.2 4.1 1.9 4.6 4.7"/></svg></span>
-                        <h3 class="feature-card__title">Group calls</h3>
-                        <p class="feature-card__text">Up to {{ max_participants }} people in one room, from a quick 1:1 to a team meeting.</p>
+                        <h3 class="feature-card__title">{% translate "Group calls" %}</h3>
+                        <p class="feature-card__text">{% blocktranslate %}Up to {{ max_participants }} people in one room, from a quick 1:1 to a team meeting.{% endblocktranslate %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/><path d="M12 13V7.5M9.5 10 12 7.5l2.5 2.5"/></svg></span>
-                        <h3 class="feature-card__title">Screen sharing</h3>
-                        <p class="feature-card__text">Show your screen, slides or a document while you talk.</p>
+                        <h3 class="feature-card__title">{% translate "Screen sharing" %}</h3>
+                        <p class="feature-card__text">{% translate "Show your screen, slides or a document while you talk." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="5" width="13" height="10" rx="1.5"/><path d="M6 19h6"/><rect x="16.5" y="8" width="5" height="11" rx="1.2"/></svg></span>
-                        <h3 class="feature-card__title">Any device</h3>
-                        <p class="feature-card__text">Runs in modern browsers on desktop, tablet and phone. Scan a QR code to join from your phone, or keep the call in picture-in-picture.</p>
+                        <h3 class="feature-card__title">{% translate "Any device" %}</h3>
+                        <p class="feature-card__text">{% translate "Runs in modern browsers on desktop, tablet and phone. Scan a QR code to join from your phone, or keep the call in picture-in-picture." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h13A1.5 1.5 0 0 1 20 5.5v9a1.5 1.5 0 0 1-1.5 1.5H9l-5 4z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/></svg></span>
-                        <h3 class="feature-card__title">Chat, files and photos</h3>
-                        <p class="feature-card__text">Send messages, files and pictures during the call. Paste a screenshot to share it; nothing is stored on the server.</p>
+                        <h3 class="feature-card__title">{% translate "Chat, files and photos" %}</h3>
+                        <p class="feature-card__text">{% translate "Send messages, files and pictures during the call. Paste a screenshot to share it; nothing is stored on the server." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="3"/><path d="M6.5 19.5a5.5 5.5 0 0 1 11 0"/><path d="M3.5 5v.01M3.5 10v.01M3.5 15v.01M20.5 5v.01M20.5 10v.01M20.5 15v.01M12 2.5v.01"/></svg></span>
-                        <h3 class="feature-card__title">Background blur</h3>
-                        <p class="feature-card__text">Blur the room behind you. It runs on your own device, so your picture never leaves it unblurred.</p>
+                        <h3 class="feature-card__title">{% translate "Background blur" %}</h3>
+                        <p class="feature-card__text">{% translate "Blur the room behind you. It runs on your own device, so your picture never leaves it unblurred." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M18 11V6a2 2 0 0 0-4 0"/><path d="M14 10V4a2 2 0 0 0-4 0v2"/><path d="M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.9-6-2.3l-3.6-3.6a2 2 0 0 1 2.8-2.8L7 15"/></svg></span>
-                        <h3 class="feature-card__title">Raise hand and reactions</h3>
-                        <p class="feature-card__text">Ask to speak without interrupting, react with an emoji, and see who is talking and how good each connection is.</p>
+                        <h3 class="feature-card__title">{% translate "Raise hand and reactions" %}</h3>
+                        <p class="feature-card__text">{% translate "Ask to speak without interrupting, react with an emoji, and see who is talking and how good each connection is." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="13" height="11" rx="2"/><path d="m15.5 10.5 6-3.5v10l-6-3.5"/><path d="m6 12 2 2 3.5-3.5"/></svg></span>
-                        <h3 class="feature-card__title">Check before you join</h3>
-                        <p class="feature-card__text">Preview your camera, test your microphone and speaker, and pick your name before you go in.</p>
+                        <h3 class="feature-card__title">{% translate "Check before you join" %}</h3>
+                        <p class="feature-card__text">{% translate "Preview your camera, test your microphone and speaker, and pick your name before you go in." %}</p>
                       </li>
                     </ul>
                   </div>
 
                   <div class="features__group">
-                    <p class="features__group-label"><span class="features__tag features__tag--business">Business</span> Scheduler and widgets</p>
+                    <p class="features__group-label"><span class="features__tag features__tag--business">{% translate "Business" %}</span> {% translate "Scheduler and widgets" %}</p>
                     <ul class="features__grid">
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18"/><circle cx="16.5" cy="15" r="2.2"/></svg></span>
-                        <h3 class="feature-card__title">Website widget</h3>
-                        <p class="feature-card__text">Add a video call button to your site. Visitors reach your team live, in one click.</p>
+                        <h3 class="feature-card__title">{% translate "Website widget" %}</h3>
+                        <p class="feature-card__text">{% translate "Add a video call button to your site. Visitors reach your team live, in one click." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 9.5h17M8 3v4M16 3v4"/><path d="m9 14.5 2 2 4-4"/></svg></span>
-                        <h3 class="feature-card__title">Appointment booking</h3>
-                        <p class="feature-card__text">Visitors pick a time from your calendar. Invitations and reminders go out by email.</p>
+                        <h3 class="feature-card__title">{% translate "Appointment booking" %}</h3>
+                        <p class="feature-card__text">{% translate "Visitors pick a time from your calendar. Invitations and reminders go out by email." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 13v-1a8 8 0 0 1 16 0v1"/><rect x="3" y="13" width="4" height="6" rx="1.5"/><rect x="17" y="13" width="4" height="6" rx="1.5"/><path d="M19 19c0 1.5-1.5 2.5-4 2.5h-2"/></svg></span>
-                        <h3 class="feature-card__title">Team console</h3>
-                        <p class="feature-card__text">Answer calls and manage widgets, appointments and your team from one dashboard.</p>
+                        <h3 class="feature-card__title">{% translate "Team console" %}</h3>
+                        <p class="feature-card__text">{% translate "Answer calls and manage widgets, appointments and your team from one dashboard." %}</p>
                       </li>
                       <li class="feature-card">
                         <span class="feature-card__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.5 3.2 8 7.5 9.5 4.3-1.5 7.5-5 7.5-9.5V6z"/><path d="m10 10-2 2 2 2M14 10l2 2-2 2"/></svg></span>
-                        <h3 class="feature-card__title">Secure and open source</h3>
-                        <p class="feature-card__text">Calls are encrypted in transit. MIT licensed, so you can host it yourself.</p>
+                        <h3 class="feature-card__title">{% translate "Secure and open source" %}</h3>
+                        <p class="feature-card__text">{% translate "Calls are encrypted in transit. MIT licensed, so you can host it yourself." %}</p>
                       </li>
                     </ul>
                   </div>
 
                   <div class="features__actions">
-                    <button class="features__button features__button--primary button--quick-talk" type="button">Start a video chat</button>
-                    <a class="features__button features__button--secondary" href="http://console.qhellou.com/signup/">Set up the scheduler</a>
+                    <button class="features__button features__button--primary button--quick-talk" type="button">{% translate "Start a video chat" %}</button>
+                    <a class="features__button features__button--secondary" href="http://console.qhellou.com/signup/">{% translate "Set up the scheduler" %}</a>
                   </div>
                 </section>
                 <div class="df df-f1"></div>
@@ -213,7 +213,7 @@
                   </div>
                   <div class="df df-f1"></div>
                   <a href="https://github.com/GenBInc/quickhellou" target="_blank" class="df flc df-row home__g2 home__group github-texts">
-                    <p class="checkout-header">Check Out at</p>
+                    <p class="checkout-header">{% translate "Check Out at" %}</p>
                     <img class="github-image" src="{% static 'images/githib-logo.png' %}" alt="Github">                    
                       
                   </a>
@@ -251,12 +251,13 @@
   
                 </div>
                 <div class="privacy home__bottom-bar--bottom">
-                  <a class="link--found-bug" href="/problem" rel="noopener">Have a problem or found a bug?</a>
-                  <a href="/contact" target="_blank" rel="noopener">Contact</a>
+                  <a class="link--found-bug" href="/problem" rel="noopener">{% translate "Have a problem or found a bug?" %}</a>
+                  <a href="/contact" target="_blank" rel="noopener">{% translate "Contact" %}</a>
+                  <select class="language-switcher home__language" aria-label="{% translate "Language" %}"></select>
                 </div>
   
                 <p class="copyright-note copyright-note--mobile">
-                  Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>Open Source (MIT License) <a href="https://github.com/genbinc/quickhellou">Check out @ Github</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">Version {{ qh_version }}</a>
+                  Quick Hellou by <a href="https://www.genb.pro" target="_blank" rel="noopener">GenB</a><br/>{% translate "Open Source (MIT License)" %} <a href="https://github.com/genbinc/quickhellou">{% translate "Check out @ Github" %}</a><br/><a class="home__version" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">{% blocktranslate %}Version {{ qh_version }}{% endblocktranslate %}</a>
                 </p>
               </div>
             </div>

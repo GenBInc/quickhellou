@@ -50,7 +50,7 @@ run_specs() {
 
 videochat() {
   local specs=("$@")
-  [ ${#specs[@]} -eq 0 ] && specs=(pages.js features.js chat.js share.js rejoin.js interruptions.js connection.js host.js blur.js)
+  [ ${#specs[@]} -eq 0 ] && specs=(pages.js features.js chat.js share.js rejoin.js interruptions.js connection.js host.js language.js blur.js)
   specs=("${specs[@]/#/videochat/}")
   busy qh-e2e-vc-app "video chat" && return 1
   local net=qh-e2e-vc key=e2ekey secret="e2e-only-secret-$RANDOM$RANDOM-not-used-anywhere"

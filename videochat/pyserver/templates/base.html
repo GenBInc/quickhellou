@@ -1,13 +1,13 @@
-{% load static %}<!DOCTYPE html>
+{% load static i18n %}<!DOCTYPE html>
 {# Layout of every video chat page: <head>, styles and scripts. Pages fill   #}
 {# the blocks; markup only: styles live in client/src/scss, scripts in       #}
 {# client/src/ts (built by webpack into static/css and static/js).           #}
-<html lang="en" class="{% block html_class %}{% endblock %}">
+<html lang="{{ LANGUAGE_CODE|default:'en' }}" class="{% block html_class %}{% endblock %}">
 
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="{% block viewport %}width=device-width, initial-scale=1{% endblock %}">
-  <meta name="description" content="{% block description %}QuickHellou, lets you do just that: connect for a quick video chat with anyone you like. No accounts to setup and no hoops to jump through, with a single click of the mouse, you’re up and running with a sharable link to a private video chat room.{% endblock %}">
+  <meta name="description" content="{% block description %}{% translate "QuickHellou, lets you do just that: connect for a quick video chat with anyone you like. No accounts to setup and no hoops to jump through, with a single click of the mouse, you’re up and running with a sharable link to a private video chat room." %}{% endblock %}">
   <meta name="theme-color" content="#ffffff">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="application-name" content="Quick Hellou">

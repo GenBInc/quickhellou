@@ -1,5 +1,6 @@
 import { DeviceChoice } from './DeviceChoice'
 import { Log } from '../../genb/base/utils/Log'
+import { t } from '../i18n/I18n'
 
 /** What the settings need from the call. */
 export interface DeviceSettingsHost {
@@ -46,22 +47,22 @@ export class DeviceSettings {
     this.element.className = 'device-settings'
     this.element.innerHTML = `
       <label class="device-settings__row" data-row="videoinput">
-        <span class="device-settings__label">Camera</span>
+        <span class="device-settings__label">${t('Camera')}</span>
         <select class="device-settings__select" data-kind="videoinput"></select>
       </label>
       <label class="device-settings__row" data-row="audioinput">
-        <span class="device-settings__label">Microphone</span>
+        <span class="device-settings__label">${t('Microphone')}</span>
         <select class="device-settings__select" data-kind="audioinput"></select>
       </label>
       <div class="device-settings__meter" data-row="audioinput">
         <div class="mic-meter" aria-hidden="true"><span class="mic-meter__bar"></span></div>
-        <span class="device-settings__hint">Say something: the bar should move.</span>
+        <span class="device-settings__hint">${t('Say something: the bar should move.')}</span>
       </div>
       <div class="device-settings__row" data-row="audiooutput">
-        <label class="device-settings__label" for="qh-speaker-select">Speaker</label>
+        <label class="device-settings__label" for="qh-speaker-select">${t('Speaker')}</label>
         <div class="device-settings__speaker">
           <select class="device-settings__select" id="qh-speaker-select" data-kind="audiooutput"></select>
-          <button type="button" class="device-settings__test">Test</button>
+          <button type="button" class="device-settings__test">${t('Test')}</button>
         </div>
       </div>
       <p class="device-settings__error" role="alert" hidden></p>`
@@ -167,7 +168,7 @@ export class DeviceSettings {
     if (device.label) {
       return device.label
     }
-    const names: any = { videoinput: 'Camera', audioinput: 'Microphone', audiooutput: 'Speaker' }
+    const names: any = { videoinput: t('Camera'), audioinput: t('Microphone'), audiooutput: t('Speaker') }
     return `${names[device.kind]} ${index + 1}`
   }
 
@@ -188,8 +189,8 @@ export class DeviceSettings {
         Log.warn('DeviceSettings: switching failed', reason)
         this.error.textContent =
           kind === 'videoinput'
-            ? 'That camera could not be started. Another app may be using it.'
-            : 'That microphone could not be started. Another app may be using it.'
+            ? t('That camera could not be started. Another app may be using it.')
+            : t('That microphone could not be started. Another app may be using it.')
         this.error.hidden = false
       })
       .then((): void => {
@@ -248,7 +249,7 @@ export class DeviceSettings {
         if (this.meterBar.style.transform !== transform) {
           this.meterBar.style.transform = transform
         }
-        const hint: string = on ? 'Say something: the bar should move.' : 'Your microphone is off.'
+        const hint: string = on ? t('Say something: the bar should move.') : t('Your microphone is off.')
         if (this.hint.textContent !== hint) {
           this.hint.textContent = hint
         }
@@ -281,15 +282,15 @@ export class DeviceSettings {
     if (!this.testAudio) {
       this.testAudio = new Audio(DeviceSettings.chimeUrl())
       this.testAudio.addEventListener('ended', (): void => {
-        this.testButton.textContent = 'Test'
+        this.testButton.textContent = t('Test')
       })
     }
     DeviceChoice.applySpeaker(this.testAudio)
     this.testAudio.currentTime = 0
-    this.testButton.textContent = 'Playing\u2026'
+    this.testButton.textContent = t('Playing\u2026')
     this.testAudio.play().catch((reason: any): void => {
       Log.warn('DeviceSettings: test sound failed', reason)
-      this.testButton.textContent = 'Test'
+      this.testButton.textContent = t('Test')
     })
   }
 

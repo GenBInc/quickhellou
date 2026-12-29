@@ -1,5 +1,7 @@
 import { Reactions } from './Reactions'
 import { DeviceSettings } from './DeviceSettings'
+import { t, currentLanguageName } from '../i18n/I18n'
+import { LanguageSwitcher } from '../i18n/LanguageSwitcher'
 
 /** What the extra call buttons do. */
 export interface CallControlsHost {
@@ -97,43 +99,51 @@ export class CallControls {
       icons.insertBefore(button, hangup)
       return button
     }
-    this.handButton = add('button--hand hidden', 'Raise hand (H)')
+    this.handButton = add('button--hand hidden', t('Raise hand') + ' (H)')
     this.handButton.setAttribute('aria-pressed', 'false')
-    this.reactButton = add('button--react hidden', 'Reactions (E)')
+    this.reactButton = add('button--react hidden', t('Reactions') + ' (E)')
     this.reactButton.setAttribute('aria-haspopup', 'true')
-    this.moreButton = add('button--more', 'More')
+    this.moreButton = add('button--more', t('More'))
     this.moreButton.setAttribute('aria-haspopup', 'true')
 
     const parent: HTMLElement = icons.parentElement
-    this.reactionMenu = this.menu(parent, 'call-menu call-menu--reactions', 'Reactions')
+    this.reactionMenu = this.menu(parent, 'call-menu call-menu--reactions', t('Reactions'))
     Reactions.EMOJIS.forEach((emoji: string, index: number) => {
       const item: HTMLButtonElement = document.createElement('button')
       item.type = 'button'
       item.className = 'call-menu__emoji'
       item.textContent = emoji
-      item.title = Reactions.LABELS[index]
-      item.setAttribute('aria-label', Reactions.LABELS[index])
+      item.title = Reactions.labels()[index]
+      item.setAttribute('aria-label', Reactions.labels()[index])
       item.addEventListener('click', (): void => {
         this.host.sendReaction(emoji)
       })
       this.reactionMenu.appendChild(item)
     })
 
-    this.moreMenu = this.menu(parent, 'call-menu call-menu--more', 'More options')
-    this.item('Settings', 'settings', (): void => this.openSettings())
-    this.blurItem = this.item('Blur background', 'blur', (): void => this.host.toggleBackgroundBlur())
+    this.moreMenu = this.menu(parent, 'call-menu call-menu--more', t('More options'))
+    this.item(t('Settings'), 'settings', (): void => this.openSettings())
+    this.blurItem = this.item(t('Blur background'), 'blur', (): void => this.host.toggleBackgroundBlur())
     this.blurItem.setAttribute('role', 'menuitemcheckbox')
     this.blurItem.setAttribute('aria-checked', 'false')
     this.blurItem.hidden = true
-    this.switchItem = this.item('Switch camera', 'switch-camera', (): void => this.host.switchCamera())
+    this.switchItem = this.item(t('Switch camera'), 'switch-camera', (): void => this.host.switchCamera())
     this.switchItem.hidden = true
-    this.pipItem = this.item('Picture-in-picture', 'pip', (): void => this.host.togglePictureInPicture())
+    this.pipItem = this.item(t('Picture-in-picture'), 'pip', (): void => this.host.togglePictureInPicture())
     this.pipItem.hidden = !offer.pictureInPicture
+    // Opens Settings, where the language is chosen (the page reloads in it).
+    this.item(`${t('Language')}: ${currentLanguageName()}`, 'language', (): void => {
+      this.openSettings()
+      const select: HTMLSelectElement = this.settingsDialog.querySelector('select.language-switcher')
+      if (select) {
+        select.focus()
+      }
+    })
     if (offer.shortcuts) {
-      this.item('Keyboard shortcuts', 'keyboard', (): void => this.host.showShortcuts())
+      this.item(t('Keyboard shortcuts'), 'keyboard', (): void => this.host.showShortcuts())
     }
     // Only the room's host sees it (showRoomLock).
-    this.lockItem = this.item('Lock room', 'lock', (): void => this.host.toggleRoomLock())
+    this.lockItem = this.item(t('Lock room'), 'lock', (): void => this.host.toggleRoomLock())
     this.lockItem.setAttribute('role', 'menuitemcheckbox')
     this.lockItem.setAttribute('aria-checked', 'false')
     this.lockItem.hidden = true
@@ -180,7 +190,7 @@ export class CallControls {
     this.handRaised = raised
     this.handButton.classList.toggle('is-raised', raised)
     this.handButton.setAttribute('aria-pressed', String(raised))
-    const label: string = raised ? 'Lower hand' : 'Raise hand'
+    const label: string = raised ? t('Lower hand') : t('Raise hand')
     this.handButton.setAttribute('aria-label', this.keyHints ? `${label} (H)` : label)
   }
 
@@ -188,7 +198,7 @@ export class CallControls {
   public hideKeyHints(): void {
     this.keyHints = false
     this.showHandRaised(this.handRaised)
-    this.reactButton.setAttribute('aria-label', 'Reactions')
+    this.reactButton.setAttribute('aria-label', t('Reactions'))
   }
 
   public toggleHand(): void {
@@ -215,9 +225,9 @@ export class CallControls {
     this.blurItem.setAttribute('aria-checked', String(on))
     this.blurItem.classList.toggle('is-on', on)
     this.blurItem.disabled = busy
-    this.blurItem.textContent = busy ? 'Blurring background\u2026' : 'Blur background'
+    this.blurItem.textContent = busy ? t('Blurring background\u2026') : t('Blur background')
     if (busy && !on) {
-      this.blurItem.textContent = 'Turning blur off\u2026'
+      this.blurItem.textContent = t('Turning blur off\u2026')
     }
   }
 
@@ -231,12 +241,12 @@ export class CallControls {
     this.lockItem.classList.toggle('is-on', state.locked)
     this.lockItem.disabled = state.busy
     this.lockItem.title = state.locked
-      ? 'New people knock and you let them in'
-      : 'Anyone with the link can join'
+      ? t('New people knock and you let them in')
+      : t('Anyone with the link can join')
   }
 
   public showPictureInPicture(active: boolean): void {
-    this.pipItem.textContent = active ? 'Close picture-in-picture' : 'Picture-in-picture'
+    this.pipItem.textContent = active ? t('Close picture-in-picture') : t('Picture-in-picture')
   }
 
   /** A menu or the settings dialog is open (keep the buttons on screen). */
@@ -270,21 +280,22 @@ export class CallControls {
       this.settingsDialog.className = 'call-dialog call-settings'
       this.settingsDialog.setAttribute('data-qh-call-extra', '')
       this.settingsDialog.setAttribute('role', 'dialog')
-      this.settingsDialog.setAttribute('aria-label', 'Settings')
+      this.settingsDialog.setAttribute('aria-label', t('Settings'))
       const card: HTMLElement = document.createElement('div')
       card.className = 'call-dialog__card'
       const close: HTMLButtonElement = document.createElement('button')
       close.type = 'button'
       close.className = 'call-dialog__close'
-      close.setAttribute('aria-label', 'Close')
+      close.setAttribute('aria-label', t('Close'))
       close.textContent = '\u00d7'
       close.addEventListener('click', (): void => this.closeSettings())
       const title: HTMLElement = document.createElement('h2')
       title.className = 'call-dialog__title'
-      title.textContent = 'Settings'
+      title.textContent = t('Settings')
       card.appendChild(close)
       card.appendChild(title)
       card.appendChild(this.deviceSettings.element)
+      card.appendChild(this.languageRow())
       this.settingsDialog.appendChild(card)
       this.settingsDialog.addEventListener('click', (event: MouseEvent): void => {
         if (event.target === this.settingsDialog) {
@@ -294,10 +305,26 @@ export class CallControls {
       document.body.appendChild(this.settingsDialog)
     } else {
       // The join screen may have shown the same settings: take them back.
-      this.settingsDialog.querySelector('.call-dialog__card').appendChild(this.deviceSettings.element)
+      const card: Element = this.settingsDialog.querySelector('.call-dialog__card')
+      card.insertBefore(this.deviceSettings.element, card.querySelector('.call-settings__language'))
     }
     this.settingsDialog.hidden = false
     this.deviceSettings.start()
+  }
+
+  /** "Language" with the page's language switcher, under the devices. */
+  private languageRow(): HTMLElement {
+    const row: HTMLElement = document.createElement('label')
+    row.className = 'device-settings__row call-settings__language'
+    const caption: HTMLElement = document.createElement('span')
+    caption.className = 'device-settings__label'
+    caption.textContent = t('Language')
+    const select: HTMLSelectElement = document.createElement('select')
+    select.className = 'device-settings__select language-switcher'
+    row.appendChild(caption)
+    row.appendChild(select)
+    LanguageSwitcher.bind(select)
+    return row
   }
 
   private closeSettings(): void {

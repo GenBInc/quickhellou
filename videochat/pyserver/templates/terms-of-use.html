@@ -1,5 +1,6 @@
 {% extends "layouts/subpage.html" %}
+{% load i18n %}
 
-{% block description %}Quick Hellou app{% endblock %}
-{% block title %}Quick Hellou | Terms of Use{% endblock %}
-{% block heading %}terms of use{% endblock %}
+{% block description %}{% translate "Quick Hellou app" %}{% endblock %}
+{% block title %}Quick Hellou | {% translate "Terms of Use" %}{% endblock %}
+{% block heading %}{% translate "terms of use" %}{% endblock %}

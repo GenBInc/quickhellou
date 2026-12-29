@@ -1,5 +1,6 @@
 import { HTMLComponent } from "../../../../com/genb/base/components/HtmlComponent";
 import { ShareScreenEvent } from "../model/ShareScreenEvent";
+import { t } from '../../i18n/I18n'
 
 /**
  * The "Share Screen" buttons of the call page: the icon in the call bar and the
@@ -90,12 +91,12 @@ export class ScreenShareButtonComponent extends HTMLComponent {
 
   /** Label and look for "not sharing". */
   public setStartSharingLabel() {
-    this.setLabel("Share Screen", false);
+    this.setLabel(t("Share Screen"), false);
   }
 
   /** Label and look for "sharing". */
   private setStopSharingLabel() {
-    this.setLabel("Stop Sharing", true);
+    this.setLabel(t("Stop Sharing"), true);
   }
 
   private setLabel(text: string, isActive: boolean) {

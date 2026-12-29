@@ -9,6 +9,7 @@ import { LayoutMode, LayoutPlan, VideoGrid } from './VideoGrid'
 import { ParticipantInfo } from './model/ParticipantInfo'
 import { DisplayName } from './DisplayName'
 import { DeviceChoice } from './DeviceChoice'
+import { t, displayName } from '../i18n/I18n'
 
 /**
  * Remote videos controller
@@ -656,8 +657,8 @@ export class RemoteVideos extends EventDispatcherService {
         </div><video class="remote-video ${videoElementClassName}" autoplay playsinline></video>
         <div class="remote-video-avatar" aria-hidden="true"></div>
         <div class="remote-video-label">
-          <span class="remote-video-label__hand" title="Hand raised"></span>
-          <span class="remote-video-label__mic" title="Microphone off"></span>
+          <span class="remote-video-label__hand" title="${t('Hand raised')}"></span>
+          <span class="remote-video-label__mic" title="${t('Microphone off')}"></span>
           <span class="remote-video-label__name"></span>
           <span class="remote-video-label__quality" aria-hidden="true"><i></i><i></i><i></i></span>
         </div></div>`
@@ -698,7 +699,7 @@ export class RemoteVideos extends EventDispatcherService {
     this.order = this.order.filter((id: string) => id !== sessionId).concat(sessionId)
 
     const wrapElement: HTMLElement = videoElement.parentElement
-    wrapElement.title = 'Click to show large'
+    wrapElement.title = t('Click to show large')
     wrapElement.addEventListener('click', (event: MouseEvent): void => {
       const target: HTMLElement = event.target as HTMLElement
       if (target && target.closest && target.closest('.remote-video-fullscreen, .remote-video-remove')) {
@@ -757,18 +758,18 @@ export class RemoteVideos extends EventDispatcherService {
       button = document.createElement('button')
       button.type = 'button'
       button.className = 'remote-video-remove'
-      button.textContent = 'Remove'
+      button.textContent = t('Remove')
       button.addEventListener('click', (event: MouseEvent): void => {
         event.stopPropagation()
         const info: ParticipantInfo = this.infos.get(id)
-        const name: string = (info && DisplayName.clean(info.displayName)) || DisplayName.fallback(id)
+        const name: string = displayName((info && DisplayName.clean(info.displayName)) || DisplayName.fallback(id))
         if (this.removeHandler) {
           this.removeHandler(video.clientId, name)
         }
       })
       wrap.appendChild(button)
     }
-    button.setAttribute('aria-label', `Remove ${wrap.querySelector('.remote-video-label__name').textContent || 'this person'} from the call`)
+    button.setAttribute('aria-label', t('Remove {name} from the call', { name: wrap.querySelector('.remote-video-label__name').textContent || t('this person') }))
   }
 
   /** Name label, muted microphone icon and camera-off avatar of a tile. */
@@ -779,7 +780,7 @@ export class RemoteVideos extends EventDispatcherService {
     if (!wrap || !info) {
       return
     }
-    const name: string = DisplayName.clean(info.displayName) || DisplayName.fallback(id)
+    const name: string = displayName(DisplayName.clean(info.displayName) || DisplayName.fallback(id))
     wrap.classList.add('has-info')
     wrap.classList.toggle('is-audio-muted', info.audioMuted)
     wrap.classList.toggle('is-video-muted', info.videoMuted)
@@ -792,7 +793,7 @@ export class RemoteVideos extends EventDispatcherService {
     if (avatar) {
       avatar.textContent = RemoteVideos.initials(name)
     }
-    wrap.title = `${name}: click to show large`
+    wrap.title = t('{name}: click to show large', { name })
   }
 
   /** Hand marks with their place in line (1 = raised first). */
@@ -808,7 +809,7 @@ export class RemoteVideos extends EventDispatcherService {
       const mark: HTMLElement = wrap.querySelector('.remote-video-label__hand')
       if (mark) {
         mark.textContent = place >= 0 ? `\u270B${line.length > 1 ? ' ' + (place + 1) : ''}` : ''
-        mark.title = place >= 0 ? `Hand raised (${place + 1} of ${line.length})` : ''
+        mark.title = place >= 0 ? t('Hand raised ({place} of {total})', { place: place + 1, total: line.length }) : ''
       }
     })
   }
@@ -829,8 +830,8 @@ export class RemoteVideos extends EventDispatcherService {
     }
     const bars: HTMLElement = wrap.querySelector('.remote-video-label__quality')
     if (bars) {
-      const words: any = { excellent: 'Excellent', good: 'Good', poor: 'Weak', lost: 'Lost' }
-      bars.title = known ? `Connection: ${words[quality]}` : ''
+      const words: any = { excellent: t('Excellent'), good: t('Good'), poor: t('Weak'), lost: t('Lost') }
+      bars.title = known ? t('Connection: {quality}', { quality: words[quality] }) : ''
     }
   }
 
@@ -916,7 +917,7 @@ export class RemoteVideos extends EventDispatcherService {
     hands.title = raised
       .map((id: string, index: number) => `${index + 1}. ${this.nameOf(id)}`)
       .join('\n')
-    hands.setAttribute('aria-label', `${raised.length} raised hand${raised.length === 1 ? '' : 's'}`)
+    hands.setAttribute('aria-label', raised.length === 1 ? t('{n} raised hand', { n: 1 }) : t('{n} raised hands', { n: raised.length }))
     bar.classList.toggle('hidden', !showPages && !showMode && !showName && raised.length === 0)
     ;['prev', 'page', 'next'].forEach((part: string) => {
       bar.querySelector(`.video-layout-bar__${part}`).classList.toggle('hidden', !showPages)
@@ -928,7 +929,7 @@ export class RemoteVideos extends EventDispatcherService {
     next.disabled = plan.page >= plan.pages - 1
     const mode: HTMLElement = bar.querySelector('.video-layout-bar__mode')
     mode.classList.toggle('hidden', !showMode)
-    mode.textContent = plan.mode === 'spotlight' ? 'Grid view' : 'Speaker view'
+    mode.textContent = plan.mode === 'spotlight' ? t('Grid view') : t('Speaker view')
     const nameButton: HTMLElement = bar.querySelector('.video-layout-bar__name')
     const nameInput: HTMLInputElement = bar.querySelector('.video-layout-bar__name-input')
     const editing: boolean = !nameInput.classList.contains('hidden')
@@ -938,16 +939,16 @@ export class RemoteVideos extends EventDispatcherService {
     }
     nameButton.textContent = this.localName
       ? `\u270e ${this.localName}`
-      : this.guestName ? `\u270e ${this.guestName}` : 'Set your name'
+      : this.guestName ? `\u270e ${displayName(this.guestName)}` : t('Set your name')
     nameButton.title = this.localName || !this.guestName
-      ? 'The name others see on your video'
-      : `Others see you as ${this.guestName}. Click to set your name.`
+      ? t('The name others see on your video')
+      : t('Others see you as {name}. Click to set your name.', { name: displayName(this.guestName) })
   }
 
   /** A tile's name as shown on its label. */
   private nameOf(id: string): string {
     const info: ParticipantInfo = this.infos.get(id)
-    return DisplayName.clean(info ? info.displayName : '') || DisplayName.fallback(id)
+    return displayName(DisplayName.clean(info ? info.displayName : '') || DisplayName.fallback(id))
   }
 
   private getLayoutBar(): HTMLElement {
@@ -961,14 +962,14 @@ export class RemoteVideos extends EventDispatcherService {
     container.insertAdjacentHTML(
       'beforeend',
       `<div class="video-layout-bar hidden">
-        <button type="button" class="video-layout-bar__prev" aria-label="Previous page">&lsaquo;</button>
+        <button type="button" class="video-layout-bar__prev" aria-label="${t('Previous page')}">&lsaquo;</button>
         <span class="video-layout-bar__page"></span>
-        <button type="button" class="video-layout-bar__next" aria-label="Next page">&rsaquo;</button>
+        <button type="button" class="video-layout-bar__next" aria-label="${t('Next page')}">&rsaquo;</button>
         <button type="button" class="video-layout-bar__mode"></button>
         <span class="video-layout-bar__hands hidden" role="status"></span>
         <button type="button" class="video-layout-bar__name hidden"></button>
         <input type="text" class="video-layout-bar__name-input hidden"
-          maxlength="${DisplayName.MAX_LENGTH}" placeholder="Your name" aria-label="Your name">
+          maxlength="${DisplayName.MAX_LENGTH}" placeholder="${t('Your name')}" aria-label="${t('Your name')}">
       </div>`
     )
     this.layoutBar = container.querySelector('.video-layout-bar') as HTMLElement

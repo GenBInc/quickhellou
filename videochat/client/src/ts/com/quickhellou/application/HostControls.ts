@@ -1,3 +1,4 @@
+import { t, displayName } from '../i18n/I18n'
 /**
  * Host controls of SFU calls (server: videochat/views/host.py).
  *
@@ -97,18 +98,18 @@ export class HostControls {
     this.ui.showLock(this.locked, true)
     this.send(locking ? 'lock' : 'unlock').then((): void => {
       this.ui.notice(locking
-        ? 'Room locked: new people knock and you let them in'
-        : 'Room unlocked: anyone with the link can join')
+        ? t('Room locked: new people knock and you let them in')
+        : t('Room unlocked: anyone with the link can join'))
     })
   }
 
   /** Asks first; the person is disconnected and has to knock to come back. */
   public remove(clientId: string, name: string): void {
-    if (!window.confirm(`Remove ${name} from the call? They can come back only if you let them in.`)) {
+    if (!window.confirm(t('Remove {name} from the call? They can come back only if you let them in.', { name }))) {
       return
     }
     this.send('remove', { identity: clientId }).then((state: HostState): void => {
-      this.ui.notice(state && !state.error ? `${name} was removed from the call` : `Could not remove ${name}`)
+      this.ui.notice(state && !state.error ? t('{name} was removed from the call', { name }) : t('Could not remove {name}', { name }))
     })
   }
 
@@ -116,7 +117,7 @@ export class HostControls {
     this.answered.add(knock.id)
     this.send(admit ? 'admit' : 'deny', { knock: knock.id })
     if (admit) {
-      this.ui.notice(`${knock.name} is coming in`)
+      this.ui.notice(t('{name} is coming in', { name: displayName(knock.name) }))
     }
   }
 
@@ -176,10 +177,10 @@ export class HostControls {
       const text: HTMLElement = document.createElement('p')
       text.className = 'knock-request__text'
       const who: HTMLElement = document.createElement('b')
-      who.textContent = knock.name // text only: the name comes from the visitor
-      text.append(who, ' wants to join')
-      const deny: HTMLButtonElement = this.button('Deny', 'knock-request__button')
-      const admit: HTMLButtonElement = this.button('Admit', 'knock-request__button knock-request__button--admit')
+      who.textContent = displayName(knock.name) // text only: the name comes from the visitor
+      text.append(who, ' ' + t('wants to join'))
+      const deny: HTMLButtonElement = this.button(t('Deny'), 'knock-request__button')
+      const admit: HTMLButtonElement = this.button(t('Admit'), 'knock-request__button knock-request__button--admit')
       deny.addEventListener('click', (): void => {
         card.remove()
         this.answer(knock, false)
@@ -214,14 +215,14 @@ export class KnockScreen {
     this.element.setAttribute('data-qh-call-extra', '')
     const title: HTMLElement = document.createElement('p')
     title.className = 'knock-screen__title'
-    title.textContent = 'Waiting for the host to let you in'
+    title.textContent = t('Waiting for the host to let you in')
     const text: HTMLElement = document.createElement('p')
     text.className = 'knock-screen__text'
-    text.textContent = 'The room is locked. The host sees that you are here.'
+    text.textContent = t('The room is locked. The host sees that you are here.')
     const cancel: HTMLButtonElement = document.createElement('button')
     cancel.type = 'button'
     cancel.className = 'knock-screen__button'
-    cancel.textContent = 'Cancel'
+    cancel.textContent = t('Cancel')
     cancel.addEventListener('click', onCancel)
     this.element.append(title, text, cancel)
     document.body.appendChild(this.element)
@@ -232,10 +233,10 @@ export class KnockScreen {
     if (!this.element) {
       return
     }
-    this.element.querySelector('.knock-screen__title').textContent = 'You were not let in'
+    this.element.querySelector('.knock-screen__title').textContent = t('You were not let in')
     this.element.querySelector('.knock-screen__text').textContent = text
     const button: HTMLButtonElement = this.element.querySelector('.knock-screen__button')
-    button.textContent = 'Close'
+    button.textContent = t('Close')
     const close: HTMLButtonElement = button.cloneNode(true) as HTMLButtonElement
     close.addEventListener('click', (): void => this.hide())
     button.replaceWith(close)
