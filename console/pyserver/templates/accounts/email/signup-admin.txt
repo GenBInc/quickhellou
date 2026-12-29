@@ -1,5 +1,4 @@
 {% load i18n %}{% translate "New user has registered:" %}
-{% translate "Email:" %}{{ email }}
-{% translate "Full Name:" %}{{ full_name }}
-{% translate "Phone:" %}{{ phone }}
-{% translate "CallPage URL:" %}{{ callpage_url }}
+{% translate "Email:" %} {{ email }}
+{% translate "Full Name:" %} {{ full_name }}
+{% translate "Phone:" %} {{ phone }}

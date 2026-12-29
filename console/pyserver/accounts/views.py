@@ -87,7 +87,7 @@ def signup_view(
                                     language=settings.LANGUAGE_CODE)
             # send email to client user
             recipients: list[str] = [user.email]
-            send_email_notification(subject, recipients, email_params,
+            send_email_notification(gettext_noop('Welcome to QuickHellou!'), recipients, email_params,
                                     'accounts/email/signup-client.txt', 'accounts/email/signup-client.html')
 
             # handle success action

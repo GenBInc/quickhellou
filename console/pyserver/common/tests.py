@@ -186,3 +186,42 @@ class CatalogTests(TestCase):
                 catalog = gnu_gettext.GNUTranslations(f)._catalog
             compiled = {key[0] if isinstance(key, tuple) else key for key in catalog}
             self.assertEqual([m for m in msgids if m not in compiled], [], lang + ': .mo out of date')
+
+
+class AccountEmailTests(TestCase):
+
+    def signup(self, **headers):
+        cache.clear()
+        return self.client.post('/signup/', {
+            'email': 'new-owner@example.com', 'full_name': 'Ada Owner',
+            'password': 'a-long-Passw0rd!', 'confirm_password': 'a-long-Passw0rd!',
+        }, **headers)
+
+    def test_signup_emails(self):
+        self.signup()
+        welcome = [m for m in mail.outbox if m.to == ['new-owner@example.com']][0]
+        admin = [m for m in mail.outbox if m.to == [settings.ADMIN_EMAIL]][0]
+        self.assertEqual(welcome.subject, 'Welcome to QuickHellou!')
+        self.assertEqual(admin.subject, 'QuickHellou - New User')
+        html = welcome.alternatives[0][0]
+        self.assertNotIn('href=""', html)
+        self.assertNotRegex(html, r'<a [^>]*></a>')
+        self.assertIn('/login/', welcome.body)
+        self.assertNotIn('/accounts/login/', welcome.body)
+        self.assertNotIn('</p>', welcome.body)
+        self.assertIn('Email: new-owner@example.com', admin.body)
+        self.assertIn('Ada Owner', admin.body)
+
+    def test_welcome_email_in_the_visitors_language(self):
+        self.signup(HTTP_ACCEPT_LANGUAGE='de')
+        welcome = [m for m in mail.outbox if m.to == ['new-owner@example.com']][0]
+        self.assertEqual(welcome.subject, tr('de', 'Welcome to QuickHellou!'))
+        self.assertNotEqual(welcome.subject, 'Welcome to QuickHellou!')
+
+    def test_password_reset_email(self):
+        make_admin('forgetful@example.com')
+        cache.clear()
+        self.client.post('/forgot-password/', {'email': 'forgetful@example.com'})
+        message = mail.outbox[-1]
+        self.assertIn('/reset-password/', message.body)
+        self.assertNotIn('passsword', message.alternatives[0][0])

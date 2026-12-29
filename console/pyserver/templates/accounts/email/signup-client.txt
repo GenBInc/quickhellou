@@ -1,5 +1,6 @@
 {% load i18n %}{% blocktranslate %}Hello {{ username }},{% endblocktranslate %}
   
-{% translate "You've registered to the qhellou.com service." %}</p>
-{% blocktranslate %}In order to log in please go to the {{ console_app_url }}/accounts/login/ page.{% endblocktranslate %}
+{% translate "Welcome to QuickHellou!" %}
+{% blocktranslate %}Log in here: {{ console_app_url }}/login/{% endblocktranslate %}
+{% blocktranslate %}Create your first widget in the console and add its code to your website: {{ console_app_url }}/dashboard/{% endblocktranslate %}
 {% translate "QuickHellou Team" %}

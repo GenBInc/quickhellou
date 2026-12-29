@@ -1,5 +1,5 @@
 {% load i18n %}{% blocktranslate %}Hello {{ username }},{% endblocktranslate %}
   
-{% translate "An account has been created in the qhellou.com service." %}
-{% blocktranslate %}In order to active an account, please go to the {{ console_app_url }}/activate/{{ uidb64 }}/{{ token }}/ page.{% endblocktranslate %}
+{% translate "An account has been created for you in QuickHellou." %}
+{% blocktranslate %}To activate your account and set your password, open this page: {{ console_app_url }}/activate/{{ uidb64 }}/{{ token }}/{% endblocktranslate %}
 {% translate "QuickHellou Team" %}
