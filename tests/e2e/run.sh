@@ -7,6 +7,8 @@
 #
 # Options (environment):
 #   NO_BUILD=1   reuse the last client build (webpack takes a few minutes)
+#   RECAPTCHA_SITE_KEY, RECAPTCHA_SECRET_KEY   turn reCAPTCHA on in both apps
+#                (unset by default: the specs run without it)
 #
 # Needs only Docker (and bash: Git Bash on Windows). Screenshots go to
 # tests/e2e/out/. A run fails (exit 1) when any check prints FAIL or a spec
@@ -88,6 +90,7 @@ videochat() {
     -e DJANGO_DEBUG=False -e "SECRET_KEY=e2e-$RANDOM$RANDOM$RANDOM-secret-key-for-tests-only" -e 'DJANGO_ALLOWED_HOSTS=*' \
     -e REDIS_HOST=qh-e2e-vc-redis -e REDIS_PORT=6379 -e REDIS_PASSWORD=e2e-redis \
     -e VIDEOCHAT_APP_HOST=video.test:8080 -e HELPDESK_APP_HOST=console.test:8081 \
+    -e "RECAPTCHA_SITE_KEY=${RECAPTCHA_SITE_KEY:-}" -e "RECAPTCHA_SECRET_KEY=${RECAPTCHA_SECRET_KEY:-}" \
     -e COLLIDER_TLS=false -e WSTLS=false -e VIDEOCHAT_MAX_PARTICIPANTS=30 \
     -e VIDEOCHAT_SFU=True -e LIVEKIT_API_KEY=$key -e LIVEKIT_API_SECRET=$secret -e LIVEKIT_URL=wss://livekit.test:7443 \
     -e LIVEKIT_API_URL=http://172.31.19.10:7880 \
@@ -128,7 +131,8 @@ console() {
     -e POSTGRES_HOST=qh-e2e-db -e POSTGRES_PORT=5432 -e POSTGRES_NAME=qh -e POSTGRES_USER=qh -e POSTGRES_PASSWORD=pw
     -e EMAIL_HOST=localhost -e EMAIL_PORT=25 -e EMAIL_HOST_USER= -e EMAIL_HOST_PASSWORD= -e EMAIL_USE_SSL=False
     -e ADMIN_EMAIL=admin@example.com -e HELPDESK_APP_HOST=console.test:8081 -e VIDEOCHAT_APP_HOST=video.test:8080
-    -e WEB_SERVICE_URL=https://video.test:8080 -e RUN_SCHEDULER=0 -e DJANGO_SETTINGS_MODULE=console.settings)
+    -e WEB_SERVICE_URL=https://video.test:8080 -e RUN_SCHEDULER=0 -e DJANGO_SETTINGS_MODULE=console.settings
+    -e "RECAPTCHA_SITE_KEY=${RECAPTCHA_SITE_KEY:-}" -e "RECAPTCHA_SECRET_KEY=${RECAPTCHA_SECRET_KEY:-}")
   local vol=(-v "$ROOT/console/client/dist:/pyserver/bundles:ro" -v "$E2E/console:/specs:ro" -v "$(winpath "$WORK"):/work")
   docker run --rm --network $net "${env[@]}" "${vol[@]}" qh-e2e-console \
     sh -c "python manage.py migrate -v 0 && python manage.py shell < /specs/setup.py" || { cleanup; return 1; }

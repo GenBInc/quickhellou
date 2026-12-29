@@ -19,8 +19,9 @@
       <label class="qh-live__label">{% translate "Email or phone" %}
         <input class="widget-extension__input qh-live__input" name="email_or_phone" autocomplete="email" maxlength="256" required>
       </label>
-      <p class="qh-live__error" role="alert" data-missing="{% translate "Please fill in your name and an email or phone number." %}" data-invalid="{% translate "Please check your email or phone number." %}" data-failed="{% translate "Something went wrong, please try again." %}"></p>
+      <p class="qh-live__error" role="alert" data-missing="{% translate "Please fill in your name and an email or phone number." %}" data-invalid="{% translate "Please check your email or phone number." %}" data-failed="{% translate "Something went wrong, please try again." %}" data-robot="{% translate "We could not confirm that you are not a robot. Please try again." %}"></p>
       <button type="submit" class="qh-live__button">{% translate "Start video call" %}</button>
+      {% include "recaptcha_notice.html" %}
     </form>
 
     <div class="qh-live__stage qh-live__stage--ringing" aria-live="polite">

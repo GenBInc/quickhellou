@@ -2,9 +2,11 @@ import { MDCFloatingLabel } from '@material/floating-label'
 import { MDCTextField } from '@material/textfield'
 import { MDCRipple } from '@material/ripple'
 import { initLanguageForms } from './com/quickhellou/base/LanguageForm'
+import { protectForms } from './com/quickhellou/base/Recaptcha'
 
 document.addEventListener('DOMContentLoaded', () => {
   initLanguageForms()
+  protectForms()
 
   initMessages();
 

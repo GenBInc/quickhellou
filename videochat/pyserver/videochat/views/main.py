@@ -32,6 +32,7 @@ from django.core.exceptions import ValidationError
 from django.core.validators import validate_email
 
 from .main_classes  import Room
+from qhv2 import recaptcha
 from .security import (is_rate_limited, client_ip, sanitize_message, clean_header,
   CLIENT_TOKEN_PARAM, client_token, session_update_token, has_client_token)
 from . import host as room_host
@@ -506,6 +507,8 @@ class SendInvitation(View):
 
     # --- rate limits (shared by all workers via Redis)
     ip = client_ip(request)
+    if not recaptcha.verify(request, 'invitation', ip):
+      return self.fail(_('We could not confirm that you are not a robot. Please try again.'), 403)
     for scope, limit, window in self.IP_LIMITS:
       if is_rate_limited(redis_client, scope, ip, limit, window):
         logging.warning('SendInvitation: rate limit %s hit by %s' % (scope, ip))

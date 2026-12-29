@@ -36,7 +36,7 @@
 
       {% if failure %}<p class="schedule__failure" role="alert">{{ failure }}</p>{% endif %}
 
-      <form class="schedule__form" method="post" action="/scheduler/{{ room_id }}" novalidate>
+      <form class="schedule__form" method="post" action="/scheduler/{{ room_id }}" data-recaptcha-action="schedule" novalidate>
         {% csrf_token %}
         <input type="hidden" name="tz" value="{{ form.tz }}">
 
@@ -60,6 +60,7 @@
         </label>
 
         <button class="schedule__button" type="submit">{% translate "Send Invitation" %}</button>
+        {% include "recaptcha_notice.html" %}
       </form>
     {% endif %}
 

@@ -26,6 +26,8 @@ from django.views.decorators.csrf import csrf_exempt
 from django.conf import settings
 from django_ratelimit.decorators import ratelimit
 from accounts.backends import is_console_operator
+from common import recaptcha
+from dashboard.ratelimit import client_ip
 from accounts.models import (
     Profile,
     User,
@@ -283,6 +285,9 @@ def edit_widget_contact_form_view(
         return HttpResponseBadRequest('Invalid date.')
     date_payload: DatePayload = DatePayload(date)
 
+    if form.is_valid() and not recaptcha.verify(request, 'booking', client_ip(request)):
+        form.add_error(None, _('We could not confirm that you are not a robot. Please try again.'))
+
     if form.is_valid():
         # Create appointment
         try:
@@ -428,7 +433,7 @@ def widget_active_operator(
 
     if request.method == 'POST':
         form = WidgetActiveUserForm(request.POST)
-        if form.is_valid():
+        if form.is_valid() and recaptcha.verify(request, 'video_chat', client_ip(request)):
             clientName = form.cleaned_data['name']
             clientEmailOrPhone = form.cleaned_data['email_or_phone']
 
@@ -503,7 +508,7 @@ def widget_schedule_view(
 
     if request.method == 'POST':
         form = WidgetScheduleForm(request.POST)
-        if form.is_valid():
+        if form.is_valid() and recaptcha.verify(request, 'schedule', client_ip(request)):
             client_name = form.cleaned_data['name']
             email_address = form.cleaned_data['email_address']
             phone_number: str = form.cleaned_data['phone_number']

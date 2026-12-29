@@ -40,7 +40,9 @@ from django_ratelimit.decorators import ratelimit
 
 from accounts.backends import is_console_operator
 from accounts.models import Profile, User
+from common import recaptcha
 from dashboard.forms import WidgetActiveUserForm
+from dashboard.ratelimit import client_ip
 from dashboard.models import (
     Communication,
     CommunicationSession,
@@ -266,6 +268,8 @@ def widget_call(request: HttpRequest, widget_uuid) -> JsonResponse:
     form = WidgetActiveUserForm(request.POST)
     if not form.is_valid():
         return JsonResponse({'status': 'invalid', 'errors': form.errors}, status=400)
+    if not recaptcha.verify(request, 'live_call', client_ip(request)):
+        return JsonResponse({'status': 'robot'}, status=403)
     if not online_operators(widget):
         return JsonResponse({'status': 'offline'}, status=409)
     name = form.cleaned_data['name'].strip()

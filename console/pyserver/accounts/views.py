@@ -24,6 +24,8 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django_ratelimit.decorators import ratelimit
 
 from accounts.backends import is_console_operator
+from common import recaptcha
+from dashboard.ratelimit import client_ip
 from accounts.models import User, Profile
 from accounts.forms import (
     ForgotPasswordForm,
@@ -64,7 +66,9 @@ def signup_view(
         profile_form: ProfileForm = ProfileForm(request.POST)
         widget_form: WidgetForm = WidgetForm(request.POST)
         profile_meta_form: ProfileMetaForm = ProfileMetaForm(request.POST)
-        if user_form.is_valid() and profile_meta_form.is_valid() and profile_form.is_valid():
+        if not human(request, 'signup'):
+            pass
+        elif user_form.is_valid() and profile_meta_form.is_valid() and profile_form.is_valid():
             # Create client board
             client_board: ClientBoard = ClientBoard.objects.create()
             # Create new user and grant owner permissions
@@ -109,6 +113,14 @@ def signup_view(
         'profile_meta_form': profile_meta_form})
 
 
+def human(request: HttpRequest, action: str) -> bool:
+    """reCAPTCHA (common/recaptcha.py): False, with a message, for a bot."""
+    if recaptcha.verify(request, action, client_ip(request)):
+        return True
+    messages.error(request, _('We could not confirm that you are not a robot. Please try again.'))
+    return False
+
+
 @ratelimit(key='ip', rate='10/5m', method='POST', block=True)
 def login_view(
     request: HttpRequest
@@ -123,7 +135,7 @@ def login_view(
     """
     if request.method == 'POST':
         form: UserAuthorizationForm = UserAuthorizationForm(data=request.POST)
-        if form.is_valid():
+        if human(request, 'login') and form.is_valid():
             is_authenticated: bool = form.login(request)
             next_url: str = request.POST.get('next', '')
             # Only follow `next` within this site (no open redirect).
@@ -183,7 +195,7 @@ def forgot_password_view(
     """
     if request.method == 'POST':
         form: ForgotPasswordForm = ForgotPasswordForm(data=request.POST)
-        if form.is_valid():
+        if human(request, 'forgot_password') and form.is_valid():
             receiver_email: str = form.cleaned_data['email']
             user: User = User.objects.filter(
                 email__iexact=receiver_email, is_active=True).first()

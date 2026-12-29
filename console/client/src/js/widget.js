@@ -9,6 +9,10 @@ import { WidgetExtensionView } from './com/quickhellou/widget/WidgetExtensionVie
 import { ContactInformationView } from './com/quickhellou/widget/ContactInformationView'
 import { ExtDispatcher } from './com/quickhellou/widget/ExtDispatcher'
 import { LiveCallView } from './com/quickhellou/widget/LiveCallView'
+import { preloadOnFormFocus } from './com/quickhellou/base/Recaptcha'
+
+// reCAPTCHA: Google's script loads once a visitor starts filling a form.
+preloadOnFormFocus()
 
 // data
 const consoleAppUrl = document.querySelector('.qh-root').dataset.url

@@ -8,6 +8,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta property="qh:view" content="{{ request.resolver_match.url_name }}">
   <meta name="csrf-token" content="{{ csrf_token }}">
+  {% if recaptcha_site_key %}<meta name="recaptcha-site-key" content="{{ recaptcha_site_key }}">{% endif %}
   <link rel="icon" type="image/png" href="{% static 'images/favicon.ico' %}">
   {% block head %}{% endblock head %}
   {% block css %}{% endblock css %}

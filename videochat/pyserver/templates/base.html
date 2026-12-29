@@ -38,6 +38,7 @@
   {% block styles %}
   <link rel="stylesheet" href="{% static 'css/quickhellou.css' %}">
   {% endblock %}
+  {% if recaptcha_site_key %}<meta name="recaptcha-site-key" content="{{ recaptcha_site_key }}">{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 

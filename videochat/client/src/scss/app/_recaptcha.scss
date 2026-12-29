@@ -1,0 +1,23 @@
+// reCAPTCHA v3 (ts/com/quickhellou/Recaptcha.ts). Google's floating badge is
+// hidden, as Google allows when the form shows its notice
+// (templates/recaptcha_notice.html). The style policy blocks the badge's own
+// inline styles, so it is also taken out of the page flow here.
+.grecaptcha-badge {
+  visibility: hidden !important;
+  position: fixed !important;
+  right: 0;
+  bottom: 0;
+}
+
+.recaptcha-notice {
+  margin: 12px 0 0;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #8a8fa3;
+  text-align: center;
+
+  a {
+    color: inherit;
+    text-decoration: underline;
+  }
+}

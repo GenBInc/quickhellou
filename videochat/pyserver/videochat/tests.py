@@ -373,6 +373,81 @@ class SchedulerHostTests(RedisTestCase):
         self.assertNotIn('evil.example', page)
 
 
+def google_says(**result):
+    """A fake siteverify reply for qhv2.recaptcha (urlopen)."""
+    import io
+    body = io.BytesIO(json.dumps(result).encode())
+    response = mock.MagicMock()
+    response.__enter__.return_value = body
+    return mock.patch('qhv2.recaptcha.urllib.request.urlopen', return_value=response)
+
+
+@override_settings(RECAPTCHA_SITE_KEY='site-key', RECAPTCHA_SECRET_KEY='secret-key', RECAPTCHA_MIN_SCORE=0.5)
+class RecaptchaTests(RedisTestCase):
+    """reCAPTCHA v3 on "Send invitation" and the scheduler (qhv2/recaptcha.py)."""
+
+    ENV = SchedulerTests.ENV
+    future = SchedulerTests.future
+    send = SchedulerTests.send
+    extra = {}
+
+    def invite(self, token='t'):
+        env = dict(self.ENV)
+        with mock.patch.dict('os.environ', env), mock.patch.object(main.smtplib, 'SMTP') as smtp:
+            response = self.client.post('/sendinvitation', {'email': 'a@example.com', 'message': 'x',
+                                                            'recaptcha_token': token})
+        return response, smtp.return_value.sendmail.called
+
+    def test_invitations_from_people_go_out(self):
+        with google_says(success=True, action='invitation', score=0.9):
+            response, sent = self.invite()
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(sent)
+
+    def test_invitations_from_bots_are_refused(self):
+        for result, token in (({'success': True, 'action': 'invitation', 'score': 0.2}, 't'),
+                              ({'success': True, 'action': 'schedule', 'score': 0.9}, 't'),
+                              ({'success': True, 'action': 'invitation', 'score': 0.9}, '')):
+            with google_says(**result):
+                response, sent = self.invite(token)
+            self.assertEqual(response.status_code, 403, result)
+            self.assertFalse(sent)
+            self.assertIn('not a robot', response.content.decode())
+
+    def test_google_down_lets_people_through(self):
+        import urllib.error
+        with mock.patch('qhv2.recaptcha.urllib.request.urlopen', side_effect=urllib.error.URLError('down')):
+            response, sent = self.invite()
+        self.assertTrue(sent)
+
+    def test_scheduler_is_checked(self):
+        with google_says(success=True, action='schedule', score=0.1):
+            response, sent = self.send(recaptcha_token='t')
+        self.assertEqual(response.status_code, 403)
+        self.assertIsNone(sent)
+        self.assertIn('not a robot', response.content.decode())
+        self.assertIn('Plan Q1', response.content.decode())
+        with google_says(success=True, action='schedule', score=0.9):
+            response, sent = self.send(recaptcha_token='t')
+        self.assertIsNotNone(sent)
+
+    def test_pages_carry_the_key_and_the_notice(self):
+        page = self.client.get('/scheduler/123456789').content.decode()
+        self.assertIn('<meta name="recaptcha-site-key" content="site-key">', page)
+        self.assertIn('data-recaptcha-action="schedule"', page)
+        self.assertIn('class="recaptcha-notice"', page)
+        self.assertIn('class="recaptcha-notice"', self.client.get('/r/room1').content.decode())
+
+    def test_policy_allows_google_only_when_on(self):
+        from qhv2.security_headers import build_policy
+        self.assertIn('https://www.gstatic.com/recaptcha/', build_policy())
+        self.assertIn('frame-src https://www.google.com/recaptcha/', build_policy())
+        with override_settings(RECAPTCHA_SITE_KEY=''):
+            self.assertNotIn('recaptcha', build_policy())
+            self.assertIn("frame-src 'none'", build_policy())
+            self.assertNotIn('recaptcha-site-key', self.client.get('/scheduler/123456789').content.decode())
+
+
 class CorsTests(RedisTestCase):
 
     def test_other_origins_get_no_cors_headers(self):

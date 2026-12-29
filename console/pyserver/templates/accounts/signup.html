@@ -26,7 +26,7 @@
     <div class="">
       <div class="m-form form__container form--login__container">
         <p class="form__header">{% translate "Please enter your profile details" %}</p>
-        <form class="fcol site-form" action="{% url 'accounts:signup' %}" method="post">
+        <form class="fcol site-form" action="{% url 'accounts:signup' %}" method="post" data-recaptcha-action="signup">
           {% csrf_token %}
           {% if request.GET.next %}
           <input type="hidden" name="next" value="{{request.GET.next}}">
@@ -108,6 +108,7 @@
           <div class="fc m-form__forgot-password">
             <a class="m-form__link--forgot-password login__forgot-password" href="{% url 'accounts:login' %}">{% translate "Have an account? Sign In" %}</a>
           </div>
+          {% include "recaptcha_notice.html" %}
         </form>
       </div>
     </div>

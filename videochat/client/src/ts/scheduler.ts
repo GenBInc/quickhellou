@@ -4,6 +4,7 @@
  * server reads the time as the sender meant it, and the earliest time.
  */
 import { LanguageSwitcher } from './com/quickhellou/i18n/LanguageSwitcher'
+import { protectForms } from './com/quickhellou/Recaptcha'
 
 const pad = (n: number): string => (n < 10 ? '0' : '') + n
 
@@ -13,6 +14,7 @@ const localInputValue = (date: Date): string =>
 
 const init = (): void => {
   LanguageSwitcher.init()
+  protectForms()
   const form: HTMLFormElement | null = document.querySelector('.schedule__form')
   if (!form) {
     return

@@ -26,6 +26,7 @@ from django.utils import formats
 from django.utils.translation import get_language, gettext as _
 from django.views import View
 
+from qhv2 import recaptcha
 from qhv2.context_processors import site_url
 
 from . import main
@@ -156,6 +157,9 @@ class SchedulerPage(View):
             errors['topic'] = _('The topic is too long.')
         if errors:
             return self.page(request, room_id, status=400, form=form, errors=errors)
+        if not recaptcha.verify(request, 'schedule', client_ip(request)):
+            return self.page(request, room_id, status=403, form=form,
+                             failure=_('We could not confirm that you are not a robot. Please try again.'))
 
         # Shared with /sendinvitation: one budget per address, recipient and day.
         limits = main.SendInvitation

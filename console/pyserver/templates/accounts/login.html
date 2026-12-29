@@ -25,7 +25,7 @@
     </div>
     <div class="">
       <div class="m-form form__container form--login__container">
-        <form class="fcol site-form" action="{% url 'accounts:login' %}" method="post" novalidate>
+        <form class="fcol site-form" action="{% url 'accounts:login' %}" method="post" data-recaptcha-action="login" novalidate>
           {% csrf_token %}
           {% if request.GET.next %}
             <input type="hidden" name="next" value="{{request.GET.next}}">
@@ -63,6 +63,7 @@
             <div class="f1"></div>
             <a class="m-form__link--forgot-password login__forgot-password" href="{% url 'accounts:forgot-password' %}">{% translate "Forgot Password?" %}</a>
           </div>
+          {% include "recaptcha_notice.html" %}
         </form>
       </div>
     </div>

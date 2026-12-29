@@ -75,6 +75,14 @@ EMAIL_HOST_PASSWORD = str(os.environ.get('EMAIL_HOST_PASSWORD'))
 EMAIL_USE_TLS = False
 EMAIL_USE_SSL = strtobool(os.environ.get('EMAIL_USE_SSL'))
 
+# reCAPTCHA v3 on the public forms (docs/recaptcha.md): off without keys.
+RECAPTCHA_SITE_KEY = os.environ.get('RECAPTCHA_SITE_KEY', '').strip()
+RECAPTCHA_SECRET_KEY = os.environ.get('RECAPTCHA_SECRET_KEY', '').strip()
+try:
+    RECAPTCHA_MIN_SCORE = float(os.environ.get('RECAPTCHA_MIN_SCORE') or 0.5)
+except ValueError:
+    RECAPTCHA_MIN_SCORE = 0.5
+
 # Application definition
 
 INSTALLED_APPS = [
@@ -140,6 +148,7 @@ TEMPLATES = [
                 'django.template.context_processors.i18n',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                'common.recaptcha.context',
             ],
             "loaders": develop_loaders if DEBUG else production_loaders,
         },

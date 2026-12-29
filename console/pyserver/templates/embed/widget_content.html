@@ -5,7 +5,7 @@
 {# <link rel="stylesheet" type="text/css" href="{{ video_app_url }}/static/videochat/css/quickhellou.css"> #}
 <script src="{% static 'js/widget.js' %}" defer></script>
 <link rel="stylesheet" href="{% static 'css/widget.css' %}">
-<div class="qh-root" data-id="{{ widget_id }}" data-url="{{ console_app_url }}" style="opacity:0;">
+<div class="qh-root" data-id="{{ widget_id }}" data-url="{{ console_app_url }}"{% if recaptcha_site_key %} data-recaptcha-site-key="{{ recaptcha_site_key }}"{% endif %} style="opacity:0;">
 
     {# widget schedule #}
     {% include "embed/widget/scheduler.html" %}

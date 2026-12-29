@@ -136,6 +136,8 @@ if [ -f "$ENV_FILE" ]; then
   v=$(envval DJANGO_DEBUG | tr 'A-Z' 'a-z'); [ "$v" = "true" ] || [ "$v" = "1" ] && fail "DJANGO_DEBUG is on" || pass "DJANGO_DEBUG off"
   v=$(envval VIDEOCHAT_ALLOWED_HOSTS); [ -n "$v" ] && [ "$v" != "*" ] && pass "VIDEOCHAT_ALLOWED_HOSTS=$v" || warn "VIDEOCHAT_ALLOWED_HOSTS not set (accepts any Host header)"
   v=$(envval HELPDESK_ALLOWED_HOSTS);  [ -n "$v" ] && [ "$v" != "*" ] && pass "HELPDESK_ALLOWED_HOSTS=$v" || warn "HELPDESK_ALLOWED_HOSTS not set (accepts any Host header)"
+  if [ -n "$(envval RECAPTCHA_SITE_KEY)" ] && [ -n "$(envval RECAPTCHA_SECRET_KEY)" ]; then pass "reCAPTCHA keys set (docs/recaptcha.md)"
+  else warn "RECAPTCHA_SITE_KEY / RECAPTCHA_SECRET_KEY not both set: public forms have no bot check (docs/recaptcha.md)"; fi
 else
   warn "$ENV_FILE not found - run from the repo root"
 fi

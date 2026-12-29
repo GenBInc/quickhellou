@@ -2,6 +2,7 @@ import { EventEmitter } from '../../genb/base/service/EventEmitter'
 import { ApiService } from '../base/services/ApiService'
 import { ApplicationSettings } from '../base/model/ApplicationSettings'
 import { QhUtils } from '../base/utils/QhUtils'
+import { recaptchaToken } from '../base/Recaptcha'
 
 /**
  * The widget collective service.
@@ -103,8 +104,9 @@ export class WidgetService extends EventEmitter {
   }
 
   /** Rings the operators: {status: 'ringing', call} or {status: 'offline' | 'invalid'} */
-  startLiveCall(name, contact) {
-    return this.livePost(`widget/${this.widget.uuid}/call`, { name, email_or_phone: contact })
+  async startLiveCall(name, contact) {
+    const recaptcha_token = await recaptchaToken('live_call')
+    return this.livePost(`widget/${this.widget.uuid}/call`, { name, email_or_phone: contact, recaptcha_token })
   }
 
   /** {status: ringing | accepted | declined | missed | cancelled, room_url} */
@@ -228,12 +230,13 @@ export class WidgetService extends EventEmitter {
    *
    * @param {array<object>} fieldSet the field set
    */
-  sendScheduleForm(fieldSet) {
+  async sendScheduleForm(fieldSet) {
     const url = `${this.consoleAppUrl}/dashboard/widget_schedule/${
       this.widgetId
     }/${encodeURIComponent(WidgetService.site())}/${
       this.widget.uuid
     }`
+    fieldSet.recaptcha_token = await recaptchaToken('schedule')
     return this.apiService.postAsXMLHttpRequest(fieldSet, url)
   }
 
@@ -243,12 +246,13 @@ export class WidgetService extends EventEmitter {
    * @param {object} fieldSet
    * @returns the response
    */
-  sendStartVideoChatForm(fieldSet) {
+  async sendStartVideoChatForm(fieldSet) {
     const url = `${this.consoleAppUrl}/dashboard/widget_active_operator/${
       this.widgetId
     }/${encodeURIComponent(WidgetService.site())}/${
       this.widget.uuid
     }`
+    fieldSet.recaptcha_token = await recaptchaToken('video_chat')
     return this.apiService.postAsXMLHttpRequest(fieldSet, url)
   }
 
@@ -353,6 +357,7 @@ export class WidgetService extends EventEmitter {
    */
     async sendContactForm(fieldSet) {
       const url = `${this.consoleAppUrl}/dashboard/edit_widget_contact_form_view/${this.widgetId}`
+      fieldSet.recaptcha_token = await recaptchaToken('booking')
       return await this.apiService.postAsXMLHttpRequest(fieldSet, url)
     }
 }

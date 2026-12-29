@@ -17,6 +17,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from common import recaptcha
 from console.csp_report import REPORT_PATH
 
 # Where browsers send violation reports (csp_report.py), for report-to.
@@ -53,15 +54,16 @@ def build_directives():
     videochat = _origin(getattr(settings, 'VIDEOCHAT_APP_URL', ''))
     if videochat:
         form_action.append(videochat)
+    google = recaptcha.enabled()
     return {
         'default-src': ["'self'"],
-        'script-src': ["'self'"],
+        'script-src': ["'self'", *(recaptcha.CSP_SCRIPT_SRC if google else ())],
         'style-src': ["'self'", "'unsafe-inline'"],
         'font-src': ["'self'"],
         # data: icons in the stylesheets and the colour picker, blob: picked files.
         'img-src': ["'self'", 'data:', 'blob:'],
-        'connect-src': ["'self'"],
-        'frame-src': ["'self'"],
+        'connect-src': ["'self'", *(recaptcha.CSP_CONNECT_SRC if google else ())],
+        'frame-src': ["'self'", *(recaptcha.CSP_FRAME_SRC if google else ())],
         'worker-src': ["'self'"],
         'manifest-src': ["'self'"],
         'object-src': ["'none'"],

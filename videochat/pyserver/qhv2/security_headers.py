@@ -14,6 +14,7 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from qhv2 import recaptcha
 from qhv2.csp_report import REPORT_PATH
 
 # Where browsers send violation reports (csp_report.py), for report-to.
@@ -69,11 +70,15 @@ def build_policy():
         connect += _websocket_origins(url)
     connect += GOOGLE_ANALYTICS
     connect += getattr(settings, 'CSP_EXTRA_CONNECT_SRC', ())
+    google = recaptcha.enabled()
+    if google:
+        connect += recaptcha.CSP_CONNECT_SRC
     directives = {
         'default-src': ["'self'"],
         # wasm-unsafe-eval: compiling WebAssembly (background blur); it does
         # not allow eval() of JavaScript.
-        'script-src': ["'self'", "'wasm-unsafe-eval'", 'https://www.googletagmanager.com'],
+        'script-src': ["'self'", "'wasm-unsafe-eval'", 'https://www.googletagmanager.com',
+                       *(recaptcha.CSP_SCRIPT_SRC if google else ())],
         'style-src': ["'self'"],
         'font-src': ["'self'", 'https://fonts.gstatic.com'],
         # data: icons in the stylesheets, blob: pictures and files in the chat.
@@ -82,7 +87,7 @@ def build_policy():
         'connect-src': list(dict.fromkeys(connect)),
         'worker-src': ["'self'", 'blob:'],
         'manifest-src': ["'self'"],
-        'frame-src': ["'none'"],
+        'frame-src': list(recaptcha.CSP_FRAME_SRC) if google else ["'none'"],
         'object-src': ["'none'"],
         'base-uri': ["'self'"],
         'form-action': ["'self'"],

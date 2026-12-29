@@ -163,6 +163,9 @@ export class LiveCallView {
         this.ringUntil = Date.now() + ((reply.ring_seconds || 60) + 15) * 1000
         this.setStage('ringing')
         this.pollCall()
+      } else if (reply.status === 'robot') {
+        this.error.textContent =
+          this.error.dataset.robot || 'We could not confirm that you are not a robot. Please try again.'
       } else if (reply.status === 'invalid') {
         this.error.textContent =
           this.error.dataset.invalid || 'Please check your email or phone number.'

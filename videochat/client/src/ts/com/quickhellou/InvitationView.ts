@@ -1,6 +1,7 @@
 import { HTMLComponent } from "../genb/base/components/HtmlComponent";
 import { HTMLUtils } from "../genb/base/utils/HTMLUtils";
 import { StringUtils } from "../genb/base/utils/StringUtils";
+import { preloadOnFocus, recaptchaToken } from "./Recaptcha";
 
 /**
  * Send invitation view component.
@@ -34,7 +35,8 @@ export class InvitationView extends HTMLComponent {
    * @memberof InvitationView
    */
   private addFormEvents(): void {
-    this.sendInvitationForm.addEventListener("submit", (event: Event): void => {
+    preloadOnFocus(this.sendInvitationForm);
+    this.sendInvitationForm.addEventListener("submit", async (event: Event): Promise<void> => {
       event.preventDefault();
 
       const emailInput: HTMLInputElement = HTMLUtils.get(
@@ -64,6 +66,7 @@ export class InvitationView extends HTMLComponent {
         formData.append("message", message.trim());
         formData.append("dateTime", StringUtils.EMPTY);
         formData.append("attachCalendar", StringUtils.FALSE);
+        formData.append("recaptcha_token", await recaptchaToken("invitation"));
 
         const request: XMLHttpRequest = new XMLHttpRequest();
         request.open("POST", "/sendinvitation");

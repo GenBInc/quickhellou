@@ -225,3 +225,134 @@ class AccountEmailTests(TestCase):
         message = mail.outbox[-1]
         self.assertIn('/reset-password/', message.body)
         self.assertNotIn('passsword', message.alternatives[0][0])
+
+
+def google_says(**result):
+    """A fake siteverify reply for common.recaptcha (urlopen)."""
+    import io
+    import json
+    from unittest import mock
+    body = io.BytesIO(json.dumps(result).encode())
+    response = mock.MagicMock()
+    response.__enter__.return_value = body
+    return mock.patch('common.recaptcha.urllib.request.urlopen', return_value=response)
+
+
+KEYS = dict(RECAPTCHA_SITE_KEY='site-key', RECAPTCHA_SECRET_KEY='secret-key', RECAPTCHA_MIN_SCORE=0.5)
+
+
+@override_settings(**KEYS)
+class RecaptchaTests(TestCase):
+
+    def setUp(self):
+        cache.clear()
+
+    def signup(self, token='token'):
+        data = {'email': 'bot@example.com', 'full_name': 'Bot Owner',
+                'password': 'a-long-Passw0rd!', 'confirm_password': 'a-long-Passw0rd!'}
+        if token:
+            data['recaptcha_token'] = token
+        return self.client.post('/signup/', data, follow=True)
+
+    def created(self):
+        from accounts.models import User
+        return User.objects.filter(email='bot@example.com').exists()
+
+    def test_a_person_signs_up(self):
+        with google_says(success=True, action='signup', score=0.9) as urlopen:
+            self.signup()
+        self.assertTrue(self.created())
+        sent = urlopen.call_args[0][0]
+        self.assertEqual(sent.full_url, 'https://www.google.com/recaptcha/api/siteverify')
+        self.assertIn(b'secret=secret-key', sent.data)
+        self.assertIn(b'response=token', sent.data)
+
+    def test_bots_are_refused(self):
+        for result, token in (({'success': True, 'action': 'signup', 'score': 0.1}, 'token'),
+                              ({'success': True, 'action': 'login', 'score': 0.9}, 'token'),
+                              ({'success': False, 'error-codes': ['invalid-input-response']}, 'token'),
+                              ({'success': True, 'action': 'signup', 'score': 0.9}, '')):
+            cache.clear()
+            with google_says(**result):
+                response = self.signup(token)
+            self.assertFalse(self.created(), result)
+            self.assertContains(response, 'not a robot')
+
+    def test_google_down_lets_people_through(self):
+        import urllib.error
+        from unittest import mock
+        with mock.patch('common.recaptcha.urllib.request.urlopen', side_effect=urllib.error.URLError('down')):
+            self.signup()
+        self.assertTrue(self.created())
+
+    def test_login_and_forgot_password_are_checked(self):
+        make_admin('person@example.com')
+        with google_says(success=True, action='signup', score=0.9):
+            response = self.client.post('/login/', {'email': 'person@example.com', 'password': 'pw',
+                                                    'recaptcha_token': 't'})
+        self.assertContains(response, 'not a robot')
+        with google_says(success=True, action='forgot_password', score=0.1):
+            mail.outbox.clear()
+            self.client.post('/forgot-password/', {'email': 'person@example.com', 'recaptcha_token': 't'})
+        self.assertEqual(mail.outbox, [])
+
+    def test_pages_carry_the_key_and_the_notice(self):
+        page = self.client.get('/signup/').content.decode()
+        self.assertIn('<meta name="recaptcha-site-key" content="site-key">', page)
+        self.assertIn('data-recaptcha-action="signup"', page)
+        self.assertIn('class="recaptcha-notice"', page)
+
+    def test_policy_allows_google_only_when_on(self):
+        from console.security_headers import build_directives
+        on = build_directives()
+        self.assertIn('https://www.gstatic.com/recaptcha/', on['script-src'])
+        self.assertIn('https://www.google.com/recaptcha/', on['frame-src'])
+        with override_settings(RECAPTCHA_SITE_KEY=''):
+            off = build_directives()
+            self.assertEqual(off['script-src'], ["'self'"])
+            self.assertNotIn('recaptcha-site-key', self.client.get('/signup/').content.decode())
+
+
+@override_settings(**KEYS)
+class WidgetRecaptchaTests(BookingTestCase):
+
+    def test_booking_by_a_bot_is_refused(self):
+        with google_says(success=True, action='booking', score=0.2):
+            response = self.client.post('/dashboard/edit_widget_contact_form_view/%d' % self.widget.id, {
+                'datetime': '2031-01-15 04:00 AM', 'timezone': 'America/New_York', 'name': 'Visitor',
+                'email_address': 'visitor@example.com', 'message': '', 'recaptcha_token': 't',
+            }, REMOTE_ADDR='203.0.113.1')
+        self.assertContains(response, 'not a robot')
+        self.assertFalse(self.appointments().exists())
+
+    def test_booking_by_a_person_goes_through(self):
+        with google_says(success=True, action='booking', score=0.8):
+            self.client.post('/dashboard/edit_widget_contact_form_view/%d' % self.widget.id, {
+                'datetime': '2031-01-15 04:00 AM', 'timezone': 'America/New_York', 'name': 'Visitor',
+                'email_address': 'visitor@example.com', 'message': '', 'recaptcha_token': 't',
+            }, REMOTE_ADDR='203.0.113.1')
+        self.assertTrue(self.appointments().exists())
+
+    def test_widget_page_carries_the_key(self):
+        page = self.client.get('/dashboard/widget_content/%d' % self.widget.id).content.decode()
+        self.assertIn('data-recaptcha-site-key="site-key"', page)
+
+
+@override_settings(LIVE_CALL_EMAILS_IN_BACKGROUND=False, **KEYS)
+class LiveCallRecaptchaTests(TestCase):
+
+    setUp = LiveCallTests.setUp
+    poll = LiveCallTests.poll
+
+    def test_bots_do_not_ring(self):
+        self.poll()
+        with google_says(success=True, action='live_call', score=0.1):
+            response = self.visitor.post(f'/dashboard/live/widget/{self.widget.uuid}/call',
+                                         {'name': 'Bot', 'email_or_phone': 'bot@example.com', 'recaptcha_token': 't'})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.json(), {'status': 'robot'})
+        self.assertEqual(self.poll()['calls'], [])
+        with google_says(success=True, action='live_call', score=0.9):
+            response = self.visitor.post(f'/dashboard/live/widget/{self.widget.uuid}/call',
+                                         {'name': 'Ada', 'email_or_phone': 'ada@example.com', 'recaptcha_token': 't'})
+        self.assertEqual(response.json()['status'], 'ringing')

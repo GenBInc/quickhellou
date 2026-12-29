@@ -1,0 +1,2 @@
+{% load i18n %}{% if recaptcha_site_key %}{% comment %}
+Google's wording for a hidden reCAPTCHA badge (qhv2/recaptcha.py). {% endcomment %}<p class="recaptcha-notice">{% blocktranslate trimmed %}This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Privacy Policy</a> and <a href="https://policies.google.com/terms" target="_blank" rel="noopener">Terms of Service</a> apply.{% endblocktranslate %}</p>{% endif %}

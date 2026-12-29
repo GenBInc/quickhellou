@@ -128,6 +128,12 @@ git.
   databases need no migration and existing passwords keep working.
 - Console runs several gunicorn workers in production (was one, with the
   development `--reload`); `GUNICORN_OPTS` overrides it, as for the video chat.
+- reCAPTCHA v3 on the public forms: console sign-up, login and password
+  reset, the widget's booking and call forms, and the video chat's "Send
+  invitation" and scheduler. Low scores (below `RECAPTCHA_MIN_SCORE`, 0.5)
+  are refused; Google's script loads only once someone fills in a form; off
+  without `RECAPTCHA_SITE_KEY` and `RECAPTCHA_SECRET_KEY`. See
+  [docs/recaptcha.md](docs/recaptcha.md).
 - "Send invitation" is protected against cross-site requests: the call page
   carries a CSRF token, so another site can no longer make a visitor's
   browser send invitation emails.
