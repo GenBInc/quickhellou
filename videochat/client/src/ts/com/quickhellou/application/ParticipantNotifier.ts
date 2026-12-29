@@ -41,6 +41,11 @@ export class ParticipantNotifier {
     this.show('left', 'You left the call')
   }
 
+  /** The host removed this user from the call. */
+  public youWereRemoved(): void {
+    this.show('left', 'The host removed you from the call')
+  }
+
   /** This user's connection to the call was lost. */
   public youWereDisconnected(): void {
     this.show('left', 'You were disconnected')

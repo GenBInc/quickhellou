@@ -13,6 +13,8 @@ export interface CallControlsHost {
   canBlurBackground(): boolean
   toggleBackgroundBlur(): void
   showShortcuts(): void
+  /** The room's host locks or unlocks the room. */
+  toggleRoomLock(): void
 }
 
 /**
@@ -34,6 +36,7 @@ export class CallControls {
   private pipItem: HTMLButtonElement
   private switchItem: HTMLButtonElement
   private blurItem: HTMLButtonElement
+  private lockItem: HTMLButtonElement
   private settingsDialog: HTMLElement = null
   private deviceSettings: DeviceSettings
   private handRaised: boolean = false
@@ -129,6 +132,11 @@ export class CallControls {
     if (offer.shortcuts) {
       this.item('Keyboard shortcuts', 'keyboard', (): void => this.host.showShortcuts())
     }
+    // Only the room's host sees it (showRoomLock).
+    this.lockItem = this.item('Lock room', 'lock', (): void => this.host.toggleRoomLock())
+    this.lockItem.setAttribute('role', 'menuitemcheckbox')
+    this.lockItem.setAttribute('aria-checked', 'false')
+    this.lockItem.hidden = true
 
     this.handButton.addEventListener('click', (): void => this.toggleHand())
     this.reactButton.addEventListener('click', (): void => this.toggleMenu(this.reactionMenu, this.reactButton))
@@ -211,6 +219,20 @@ export class CallControls {
     if (busy && !on) {
       this.blurItem.textContent = 'Turning blur off\u2026'
     }
+  }
+
+  /** The host's "Lock room" item: hidden (null), or its state. */
+  public showRoomLock(state: { locked: boolean; busy: boolean }): void {
+    this.lockItem.hidden = !state
+    if (!state) {
+      return
+    }
+    this.lockItem.setAttribute('aria-checked', String(state.locked))
+    this.lockItem.classList.toggle('is-on', state.locked)
+    this.lockItem.disabled = state.busy
+    this.lockItem.title = state.locked
+      ? 'New people knock and you let them in'
+      : 'Anyone with the link can join'
   }
 
   public showPictureInPicture(active: boolean): void {

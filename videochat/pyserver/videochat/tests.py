@@ -375,7 +375,10 @@ class SfuJoinTests(RedisTestCase):
             params = self.join()['params']
             self.assertEqual(params['sessions'], [])
         # Only the guest counter ("Guest 1", "Guest 2"), which expires.
-        self.assertEqual([k for k in main.redis_client.keys('*room*') if not k.startswith(b'guests:')], [])
+        # Guest numbers and host controls (views/host.py) expire with the room.
+        kept = [k for k in main.redis_client.keys('*room*') if k.split(b':')[0] in (b'guests', b'host', b'ips')]
+        self.assertTrue(all(main.redis_client.ttl(k) > 0 for k in kept), kept)
+        self.assertEqual([k for k in main.redis_client.keys('*room*') if k not in kept], [])
 
     @override_settings(**SFU_SETTINGS)
     def test_a_full_call_from_one_office_fits_the_join_limit(self):
@@ -432,3 +435,162 @@ class _Exploit:
 
     def __reduce__(self):
         return (_mark_exploit_ran, ())
+
+
+@override_settings(**SFU_SETTINGS)
+class HostControlTests(RedisTestCase):
+    """The room's first joiner is its host: lock, admit, remove."""
+
+    def person(self, ip):
+        return Client(HTTP_HOST='localhost:8080', HTTP_USER_AGENT='Mozilla/5.0 test', REMOTE_ADDR=ip)
+
+    def join_as(self, client, room='hostroom', secret='', admit='', name=''):
+        headers = {}
+        if secret:
+            headers['HTTP_X_QH_HOST'] = secret
+        if admit:
+            headers['HTTP_X_QH_ADMIT'] = admit
+        query = '?name=' + name if name else ''
+        return json.loads(client.post(f'/join/{room}{query}', **headers).content)
+
+    def host_action(self, secret, action='state', room='hostroom', **data):
+        return self.client.post(f'/host/{room}', {'action': action, **data}, HTTP_X_QH_HOST=secret)
+
+    def make_host(self):
+        joined = self.join_as(self.client)
+        self.assertEqual(joined['result'], 'SUCCESS')
+        self.assertTrue(joined['params']['is_host'])
+        return joined['params']['host_secret']
+
+    def test_first_joiner_is_the_host_and_stays_it(self):
+        secret = self.make_host()
+        self.assertGreater(len(secret), 20)
+        again = self.join_as(self.client, secret=secret)
+        self.assertTrue(again['params']['is_host'])
+        self.assertNotIn('host_secret', again['params'])  # no new secret
+        guest = self.join_as(self.person('10.0.0.2'))
+        self.assertFalse(guest['params']['is_host'])
+        self.assertNotIn('host_secret', guest['params'])
+        self.assertFalse(self.join_as(self.person('10.0.0.2'), secret='guessed')['params']['is_host'])
+        # The secret is stored hashed only.
+        stored = main.redis_client.get([k for k in main.redis_client.keys('host:*')][0]).decode()
+        self.assertNotEqual(stored, secret)
+
+    def test_only_the_host_has_controls(self):
+        secret = self.make_host()
+        self.assertEqual(self.host_action(secret).status_code, 200)
+        self.assertEqual(self.host_action('wrong').status_code, 403)
+        self.assertEqual(self.client.post('/host/hostroom', {'action': 'lock'}).status_code, 403)
+        self.assertEqual(self.host_action(secret, room='otherroom').status_code, 403)
+
+    def test_locked_room_knock_admit(self):
+        secret = self.make_host()
+        state = self.host_action(secret, 'lock').json()
+        self.assertTrue(state['locked'])
+        visitor = self.person('10.0.0.3')
+        knocked = self.join_as(visitor, name='Ola')
+        self.assertEqual(knocked['result'], 'KNOCK')
+        self.assertNotIn('livekit_token', knocked['params'])
+        knock = knocked['params']['knock_id']
+        self.assertEqual(visitor.post(f'/knock/hostroom/{knock}').json()['state'], 'waiting')
+        knocks = self.host_action(secret).json()['knocks']
+        self.assertEqual([k['name'] for k in knocks], ['Ola'])
+        # The knock id alone is not enough before the host admits it...
+        self.assertEqual(self.join_as(visitor, admit=knock)['result'], 'KNOCK')
+        self.host_action(secret, 'admit', knock=knock)
+        self.assertEqual(visitor.post(f'/knock/hostroom/{knock}').json()['state'], 'admitted')
+        # ...nor from another address.
+        self.assertEqual(self.join_as(self.person('10.0.0.9'), admit=knock)['result'], 'KNOCK')
+        joined = self.join_as(visitor, admit=knock, name='Ola')
+        self.assertEqual(joined['result'], 'SUCCESS')
+        self.assertIn('livekit_token', joined['params'])
+        # Used up.
+        self.assertEqual(self.join_as(visitor, admit=knock)['result'], 'KNOCK')
+        # The host itself never knocks.
+        self.assertEqual(self.join_as(self.client, secret=secret)['result'], 'SUCCESS')
+
+    def test_deny_and_unlock(self):
+        secret = self.make_host()
+        self.host_action(secret, 'lock')
+        visitor = self.person('10.0.0.4')
+        knock = self.join_as(visitor)['params']['knock_id']
+        self.host_action(secret, 'deny', knock=knock)
+        self.assertEqual(visitor.post(f'/knock/hostroom/{knock}').json()['state'], 'denied')
+        self.assertEqual(visitor.post(f'/knock/hostroom/{knock}').json()['state'], 'gone')
+        self.assertEqual(self.host_action(secret).json()['knocks'], [])
+        self.assertFalse(self.host_action(secret, 'unlock').json()['locked'])
+        self.assertEqual(self.join_as(visitor)['result'], 'SUCCESS')
+
+    def test_knocks_from_another_address_or_cancelled(self):
+        secret = self.make_host()
+        self.host_action(secret, 'lock')
+        visitor = self.person('10.0.0.5')
+        knock = self.join_as(visitor)['params']['knock_id']
+        self.assertEqual(self.person('10.0.0.6').post(f'/knock/hostroom/{knock}').json()['state'], 'gone')
+        visitor.post(f'/knock/hostroom/{knock}', {'cancel': '1'})
+        self.assertEqual(self.host_action(secret).json()['knocks'], [])
+
+    def test_unanswered_knocks_expire(self):
+        secret = self.make_host()
+        self.host_action(secret, 'lock')
+        self.join_as(self.person('10.0.0.7'))
+        with mock.patch('videochat.views.host.time') as clock:
+            clock.time.return_value = 10 ** 10
+            self.assertEqual(self.host_action(secret).json()['knocks'], [])
+
+    def test_remove_disconnects_and_keeps_them_out(self):
+        secret = self.make_host()
+        visitor = self.person('10.0.0.8')
+        joined = self.join_as(visitor)
+        identity = joined['params']['client_id']
+        with mock.patch.object(livekit, 'remove_participant', return_value=True) as remove:
+            state = self.host_action(secret, 'remove', identity=identity).json()
+        remove.assert_called_once_with('hostroom', identity)
+        self.assertEqual(state['error'], '')
+        self.assertFalse(state['locked'])
+        # Unlocked room, but they have to knock now; others don't.
+        again = self.join_as(visitor)
+        self.assertEqual(again['result'], 'KNOCK')
+        self.assertEqual(self.join_as(self.person('10.0.0.10'))['result'], 'SUCCESS')
+        # Admitting them lifts it.
+        self.host_action(secret, 'admit', knock=again['params']['knock_id'])
+        self.assertEqual(self.join_as(visitor, admit=again['params']['knock_id'])['result'], 'SUCCESS')
+        self.assertEqual(self.join_as(visitor)['result'], 'SUCCESS')
+
+    def test_remove_failure_is_reported(self):
+        secret = self.make_host()
+        with mock.patch.object(livekit, 'remove_participant', return_value=False):
+            self.assertEqual(self.host_action(secret, 'remove', identity='x').json()['error'], 'remove failed')
+
+    def test_knocks_are_rate_limited(self):
+        secret = self.make_host()
+        self.host_action(secret, 'lock')
+        visitor = self.person('10.0.0.11')
+        results = [self.join_as(visitor)['result'] for _ in range(12)]
+        self.assertEqual(results.count('KNOCK'), 10)
+        self.assertIn('RATE_LIMITED', results)
+
+    @override_settings(LIVEKIT_API_URL='https://qhellou.example')
+    def test_remove_participant_calls_livekit(self):
+        response = mock.Mock(status_code=200, text='{}')
+        with mock.patch('videochat.views.livekit.requests.post', return_value=response) as post:
+            self.assertTrue(livekit.remove_participant('hostroom', 'abc'))
+        url = post.call_args[0][0]
+        self.assertEqual(url, 'https://qhellou.example/twirp/livekit.RoomService/RemoveParticipant')
+        self.assertEqual(post.call_args[1]['json'], {'room': 'hostroom', 'identity': 'abc'})
+        token = post.call_args[1]['headers']['Authorization'].split(' ')[1]
+        claims = decode_livekit_token(token, 's' * 64)
+        self.assertEqual(claims['video'], {'room': 'hostroom', 'roomAdmin': True})
+        self.assertLessEqual(claims['exp'] - claims['nbf'], 60)
+        with mock.patch('videochat.views.livekit.requests.post', return_value=mock.Mock(status_code=404, text='')):
+            self.assertTrue(livekit.remove_participant('hostroom', 'gone'))
+        with mock.patch('videochat.views.livekit.requests.post', return_value=mock.Mock(status_code=401, text='no')):
+            self.assertFalse(livekit.remove_participant('hostroom', 'abc'))
+
+    def test_redis_outage_keeps_calls_working(self):
+        import redis as redis_module
+        with mock.patch.object(main.redis_client, 'set', side_effect=redis_module.RedisError('down')), \
+                mock.patch.object(main.redis_client, 'get', side_effect=redis_module.RedisError('down')):
+            joined = self.join_as(self.client)
+        self.assertEqual(joined['result'], 'SUCCESS')
+        self.assertFalse(joined['params']['is_host'])

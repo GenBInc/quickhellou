@@ -292,6 +292,10 @@ LIVEKIT_API_KEY = os.environ.get('LIVEKIT_API_KEY', '').strip().strip("'\"")
 LIVEKIT_API_SECRET = os.environ.get('LIVEKIT_API_SECRET', '').strip().strip("'\"")
 # Seconds a token stays valid for the first connect (LiveKit refreshes it later).
 LIVEKIT_TOKEN_TTL = int(os.environ.get('LIVEKIT_TOKEN_TTL', 600))
+# LiveKit's server API (the host removing a participant), by default the
+# public URL over HTTPS: Apache proxies /twirp to the LiveKit server too.
+LIVEKIT_API_URL = (os.environ.get('LIVEKIT_API_URL', '').strip().strip("'\"")
+                   or LIVEKIT_URL.replace('wss://', 'https://', 1).replace('ws://', 'http://', 1))
 # People per call. Mesh sends every stream to every peer, so it stays small;
 # the SFU caps rooms at the same value (room.max_participants in livekit.yaml).
 MESH_MAX_PARTICIPANTS = 8

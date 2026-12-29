@@ -32,6 +32,7 @@ from django.core.validators import validate_email
 from .main_classes  import Room
 from .security import (is_rate_limited, client_ip, sanitize_message, clean_header,
   CLIENT_TOKEN_PARAM, client_token, session_update_token, has_client_token)
+from . import host as room_host
 from . import livekit
 
 ###
@@ -171,9 +172,28 @@ class JoinPage(View):
     if livekit.is_enabled():
       # SFU calls: LiveKit keeps the room, its participants and the limit
       # (room.max_participants); nothing is stored here, so there is nothing
-      # to clean up when a tab closes without /leave.
+      # to clean up when a tab closes without /leave. Only the host controls
+      # live in Redis (views/host.py).
+      try:
+        is_host, host_secret = room_host.claim_host(request, room_id)
+        if (not is_host and room_host.must_knock(request, room_id)
+            and not room_host.admitted(request, room_id)):
+          knock_id = room_host.add_knock(
+            request, room_id, livekit.clean_name(request.GET.get('name')))
+          if not knock_id:
+            return self.write_response(RESPONSE_RATE_LIMITED, {}, [])
+          return self.write_response('KNOCK', {'knock_id': knock_id}, [])
+        room_host.remember_participant(request, room_id, client_id)
+      except redis.RedisError as error:
+        # No host controls without Redis: the call itself still works.
+        logging.warning('JoinPage: host controls unavailable: %s', error)
+        is_host, host_secret = False, ''
       print('JoinPage: User %s joins SFU room %s' % (client_id, room_id))
-      return self.write_room_parameters(room_id, client_id, [], [])
+      params = get_room_parameters(request, room_id, client_id, [])
+      params['is_host'] = is_host
+      if host_secret:
+        params['host_secret'] = host_secret
+      return self.write_response('SUCCESS', params, [])
     result = self.add_client_to_room(request, room_id, client_id)
     if result['error'] is not None:
       print('JoinPage: Join to room %s refused: %s' % (room_id, result['error']))

@@ -33,9 +33,10 @@ export class Util {
   public static sendAsyncUrlRequest(
     method: string,
     url: string,
-    body?: string
+    body?: string,
+    headers?: Record<string, string>
   ) {
-    return this.sendUrlRequest(method, url, true, body)
+    return this.sendUrlRequest(method, url, true, body, headers)
   }
 
   /**
@@ -53,7 +54,8 @@ export class Util {
     method: string,
     url: string,
     async: boolean,
-    body?: string
+    body?: string,
+    headers?: Record<string, string>
   ) {
     return new Promise((resolve: any, reject: any): void => {
       if (!async) {
@@ -81,6 +83,9 @@ export class Util {
         }
       }
       xhr.open(method, url, async)
+      Object.keys(headers || {}).forEach((name: string): void => {
+        xhr.setRequestHeader(name, headers[name])
+      })
       xhr.send(body)
 
       if (!async) {

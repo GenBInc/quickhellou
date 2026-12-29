@@ -1116,9 +1116,11 @@ export class SfuCall extends EventDispatcherService {
       })
       .on(RoomEvent.Reconnecting, () => {
         this.dispatchEvent(CallEvent.STATUS_MESSAGE, 'Connection lost, reconnecting...')
+        this.dispatchEvent(CallEvent.CONNECTION_STATE, 'reconnecting')
       })
       .on(RoomEvent.Reconnected, () => {
         this.dispatchEvent(CallEvent.STATUS_MESSAGE, 'Reconnected.')
+        this.dispatchEvent(CallEvent.CONNECTION_STATE, 'reconnected')
         // A change made while reconnecting was not sent, and a resumed
         // session may have lost the attribute: send the current state.
         this.writeHand().catch((): void => undefined)
@@ -1131,7 +1133,8 @@ export class SfuCall extends EventDispatcherService {
         if (!this.isHangingUp && room === this.room && this.isRoomConnected &&
             reason !== lk.DisconnectReason.CLIENT_INITIATED) {
           // LiveKit already retried; the call is over (like a closed collider).
-          this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED, reason)
+          this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED,
+            reason === lk.DisconnectReason.PARTICIPANT_REMOVED ? CallEvent.REMOVED_BY_HOST : reason)
         }
       })
   }

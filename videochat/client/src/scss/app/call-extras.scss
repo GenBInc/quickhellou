@@ -731,3 +731,159 @@ $extra-bad: #ff5252;
     display: none !important;
   }
 }
+
+// --- Host controls (HostControls.ts) --------------------------------------------
+
+// Locked room: a check mark like the blur item.
+.call-menu__item--lock.is-on::after {
+  content: '\2713';
+  float: right;
+  margin-left: 12px;
+  color: $color--cornflower-blue;
+  font-weight: 700;
+}
+
+// The host: who knocks, with Admit / Deny.
+.knock-requests {
+  position: fixed;
+  // Below the name button at the top of the call.
+  top: 64px;
+  left: 50%;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 24px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.knock-request {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 16px;
+  border-radius: 14px;
+  background: #fff;
+  color: $extra-ink;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+  pointer-events: auto;
+  animation: call-menu-in .15s ease-out;
+}
+
+.knock-request__text {
+  flex: 1;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.knock-request__button {
+  padding: 8px 14px;
+  border: 1px solid $extra-line;
+  border-radius: 999px;
+  background: #fff;
+  color: $extra-ink;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    border-color: $extra-ink;
+    outline: none;
+  }
+
+  &--admit {
+    border-color: $color--cornflower-blue;
+    background: $color--cornflower-blue;
+    color: #fff;
+
+    &:hover,
+    &:focus-visible {
+      border-color: $extra-ink;
+      background: #3367d6;
+    }
+  }
+}
+
+// The host's "Remove" on a tile: shows on hover / focus (always on touch).
+.remote-video-remove {
+  position: absolute;
+  top: 20px;
+  right: 60px;
+  z-index: 3;
+  padding: 5px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, .6);
+  color: #fff;
+  font: inherit;
+  font-size: .85rem;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity .15s ease;
+
+  &:hover,
+  &:focus-visible {
+    background: $extra-bad;
+    outline: none;
+  }
+}
+
+.remote-video-wrap:hover .remote-video-remove,
+.remote-video-remove:focus-visible {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .remote-video-remove {
+    opacity: 1;
+  }
+}
+
+// Someone who knocked: waiting for the host.
+.knock-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  background: rgba(15, 18, 35, .92);
+  color: #fff;
+  text-align: center;
+}
+
+.knock-screen__title {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+
+.knock-screen__text {
+  max-width: 420px;
+  margin: 0;
+  color: #c9cde0;
+}
+
+.knock-screen__button {
+  margin-top: 8px;
+  padding: 10px 24px;
+  border: 1px solid #fff;
+  border-radius: 999px;
+  background: transparent;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: #fff;
+    color: $extra-ink;
+    outline: none;
+  }
+}

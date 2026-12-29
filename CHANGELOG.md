@@ -79,6 +79,15 @@ git.
 - Fixed: after hanging up and rejoining, the small self view could freeze on
   phones. A rejoin opened the camera and microphone a second time while the
   first ones were still running; it now reuses them.
+- Host controls: whoever opens a room is its host and can lock it from the
+  More menu. In a locked room new people knock and wait; the host lets them
+  in or not. The host can also remove someone from the call; they then have
+  to knock to come back. Needs the new `<Location /twirp>` in
+  `apache-conf/quickhellou-ssl.conf` on the server.
+- Connection notices in calls: "Connection lost. Reconnecting…" while the
+  call reconnects, "Reconnected" when it is back, and a notice when the
+  device goes offline. The weak-connection hint suggests turning the camera
+  off.
 - Fixed: the video could freeze on phones after a switch to another app (to
   send the invite, for example) or a camera interruption. Paused videos play
   again when the page is back; a camera or microphone the phone stopped is

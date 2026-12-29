@@ -68,6 +68,8 @@ export class RemoteVideos extends EventDispatcherService {
   private localName: string = ''
   /** "Guest 2": shown on the name button until the user sets a name. */
   private guestName: string = ''
+  /** The host removes people: set while this browser is the host. */
+  private removeHandler: (clientId: string, name: string) => void = null
   private renameHandler: (name: string) => void = null
   /** When each raised hand went up (SFU calls); first raised, first in line. */
   private hands: Map<string, number> = new Map<string, number>()
@@ -699,7 +701,7 @@ export class RemoteVideos extends EventDispatcherService {
     wrapElement.title = 'Click to show large'
     wrapElement.addEventListener('click', (event: MouseEvent): void => {
       const target: HTMLElement = event.target as HTMLElement
-      if (target && target.closest && target.closest('.remote-video-fullscreen')) {
+      if (target && target.closest && target.closest('.remote-video-fullscreen, .remote-video-remove')) {
         return
       }
       this.togglePin(sessionId)
@@ -724,8 +726,49 @@ export class RemoteVideos extends EventDispatcherService {
     this.applyParticipantInfo(sessionId)
     this.applyQuality(sessionId)
     this.applyHands()
+    this.applyRemoveButton(sessionId)
     Log.info('RemoteVideos::add Remote video added ', sessionId)
     return remoteVideo
+  }
+
+  /**
+   * The host's "Remove" button on every tile (null: none). The handler gets
+   * the participant's client id (its LiveKit identity) and name.
+   */
+  public setRemoveHandler(handler: (clientId: string, name: string) => void): void {
+    this.removeHandler = handler
+    this.videos.forEach((_video: RemoteVideo, id: string): void => this.applyRemoveButton(id))
+  }
+
+  private applyRemoveButton(id: string): void {
+    const video: RemoteVideo = this.videos.get(id)
+    const wrap: HTMLElement = video ? video.element.parentElement : null
+    if (!wrap) {
+      return
+    }
+    let button: HTMLButtonElement = wrap.querySelector('.remote-video-remove')
+    if (!this.removeHandler) {
+      if (button) {
+        button.remove()
+      }
+      return
+    }
+    if (!button) {
+      button = document.createElement('button')
+      button.type = 'button'
+      button.className = 'remote-video-remove'
+      button.textContent = 'Remove'
+      button.addEventListener('click', (event: MouseEvent): void => {
+        event.stopPropagation()
+        const info: ParticipantInfo = this.infos.get(id)
+        const name: string = (info && DisplayName.clean(info.displayName)) || DisplayName.fallback(id)
+        if (this.removeHandler) {
+          this.removeHandler(video.clientId, name)
+        }
+      })
+      wrap.appendChild(button)
+    }
+    button.setAttribute('aria-label', `Remove ${wrap.querySelector('.remote-video-label__name').textContent || 'this person'} from the call`)
   }
 
   /** Name label, muted microphone icon and camera-off avatar of a tile. */

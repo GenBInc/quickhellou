@@ -54,6 +54,17 @@ export class CallEvent {
    */
   public static LOCAL_MEDIA_RESUMED: string = 'local_media_resumed'
   /**
+   * The room is locked: this person knocked and waits for the host. Detail:
+   * a function that gives up waiting.
+   */
+  public static KNOCKING: string = 'knocking'
+  /** The knock ended. Detail: 'admitted', 'denied' or 'cancelled'. */
+  public static KNOCK_ENDED: string = 'knock_ended'
+  /** SFU calls; the connection dropped and LiveKit reconnects: 'reconnecting' or 'reconnected'. */
+  public static CONNECTION_STATE: string = 'connection_state'
+  /** WEBSOCKET_CLOSED's detail when the host removed this person. */
+  public static REMOVED_BY_HOST: string = 'removed_by_host'
+  /**
    * SFU calls; data: { camera, shown }: the self view shows `shown`, the
    * background-blurred copy of `camera` while blur is on, else camera.
    */

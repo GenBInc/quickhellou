@@ -23,6 +23,7 @@ import { DisplayName } from '../DisplayName'
 import { RemoteVideos } from '../RemoteVideos'
 import { RemoteVideo } from '../RemoteVideo'
 import { DeviceChoice } from '../DeviceChoice'
+import { HostControls } from '../HostControls'
 
 /** What the facade needs from a call, mesh (Call) or SFU (SfuCall). */
 interface MediaCall {
@@ -64,6 +65,10 @@ export class MediaCommunication extends EventDispatcherService {
   private isReconnecting: boolean = false
   /** Remote clients that were already in the room when this client joined. */
   private clientIdsPresentAtJoin: Set<string> = new Set<string>()
+  /** This browser is the room's host (HostControls). */
+  private host: boolean = false
+  /** Gives up the knock this browser waits on (null: not knocking). */
+  private cancelKnock: () => void = null
   /** Camera and microphone stream of this call (also before joining). */
   private localStream: MediaStream = null
   /** The camera, also while a mesh call sends the screen in its place. */
@@ -267,6 +272,10 @@ export class MediaCommunication extends EventDispatcherService {
     const guest: string = name ? '' : DisplayName.guestName(this.room.id)
     this.joinRoom(DisplayName.joinQuery(window.location.search, name || guest))
       .then(async (params: any): Promise<void> => {
+        if (params.host_secret) {
+          HostControls.remember(this.room.id, params.host_secret)
+        }
+        this.host = !!params.is_host
         const guestName: string = params.guest_name || guest
         if (params.guest_name) {
           DisplayName.rememberGuestName(this.room.id, params.guest_name)
@@ -298,6 +307,11 @@ export class MediaCommunication extends EventDispatcherService {
         if (sfuCall.isHungUp()) {
           return // left while joining
         }
+        if (reason && reason.knock) {
+          // Not let in, or gave up waiting: the call ends without an error.
+          this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED, 'knock')
+          return
+        }
         if (token && (await SfuCall.isRoomFull(url, token, reason))) {
           window.location.assign(`${this.room.server}/full`)
           return
@@ -306,6 +320,19 @@ export class MediaCommunication extends EventDispatcherService {
         // Ends the call in the UI and offers to rejoin.
         this.dispatchEvent(CallEvent.WEBSOCKET_CLOSED)
       })
+  }
+
+  /** This browser is the room's host (it may lock the room, remove people). */
+  public isHost(): boolean {
+    return this.host && !!this.sfuCall
+  }
+
+  public getRoomId(): string {
+    return this.room ? this.room.id : ''
+  }
+
+  public getServer(): string {
+    return this.room ? this.room.server : ''
   }
 
   /**
@@ -761,18 +788,113 @@ export class MediaCommunication extends EventDispatcherService {
    * @returns {Promise<any>}
    * @memberof MediaCommunication
    */
-  private joinRoom(query: string = window.location.search): Promise<any> {
+  private async joinRoom(query: string = window.location.search): Promise<any> {
+    // A locked room answers KNOCK: wait until the host lets this person in,
+    // then join again with the admitted knock.
+    let admit: string = ''
+    for (;;) {
+      const reply: any = await this.postJoin(query, admit)
+      if (!StringUtils.equals(reply.result, 'KNOCK')) {
+        return reply.params
+      }
+      admit = await this.waitForHost(reply.params.knock_id)
+    }
+  }
+
+  /**
+   * Knocks until the host answers: the knock id once admitted, '' when the
+   * knock ran out (knock again). Rejects with {knock: true} when denied or
+   * given up.
+   */
+  private waitForHost(knockId: string): Promise<string> {
+    const url: string = `${this.room.server}/knock/${this.room.id}/${encodeURIComponent(knockId)}`
+    return new Promise((resolve: (id: string) => void, reject: (reason: any) => void): void => {
+      let timer: number = 0
+      let done: boolean = false
+      const finish = (state: string, result?: string): void => {
+        if (done) {
+          return
+        }
+        done = true
+        window.clearTimeout(timer)
+        this.cancelKnock = null
+        if (state !== 'expired') {
+          this.dispatchEvent(CallEvent.KNOCK_ENDED, state)
+        }
+        if (state === 'admitted' || state === 'expired') {
+          resolve(result || '')
+        } else {
+          const error: any = new Error(`Knock ${state}`)
+          error.knock = true
+          reject(error)
+        }
+      }
+      this.cancelKnock = (): void => {
+        Util.sendAsyncUrlRequest('POST', url, new URLSearchParams({ cancel: '1' }).toString(),
+          { 'Content-Type': 'application/x-www-form-urlencoded' }).catch((): void => undefined)
+        finish('cancelled')
+      }
+      const poll = (): void => {
+        Util.sendAsyncUrlRequest('POST', url)
+          .then((response: any): void => {
+            const reply: any = Util.parseJSON(response) || {}
+            if (reply.state === 'admitted') {
+              finish('admitted', knockId)
+            } else if (reply.state === 'denied') {
+              finish('denied')
+            } else if (reply.state === 'gone') {
+              finish('expired')
+            } else if (!done) {
+              timer = window.setTimeout(poll, (reply.poll_seconds || 3) * 1000)
+            }
+          })
+          .catch((): void => {
+            if (!done) {
+              timer = window.setTimeout(poll, 3000)
+            }
+          })
+      }
+      this.dispatchEvent(CallEvent.KNOCKING, (): void => {
+        if (this.cancelKnock) {
+          this.cancelKnock()
+        }
+      })
+      poll()
+    })
+  }
+
+  /** Stops waiting for the host (the call is being left). */
+  public stopKnocking(): void {
+    if (this.cancelKnock) {
+      this.cancelKnock()
+    }
+  }
+
+  /** POST /join: the reply ({result, params}) when it is SUCCESS or KNOCK. */
+  private postJoin(query: string, admit: string): Promise<any> {
     return new Promise((resolve: any, reject: any): any => {
       if (!BaseUtils.isObjectDefined(this.room.id)) {
         reject(Error('Missing room ID.'))
       }
 
       const path: string = `${this.room.server}/join/${this.room.id}${query}`
-      Util.sendAsyncUrlRequest('POST', path)
+      const headers: Record<string, string> = {}
+      const secret: string = HostControls.secret(this.room.id)
+      if (secret) {
+        headers['X-QH-Host'] = secret
+      }
+      if (admit) {
+        headers['X-QH-Admit'] = admit
+      }
+      Util.sendAsyncUrlRequest('POST', path, undefined, headers)
         .then((response: any): void => {
           const responseObj: any = Util.parseJSON(response)
           if (!responseObj) {
             reject(Error('Error parsing response JSON.'))
+            return
+          }
+          if (StringUtils.equals(responseObj.result, 'KNOCK')) {
+            resolve(responseObj)
             return
           }
           if (!StringUtils.equals(responseObj.result, 'SUCCESS')) {
@@ -784,7 +906,7 @@ export class MediaCommunication extends EventDispatcherService {
             return
           }
           Log.log('Joined the room.')
-          resolve(responseObj.params)
+          resolve(responseObj)
         })
         .catch((reason: any): void => {
           reject(Error(`Failed to join the room: ${reason.message}`))
@@ -1257,6 +1379,7 @@ export class MediaCommunication extends EventDispatcherService {
       CallEvent.REMOTE_REACTION,
       CallEvent.REMOTE_HAND,
       CallEvent.CONNECTION_QUALITY,
+      CallEvent.CONNECTION_STATE,
       CallEvent.LOCAL_SELF_VIEW,
       CallEvent.BACKGROUND_BLUR_FAILED,
     ]

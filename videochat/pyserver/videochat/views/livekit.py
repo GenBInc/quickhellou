@@ -14,8 +14,11 @@ import base64
 import hashlib
 import hmac
 import json
+import logging
 import time
 import unicodedata
+
+import requests
 
 from django.conf import settings
 
@@ -51,6 +54,48 @@ def is_enabled():
               and settings.LIVEKIT_API_SECRET and settings.LIVEKIT_URL)
 
 
+def _sign(claims):
+  header = {'alg': 'HS256', 'typ': 'JWT'}
+  signing_input = '%s.%s' % (
+    _b64url(json.dumps(header, separators=(',', ':')).encode('utf-8')),
+    _b64url(json.dumps(claims, separators=(',', ':')).encode('utf-8')))
+  signature = hmac.new(settings.LIVEKIT_API_SECRET.encode('utf-8'),
+                       signing_input.encode('ascii'), hashlib.sha256).digest()
+  return '%s.%s' % (signing_input, _b64url(signature))
+
+
+def admin_token(room_id, ttl_seconds=60, now=None):
+  """Short-lived token for LiveKit's server API, for one room only."""
+  issued = int(now if now is not None else time.time())
+  return _sign({
+    'iss': settings.LIVEKIT_API_KEY,
+    'sub': 'quickhellou-server',
+    'nbf': issued,
+    'exp': issued + ttl_seconds,
+    'video': {'room': room_id, 'roomAdmin': True},
+  })
+
+
+def remove_participant(room_id, identity):
+  """Disconnects `identity` from the room (its browser shows why). True when
+  LiveKit did it or the participant had already left."""
+  url = settings.LIVEKIT_API_URL.rstrip('/') + '/twirp/livekit.RoomService/RemoveParticipant'
+  try:
+    response = requests.post(
+      url, json={'room': room_id, 'identity': identity}, timeout=5,
+      headers={'Authorization': 'Bearer ' + admin_token(room_id)})
+  except requests.RequestException as reason:
+    logging.warning('LiveKit RemoveParticipant failed: %s', reason)
+    return False
+  if response.status_code == 404:
+    return True  # not (or no longer) in the room
+  if response.status_code != 200:
+    logging.warning('LiveKit RemoveParticipant answered %s: %s',
+                    response.status_code, response.text[:200])
+    return False
+  return True
+
+
 def access_token(room_id, identity, name=None, ttl_seconds=None, now=None):
   """Token that lets `identity` join, publish to and subscribe in `room_id`.
 
@@ -78,13 +123,7 @@ def access_token(room_id, identity, name=None, ttl_seconds=None, now=None):
   }
   if name:
     claims['name'] = name
-  header = {'alg': 'HS256', 'typ': 'JWT'}
-  signing_input = '%s.%s' % (
-    _b64url(json.dumps(header, separators=(',', ':')).encode('utf-8')),
-    _b64url(json.dumps(claims, separators=(',', ':')).encode('utf-8')))
-  signature = hmac.new(settings.LIVEKIT_API_SECRET.encode('utf-8'),
-                       signing_input.encode('ascii'), hashlib.sha256).digest()
-  return '%s.%s' % (signing_input, _b64url(signature))
+  return _sign(claims)
 
 
 def room_parameters(room_id, client_id, name=None):

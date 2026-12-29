@@ -10,7 +10,8 @@ viewer needs. That is what makes calls of up to 30 people work.
 |---|---|
 | Server config | `livekit/livekit.yaml` (no secrets) |
 | Container | service `livekit` in `videochat/docker-compose.yml` (host network) |
-| Proxy | `<Location /rtc>` in `apache-conf/quickhellou-ssl.conf` |
+| Proxy | `<Location /rtc>` and `<Location /twirp>` (server API) in `apache-conf/quickhellou-ssl.conf` |
+| Host controls | `videochat/pyserver/videochat/views/host.py`, `HostControls.ts` |
 | Access tokens | `videochat/pyserver/videochat/views/livekit.py`, issued by `/join` |
 | Browser client | `SfuCall.ts` behind `MediaCommunication.ts` (videochat/client) |
 | Browser test | `videochat/client/e2e/run.sh` |
@@ -27,8 +28,9 @@ affects calls started afterwards.
 
 1. `/join/<room>?name=<display name>` returns a client id and a LiveKit token
    for that room and identity (valid 10 minutes for the first connect), with
-   the display name in it. Nothing is stored in Redis: LiveKit keeps the
-   participants, so a closed tab leaves no stale state. The page loads the
+   the display name in it. LiveKit keeps the participants, so a closed tab
+   leaves no stale state; Redis only holds the room's guest numbers and host
+   controls (step 8), which expire with the room. The page loads the
    LiveKit SDK as a separate bundle (`js/chunks/`) at this point, so pages
    that make no SFU call don't download it.
 2. The browser connects to `wss://qhellou.com/rtc` and publishes its
@@ -49,7 +51,8 @@ affects calls started afterwards.
    tile pins it large. Tiles off the page are hidden, so they cost no
    download.
 6. Names and muted state: each tile shows the participant's name, or
-   "Guest XXXX" (from the identity, the same for everyone in the call), and a
+   "Guest 1", "Guest 2"... (numbered by the server in the order people
+   joined, the same for everyone, kept on a rejoin), and a
    crossed-out microphone when they are muted. With the camera off it shows
    their initials instead of a black picture. Mute buttons go through
    LiveKit, so the others see the state. The name comes from `?name=` in the
@@ -69,7 +72,20 @@ affects calls started afterwards.
    `build.sh` copies the runtime (`wasm/`, not in git) from the client's
    `node_modules` after the build; the model `selfie_segmenter.tflite` is in
    git.
-8. Over the room limit the server refuses the connection and the browser
+8. Host controls: the first browser to join a room is its host. `/join`
+   gives it a secret (stored hashed in Redis, kept in the browser's
+   localStorage), so it stays the host after a rejoin or a reload. The host
+   has "Lock room" in the More menu: in a locked room `/join` answers
+   `KNOCK` instead of a token, the person waits on "Waiting for the host to
+   let you in" (polling `/knock/<room>/<id>`), and the host gets a card with
+   Admit / Deny; once admitted, the browser joins again and gets its token.
+   The host's tiles have "Remove": the app calls LiveKit's
+   `RoomService/RemoveParticipant` (through `/twirp`, with a 60-second admin
+   token for that room; `LIVEKIT_API_URL` overrides the address), the
+   person sees "The host removed you from the call", and their address has
+   to knock to come back even when the room is open. Without Redis the call
+   still works, without host controls.
+9. Over the room limit the server refuses the connection and the browser
    opens `/full`. A failed join is retried twice (after 1 s and 2.5 s): two
    people taking the last place at once can both pass the server's first
    size check, and the one refused later is then told the room is full like

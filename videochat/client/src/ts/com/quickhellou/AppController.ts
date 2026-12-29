@@ -29,6 +29,7 @@ import { ParticipantNotifier } from './application/ParticipantNotifier'
 import { StartedRoom } from './StartedRoom'
 import { CallControls } from './application/CallControls'
 import { CallNotice } from './application/CallNotice'
+import { HostControls, KnockScreen } from './application/HostControls'
 import { CallShortcuts } from './application/CallShortcuts'
 import { DeviceChoice } from './application/DeviceChoice'
 import { DeviceSettings } from './application/DeviceSettings'
@@ -74,6 +75,9 @@ export class AppController extends EventDispatcherService {
   private preJoin: PreJoin
   private callControls: CallControls
   private callNotice: CallNotice
+  /** Set while this browser is the room's host and in the call. */
+  private hostControls: HostControls = null
+  private knockScreen: KnockScreen = new KnockScreen()
   private reactions: Reactions
   private pictureInPicture: PictureInPicture
   private shortcuts: CallShortcuts
@@ -492,8 +496,26 @@ export class AppController extends EventDispatcherService {
     })
   }
 
+  /** The device lost (or got back) its network during a call. */
   private updateOnlineStatus(event: Event): void {
-    const status: string = navigator.onLine ? 'online' : 'offline'
+    if (navigator.onLine || this.isHungUp || this.isDestroyed || !this.callNotice) {
+      if (this.callNotice) {
+        this.callNotice.hide('offline')
+      }
+      return
+    }
+    this.callNotice.show('offline', 'You are offline. The call continues when your connection is back.')
+  }
+
+  /** LiveKit lost the connection and reconnects (SFU calls). */
+  private onConnectionState(state: string): void {
+    if (state === 'reconnecting') {
+      this.callNotice.show('reconnect', 'Connection lost. Reconnecting\u2026')
+      return
+    }
+    this.callNotice.hide('reconnect')
+    this.callNotice.hide('offline')
+    this.callNotice.show('reconnected', 'Reconnected', 2500)
   }
 
   /**
@@ -562,8 +584,31 @@ export class AppController extends EventDispatcherService {
   private createCall(): void {
     this.mediaCommunication.addEventListener(
       CallEvent.WEBSOCKET_CLOSED,
-      (): void => {
+      (reason?: any): void => {
+        if (reason === 'knock') {
+          this.hangup(true) // not let in, or gave up knocking
+          return
+        }
         this.hangup(false)
+        if (reason === CallEvent.REMOVED_BY_HOST) {
+          this.participantNotifier.youWereRemoved()
+        }
+      },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.KNOCKING,
+      (cancel: () => void): void => this.knockScreen.show(cancel),
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.KNOCK_ENDED,
+      (state: string): void => {
+        if (state === 'denied') {
+          this.knockScreen.showDenied('The host did not let you in. You can try again later.')
+        } else {
+          this.knockScreen.hide()
+        }
       },
       this
     )
@@ -571,6 +616,7 @@ export class AppController extends EventDispatcherService {
       CallEvent.JOINED_ROOM,
       (participantCount: number): void => {
         if (!this.isHungUp) {
+          this.startHostControls()
           this.participantNotifier.youJoined(participantCount)
           // Raised hands and reactions go through the SFU.
           this.callControls.setReactionsEnabled(this.mediaCommunication.canReact())
@@ -666,6 +712,11 @@ export class AppController extends EventDispatcherService {
           this.reactions.note('\u270B', `${data.from} raised a hand`)
         }
       },
+      this
+    )
+    this.mediaCommunication.addEventListener(
+      CallEvent.CONNECTION_STATE,
+      (state: string): void => this.onConnectionState(state),
       this
     )
     this.mediaCommunication.addEventListener(
@@ -909,12 +960,46 @@ export class AppController extends EventDispatcherService {
    * @private
    * @memberof AppController
    */
+  /** The room's host gets the lock in the menu, knocks and "Remove". */
+  private startHostControls(): void {
+    if (this.hostControls || !this.mediaCommunication.isHost()) {
+      return
+    }
+    this.hostControls = new HostControls(
+      this.mediaCommunication.getServer(),
+      this.mediaCommunication.getRoomId(),
+      {
+        showLock: (locked: boolean, busy: boolean): void => this.callControls.showRoomLock({ locked, busy }),
+        notice: (text: string): void => this.callNotice.show('host', text, 4000),
+      }
+    )
+    this.hostControls.start()
+    this.remoteVideos.setRemoveHandler((clientId: string, name: string): void => {
+      if (this.hostControls) {
+        this.hostControls.remove(clientId, name)
+      }
+    })
+  }
+
+  private stopHostControls(): void {
+    if (this.hostControls) {
+      this.hostControls.stop()
+      this.hostControls = null
+    }
+    this.remoteVideos.setRemoveHandler(null)
+    if (this.callControls) {
+      this.callControls.showRoomLock(null)
+    }
+  }
+
   private hangup(byUser: boolean = true): void {
     if (this.isDestroyed || this.isHungUp) {
       Log.log('AppController::hangup already hung up')
       return
     }
     this.isHungUp = true
+    this.mediaCommunication.stopKnocking()
+    this.stopHostControls()
     this.endCallExtras()
     if (byUser) {
       this.participantNotifier.youLeft()
@@ -1654,6 +1739,11 @@ export class AppController extends EventDispatcherService {
         canBlurBackground: (): boolean => this.canBlurBackground(),
         toggleBackgroundBlur: (): void => this.toggleBackgroundBlur(),
         showShortcuts: (): void => this.shortcuts.toggleHelp(),
+        toggleRoomLock: (): void => {
+          if (this.hostControls) {
+            this.hostControls.toggleLock()
+          }
+        },
       },
       { pictureInPicture: pipSupported, shortcuts: finePointer }
     )
@@ -1721,6 +1811,8 @@ export class AppController extends EventDispatcherService {
     this.remoteVideos.offLayoutChange(this.onLayoutChanged)
     this.pictureInPicture.destroy()
     this.shortcuts.destroy()
+    this.stopHostControls()
+    this.knockScreen.hide()
     this.callControls.destroy()
   }
 
@@ -1732,6 +1824,7 @@ export class AppController extends EventDispatcherService {
     this.pictureInPicture.close()
     this.onLocalConnectionQuality('unknown')
     this.callNotice.hide('talk')
+    ;['reconnect', 'reconnected', 'offline', 'connection'].forEach((key: string): void => this.callNotice.hide(key))
   }
 
   /** Background blur is offered at all: group calls in browsers that can run it. */
@@ -1899,7 +1992,7 @@ export class AppController extends EventDispatcherService {
         'connection',
         quality === 'lost'
           ? 'Your connection was lost. Reconnecting\u2026'
-          : 'Your connection is weak: others may see and hear you with delays.'
+          : 'Your connection is weak: others may see and hear you with delays. Turning your camera off helps.'
       )
     }, 3000)
   }

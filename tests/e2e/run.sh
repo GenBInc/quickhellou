@@ -50,7 +50,7 @@ run_specs() {
 
 videochat() {
   local specs=("$@")
-  [ ${#specs[@]} -eq 0 ] && specs=(pages.js features.js chat.js share.js rejoin.js interruptions.js blur.js)
+  [ ${#specs[@]} -eq 0 ] && specs=(pages.js features.js chat.js share.js rejoin.js interruptions.js connection.js host.js blur.js)
   specs=("${specs[@]/#/videochat/}")
   busy qh-e2e-vc-app "video chat" && return 1
   local net=qh-e2e-vc key=e2ekey secret="e2e-only-secret-$RANDOM$RANDOM-not-used-anywhere"
@@ -60,7 +60,8 @@ videochat() {
   if [ "${NO_BUILD:-}" != "1" ] || [ ! -d videochat/client/dist/js ]; then
     echo "Building the video chat client..."
     docker run --rm -v "$ROOT/videochat/client:/client" -w /client $NODE_IMAGE \
-      sh -c "npm install --no-audit --no-fund >/dev/null && npx webpack --mode production >/dev/null" || return 1
+      sh -c "npm install --no-audit --no-fund >/dev/null && npx webpack --mode production" > "$WORK/build.log" 2>&1 \
+      || { echo "FAIL the video chat build failed:"; grep -A8 "ERROR" "$WORK/build.log" | head -40; return 1; }
   fi
   # The served static files: the build plus the committed vendor files.
   local static="$WORK/vc-static"
@@ -89,6 +90,7 @@ videochat() {
     -e VIDEOCHAT_APP_HOST=video.test:8080 -e HELPDESK_APP_HOST=console.test:8081 \
     -e COLLIDER_TLS=false -e WSTLS=false -e VIDEOCHAT_MAX_PARTICIPANTS=30 \
     -e VIDEOCHAT_SFU=True -e LIVEKIT_API_KEY=$key -e LIVEKIT_API_SECRET=$secret -e LIVEKIT_URL=wss://livekit.test:7443 \
+    -e LIVEKIT_API_URL=http://172.31.19.10:7880 \
     -e EMAIL_HOST=localhost -e EMAIL_PORT=25 -e EMAIL_HOST_USER= -e EMAIL_HOST_PASSWORD= -e EMAIL_USE_SSL=False \
     -v "$static/js:/pyserver/static/js" -v "$static/css:/pyserver/static/css" -v "$static/mediapipe:/pyserver/static/mediapipe" \
     qh-e2e-vc-app sh -c "python manage.py collectstatic --noinput -v 0 && gunicorn --certfile ssl/localhost.crt --keyfile ssl/localhost.key --workers 2 --threads 4 qhv2.wsgi --bind 0.0.0.0:8080" >/dev/null
@@ -114,7 +116,8 @@ console() {
   if [ "${NO_BUILD:-}" != "1" ] || [ ! -d console/client/dist ]; then
     echo "Building the console client..."
     docker run --rm -v "$ROOT/console/client:/client" -w /client $NODE_IMAGE \
-      sh -c "npm install --no-audit --no-fund >/dev/null && npx webpack --mode production >/dev/null" || return 1
+      sh -c "npm install --no-audit --no-fund >/dev/null && npx webpack --mode production" > "$WORK/build.log" 2>&1 \
+      || { echo "FAIL the console build failed:"; grep -A8 "ERROR" "$WORK/build.log" | head -40; return 1; }
   fi
 
   docker network create $net >/dev/null
