@@ -104,7 +104,8 @@
   }
 }
 
-.room-selection-column--left__top-texts p {
+.room-selection-column--left__top-texts p,
+.room-selection-column--left__top-texts .safe_proc > span {
   color: white;
   font-size: 1.5rem;
   line-height: 1em;
@@ -1155,6 +1156,9 @@ body.subpage {
 .safe_proc {
   font-size: inherit;
   font-weight: inherit;
+  // The home page's h1: no heading margins (trumps.scss).
+  margin: 0;
+  padding: 0;
 }
 
 .safe_proc p,

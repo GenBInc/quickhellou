@@ -33,6 +33,74 @@ select.language-switcher option {
   background: #fff;
 }
 
+// The open list, where the browser lets pages style it (Chrome and Edge
+// 135+): a small white card with the brand blue. Elsewhere it stays the
+// system's list, with the colours above.
+@supports (appearance: base-select) {
+  select.language-switcher:not(.device-settings__select) {
+    appearance: base-select;
+    background-image: none;
+    padding-right: 8px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  select.language-switcher:not(.device-settings__select)::picker-icon {
+    content: "";
+    width: 10px;
+    height: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat center;
+    transition: transform .15s ease;
+  }
+
+  select.language-switcher:not(.device-settings__select):open::picker-icon {
+    transform: rotate(180deg);
+  }
+
+  select.language-switcher:not(.device-settings__select)::picker(select) {
+    appearance: base-select;
+    min-width: anchor-size(width);
+    margin: 6px 0;
+    padding: 6px;
+    border: 0;
+    border-radius: 10px;
+    background: #fff;
+    box-shadow: 0 8px 24px rgba(0, 21, 136, .18), 0 1px 3px rgba(0, 0, 0, .08);
+  }
+
+  select.language-switcher:not(.device-settings__select) option {
+    padding: 7px 12px;
+    border-radius: 6px;
+    color: #1a1a2e;
+    background: transparent;
+    font-size: .8125rem;
+    cursor: pointer;
+    transition: background-color .1s ease;
+  }
+
+  select.language-switcher:not(.device-settings__select) option:hover,
+  select.language-switcher:not(.device-settings__select) option:focus-visible {
+    background: rgba($color--dark-blue, .08);
+    color: $color--dark-blue;
+    outline: none;
+  }
+
+  select.language-switcher:not(.device-settings__select) option:checked {
+    color: $color--dark-blue;
+    font-weight: 600;
+  }
+
+  select.language-switcher:not(.device-settings__select) option::checkmark {
+    display: none;
+  }
+}
+
+// Home page: after the Contact link.
+select.language-switcher.home__language {
+  margin-left: 16px;
+}
+
 // Call page footer: white on blue.
 .footer select.language-switcher {
   color: #fff;
