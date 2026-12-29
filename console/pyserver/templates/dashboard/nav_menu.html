@@ -7,6 +7,9 @@
     <a class="aside__navi-item {% if menu_selected == 'appointments' %}aside__navi-item--activated{% endif %}" href="{% url 'dashboard:appointments' %}">
       Appointments
     </a>
+    <a class="aside__navi-item {% if menu_selected == 'calls' %}aside__navi-item--activated{% endif %}" href="{% url 'dashboard:calls' %}">
+      Calls
+    </a>
     <a class="aside__navi-item {% if menu_selected == 'calendar' %}aside__navi-item--activated{% endif %}" href="{% url 'dashboard:calendar' %}">
       Calendar
     </a>

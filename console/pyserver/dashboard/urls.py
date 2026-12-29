@@ -112,4 +112,5 @@ urlpatterns = [
     path('live/call/<uuid:call_uuid>/accept', live.call_accept, name='live_call_accept'),
     path('live/call/<uuid:call_uuid>/decline', live.call_decline, name='live_call_decline'),
     path('live/poll', live.operator_poll, name='live_poll'),
+    path('calls/', live.calls_view, name='calls'),
 ]

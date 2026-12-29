@@ -1672,3 +1672,106 @@ div.list-link--reject:hover {
 .front-page ul.messages {
   opacity: 1 !important;
 }
+
+// Call history (templates/dashboard/calls.html)
+.call-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 8px 0 20px;
+}
+
+.call-stats__item {
+  margin: 0;
+  padding: 12px 18px;
+  border-radius: 10px;
+  background: #fff;
+  color: #555;
+  font-size: 14px;
+
+  &--unanswered .call-stats__number {
+    color: #d93025;
+  }
+}
+
+.call-stats__number {
+  display: block;
+  color: #1b1b1b;
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.call-filter {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.call-filter__link {
+  padding: 6px 14px;
+  border: 1px solid #d0d0d0;
+  border-radius: 50px;
+  color: #555;
+  font-size: 14px;
+  text-decoration: none;
+
+  &--active,
+  &:hover,
+  &:focus-visible {
+    border-color: #1b1b1b;
+    color: #1b1b1b;
+  }
+}
+
+.call-history {
+  width: 100%;
+  border-collapse: collapse;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #fff;
+  font-size: 14px;
+
+  th,
+  td {
+    padding: 12px 14px;
+    border-bottom: 1px solid #eee;
+    text-align: left;
+    vertical-align: top;
+  }
+
+  th {
+    color: #777;
+    font-weight: 600;
+  }
+
+  a {
+    color: inherit;
+  }
+}
+
+.call-history__row--unanswered .call-history__result {
+  color: #d93025;
+  font-weight: 600;
+}
+
+.call-history__empty {
+  color: #555;
+}
+
+@media (max-width: 720px) {
+  .call-history thead {
+    display: none;
+  }
+
+  .call-history tr {
+    display: block;
+    padding: 8px 0;
+    border-bottom: 1px solid #eee;
+  }
+
+  .call-history td {
+    display: block;
+    padding: 2px 14px;
+    border: 0;
+  }
+}

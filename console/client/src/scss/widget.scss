@@ -1552,6 +1552,10 @@ input.qh-live__input {
   font-weight: 300;
 }
 
+.qh-live [hidden] {
+  display: none !important;
+}
+
 // Scoped: wins over the widget-wide ".qh-root button:focus" reset.
 .qh-live button.qh-live__button {
   align-self: center;

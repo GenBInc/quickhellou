@@ -1,0 +1,14 @@
+<html>
+<body style="font-family: Arial, sans-serif; color: #222;">
+  <img src="{{ console_app_url }}/static/images/logo.png" alt="QuickHellou">
+  <h3>Missed video call</h3>
+  <p><b>{{ name }}</b> asked for a video call on <b>{{ widget }}</b>{% if site %} ({{ site }}){% endif %} at {{ when }}. {{ reason }}</p>
+  <p>Get back to them:</p>
+  <p style="font-size: 18px;">
+    {% if not contact %}(no contact details)
+    {% elif contact_is_email %}<a href="mailto:{{ contact }}">{{ contact }}</a>
+    {% else %}<a href="tel:{{ contact }}">{{ contact }}</a>{% endif %}
+  </p>
+  <p><a href="{{ calls_url }}">See all calls</a></p>
+</body>
+</html>

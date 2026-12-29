@@ -714,3 +714,141 @@ class LiveCallTests(TestCase):
         self.assertNotEqual(session.communication.caller_id, self.operator.id)
         self.operator.profile.refresh_from_db()
         self.assertEqual(self.operator.profile.full_name, 'Test User')
+
+
+from django.test import override_settings
+
+
+@override_settings(LIVE_CALL_EMAILS_IN_BACKGROUND=False)
+class UnansweredCallTests(TestCase):
+    """Calls nobody answers are emailed to the operators; the call history."""
+
+    setUp = LiveCallTests.setUp
+    poll = LiveCallTests.poll
+    ring = LiveCallTests.ring
+    call_status = LiveCallTests.call_status
+
+    def expire(self, call):
+        CommunicationSession.objects.filter(uuid=call).update(
+            creation_time=timezone.now() - _dt.timedelta(seconds=61))
+
+    def test_missed_call_is_emailed_once(self):
+        self.poll()
+        call = self.ring(name='Jan Visitor', contact='jan@example.com').json()['call']
+        self.expire(call)
+        self.assertEqual(self.call_status(call)['status'], 'missed')
+        self.call_status(call)
+        self.poll()
+        self.assertEqual(len(mail.outbox), 1)
+        message = mail.outbox[0]
+        self.assertEqual(message.to, ['live-op@example.com'])
+        self.assertIn('Missed video call from Jan Visitor', message.subject)
+        self.assertIn('jan@example.com', message.body)
+        self.assertIn('Nobody accepted it within 60 seconds.', message.body)
+        self.assertIn('/dashboard/calls/', message.body)
+        html = message.alternatives[0][0]
+        self.assertIn('href="mailto:jan@example.com"', html)
+
+    def test_declined_and_cancelled_calls_are_emailed(self):
+        self.poll()
+        call = self.ring(contact='600-100-200').json()['call']
+        self.console.post(f'/dashboard/live/call/{call}/decline')
+        self.assertIn('Everyone online declined it.', mail.outbox[-1].body)
+        self.assertIn('600-100-200', mail.outbox[-1].body)
+        self.assertIn('href="tel:600-100-200"', mail.outbox[-1].alternatives[0][0])
+        call = self.ring().json()['call']
+        self.visitor.post(f'/dashboard/live/call/{call}/cancel')
+        self.assertIn('They stopped waiting after', mail.outbox[-1].body)
+        self.assertEqual(len(mail.outbox), 2)
+
+    def test_answered_call_is_not_emailed(self):
+        self.poll()
+        call = self.ring().json()['call']
+        self.console.post(f'/dashboard/live/call/{call}/accept')
+        self.expire(call)
+        self.poll()
+        self.assertEqual(len(mail.outbox), 0)
+
+    def test_only_the_widgets_operators_get_it(self):
+        assigned = User.objects.create_user('assigned@example.com', password='pw')
+        assigned.client_board = self.operator.client_board
+        assigned.is_admin = True
+        assigned.save()
+        Profile.objects.create(user=assigned, full_name='Assigned Operator')
+        stranger = make_admin('stranger@example.com')
+        self.widget.assignees.add(assigned)
+        from django.test import Client
+        client = Client()
+        client.force_login(assigned)
+        self.poll(client)
+        call = self.ring().json()['call']
+        self.expire(call)
+        self.call_status(call)
+        self.assertEqual([m.to for m in mail.outbox], [['assigned@example.com']])
+        self.assertNotIn(stranger.email, str([m.to for m in mail.outbox]))
+
+    def test_mail_failure_does_not_break_the_call(self):
+        self.poll()
+        call = self.ring().json()['call']
+        with mock.patch('dashboard.emails.EmailMultiAlternatives.send', side_effect=OSError('smtp down')):
+            with self.assertLogs('dashboard.live', level='ERROR'):
+                response = self.visitor.post(f'/dashboard/live/call/{call}/cancel')
+        self.assertEqual(response.json()['status'], 'cancelled')
+
+    def test_scheduler_job_ends_abandoned_calls(self):
+        self.poll()
+        call = self.ring().json()['call']
+        self.expire(call)
+        reminders.expire_live_calls()
+        self.assertEqual(CommunicationSession.objects.get(uuid=call).status,
+                         CommunicationSession.STATUS_MISSED)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_background_sending_waits_for_the_commit(self):
+        self.poll()
+        call = self.ring().json()['call']
+        with override_settings(LIVE_CALL_EMAILS_IN_BACKGROUND=True), \
+                mock.patch('dashboard.live.threading.Thread') as thread, \
+                self.captureOnCommitCallbacks(execute=False) as callbacks:
+            self.visitor.post(f'/dashboard/live/call/{call}/cancel')
+        thread.assert_not_called()
+        self.assertEqual(len(callbacks), 1)
+        with mock.patch('dashboard.live.threading.Thread') as thread:
+            callbacks[0]()
+        thread.return_value.start.assert_called_once()
+
+    def test_call_history(self):
+        self.poll()
+        answered = self.ring(name='Anna Answered').json()['call']
+        self.console.post(f'/dashboard/live/call/{answered}/accept')
+        missed = self.ring(name='Mark Missed', contact='mark@example.com').json()['call']
+        self.expire(missed)
+        other = make_admin('other-board@example.com')
+        other_widget = Widget.objects.create(name='other', url='other.example.com',
+                                             client_board=other.client_board,
+                                             template=WidgetTemplate.objects.first())
+        from django.test import Client
+        other_client = Client()
+        other_client.force_login(other)
+        self.poll(other_client)
+        self.visitor.post(f'/dashboard/live/widget/{other_widget.uuid}/call',
+                          {'name': 'Someone Else', 'email_or_phone': 'x@example.com'})
+
+        page = self.console.get('/dashboard/calls/')
+        self.assertEqual(page.status_code, 200)
+        html = page.content.decode()
+        self.assertIn('Anna Answered', html)
+        self.assertIn('Answered</span> by Test User', html)
+        self.assertIn('Mark Missed', html)
+        self.assertIn('href="mailto:mark@example.com"', html)
+        self.assertIn('Missed', html)
+        self.assertNotIn('Someone Else', html)
+        self.assertIn('href="/dashboard/calls/"', html)  # in the menu
+
+        unanswered = self.console.get('/dashboard/calls/?show=unanswered').content.decode()
+        self.assertIn('Mark Missed', unanswered)
+        self.assertNotIn('Anna Answered', unanswered)
+
+    def test_call_history_is_for_operators(self):
+        response = self.visitor.get('/dashboard/calls/')
+        self.assertNotEqual(response.status_code, 200)

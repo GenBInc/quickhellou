@@ -139,18 +139,24 @@ git.
   nothing (the page swallowed their clicks).
 - Removed the public widget test page (`/dashboard/test_widget2`) and unused
   templates; `node-sass` is no longer installed.
+- Calls nobody answers (missed, declined by everyone, or given up by the
+  visitor) are emailed to the widget's operators with the visitor's name and
+  contact details. The visitor sees that the team will get back to them, and
+  can still book a time.
+- **Calls** page: the history of live video calls with who answered, how long
+  visitors waited, the week's totals, and a "Not answered" filter.
 
 ### Operations
 
+- Tests run from the repository with Docker only: `tests/run-unit.sh` (Django
+  tests of both apps) and `tests/e2e/run.sh` (both apps end to end in headless
+  Chrome: live calls, security headers, calls, chat, screen sharing, rejoin,
+  phone interruptions, background blur).
+- Client builds use Node 22 (was Node 17, out of support).
 - `deploy.sh` restarts the console and video chat apps on every deploy, so
   changes that only touch code, templates or the JS/CSS bundles are served.
 - `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
   `prod.env`.
 - LiveKit restarts after certificate renewals wait until no call is running.
 - The home page has a features overview (video chat, widgets, booking, console)
-- Tests run from the repository with Docker only: `tests/run-unit.sh` (Django
-  tests of both apps) and `tests/e2e/run.sh` (both apps end to end in headless
-  Chrome: live calls, security headers, calls, chat, screen sharing, rejoin,
-  phone interruptions, background blur).
-- Client builds use Node 22 (was Node 17, out of support).
   and a "What's new" panel; the footer shows the version.

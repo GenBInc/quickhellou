@@ -13,19 +13,25 @@ neither pose as an operator nor see other visitors.
     GET  live/widget/<uuid>/status          POST live/poll {available}
     POST live/widget/<uuid>/call            POST live/call/<uuid>/accept
     GET  live/call/<uuid>                   POST live/call/<uuid>/decline
-    POST live/call/<uuid>/cancel
+    POST live/call/<uuid>/cancel            GET  calls/ (call history)
+
+A call nobody answers (missed, declined by everyone, or given up by the
+visitor) is emailed to the operators who take the widget's calls, with the
+visitor's contact details, so they can call back.
 """
 import hashlib
+import logging
 import secrets
-from datetime import timedelta
+import threading
+from datetime import timedelta, timezone as dt_timezone
 from urllib.parse import urlencode
 
 from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.cache import cache
-from django.db import transaction
-from django.http import HttpRequest, JsonResponse
-from django.shortcuts import get_object_or_404
+from django.db import connection, transaction
+from django.http import HttpRequest, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, render
 from django.utils import timezone
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
@@ -48,6 +54,16 @@ ONLINE_SECONDS = 30
 RING_SECONDS = 60
 # Widgets ask whether anyone is online on every page view: cached briefly.
 STATUS_CACHE_SECONDS = 5
+# Calls shown on the call history page.
+HISTORY_LIMIT = 200
+
+UNANSWERED_STATUSES = (
+    CommunicationSession.STATUS_MISSED,
+    CommunicationSession.STATUS_REJECTED,
+    CommunicationSession.STATUS_CANCELLED,
+)
+
+logger = logging.getLogger(__name__)
 
 STATUS_NAMES = {
     CommunicationSession.STATUS_CREATED: 'ringing',
@@ -61,6 +77,18 @@ STATUS_NAMES = {
 
 def _live_widget(widget_uuid) -> Widget:
     return get_object_or_404(Widget, uuid=widget_uuid, active=True)
+
+
+def call_operators(widget: Widget) -> list[User]:
+    """Operators who take this widget's calls, online or not: the widget's
+    assignees, or every operator of its client board."""
+    if widget is None or widget.client_board_id is None:
+        return []
+    users = User.objects.filter(client_board_id=widget.client_board_id, is_active=True)
+    assignees = list(widget.assignees.values_list('id', flat=True))
+    if assignees:
+        users = users.filter(id__in=assignees)
+    return [user for user in users.select_related('profile') if is_console_operator(user)]
 
 
 def online_operators(widget: Widget) -> list[User]:
@@ -105,7 +133,78 @@ def _finish(session: CommunicationSession, status: int):
     if changed and session.communication_id:
         Communication.objects.filter(pk=session.communication_id).update(
             status=Communication.STATUS_CLOSED)
+    if changed and status in UNANSWERED_STATUSES:
+        # Only the process whose update changed the row gets here: one email.
+        _notify_unanswered(session.pk)
     return changed
+
+
+def _notify_unanswered(session_pk: int):
+    """Emails the unanswered call, off the request (SMTP can be slow), once
+    the status change is committed."""
+    if not getattr(settings, 'LIVE_CALL_EMAILS_IN_BACKGROUND', True):
+        send_unanswered_call_email(session_pk)
+        return
+
+    def send():
+        try:
+            send_unanswered_call_email(session_pk)
+        finally:
+            connection.close()
+    transaction.on_commit(lambda: threading.Thread(target=send, daemon=True).start())
+
+
+def _unanswered_reason(session: CommunicationSession) -> str:
+    if session.status == CommunicationSession.STATUS_REJECTED:
+        return 'Everyone online declined it.'
+    if session.status == CommunicationSession.STATUS_CANCELLED:
+        waited = int((session.close_time - session.creation_time).total_seconds())
+        return 'They stopped waiting after {} seconds.'.format(max(waited, 1))
+    return 'Nobody accepted it within {} seconds.'.format(RING_SECONDS)
+
+
+def _local_time(user: User, when) -> str:
+    try:
+        return timezone.localtime(when, user.tzinfo).strftime('%Y-%m-%d %H:%M (%Z)')
+    except Exception:
+        return timezone.localtime(when, dt_timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+
+
+def send_unanswered_call_email(session_pk: int) -> int:
+    """Tells the widget's operators about a call nobody answered, with the
+    visitor's contact details. Returns the number of emails sent."""
+    from dashboard.emails import send_email_notification
+
+    session = CommunicationSession.objects.select_related(
+        'communication__widget', 'communication__caller__profile').filter(pk=session_pk).first()
+    if session is None or session.communication is None:
+        return 0
+    communication = session.communication
+    widget = communication.widget
+    contact = _contact(communication.caller)
+    sent = 0
+    for operator in call_operators(widget):
+        if not operator.email or settings.FAKE_EMAIL_DOMAIN in operator.email:
+            continue
+        params = {
+            'name': communication.caller_name or 'A visitor',
+            'contact': contact,
+            'contact_is_email': '@' in contact,
+            'widget': widget.name if widget else '',
+            'site': widget.url if widget else '',
+            'when': _local_time(operator, session.creation_time),
+            'reason': _unanswered_reason(session),
+            'calls_url': '{}/dashboard/calls/'.format(settings.CONSOLE_APP_URL),
+            'console_app_url': settings.CONSOLE_APP_URL,
+        }
+        try:
+            sent += send_email_notification(
+                'QuickHellou - Missed video call from {}'.format(params['name']),
+                [operator.email], params,
+                'dashboard/email/missed-call.txt', 'dashboard/email/missed-call.html')
+        except Exception:
+            logger.exception('Missed call email to operator %s failed', operator.pk)
+    return sent
 
 
 def _room_url(room: str, name: str) -> str:
@@ -323,3 +422,70 @@ def call_decline(request: HttpRequest, call_uuid) -> JsonResponse:
         _finish(session, CommunicationSession.STATUS_REJECTED)
     session.refresh_from_db()
     return JsonResponse({'status': STATUS_NAMES.get(session.status, 'ended')})
+
+
+# Call history --------------------------------------------------------------
+
+RESULT_LABELS = {
+    CommunicationSession.STATUS_CREATED: 'Ringing',
+    CommunicationSession.STATUS_ACCEPTED: 'Answered',
+    CommunicationSession.STATUS_MISSED: 'Missed',
+    CommunicationSession.STATUS_REJECTED: 'Declined',
+    CommunicationSession.STATUS_CANCELLED: 'Gave up',
+    CommunicationSession.STATUS_COMPLETED: 'Answered',
+}
+
+
+@_operator_only
+def calls_view(request: HttpRequest) -> HttpResponse:
+    """The live video calls of the operator's widgets, newest first."""
+    expire_ringing_calls()
+    show = 'unanswered' if request.GET.get('show') == 'unanswered' else 'all'
+    sessions = CommunicationSession.objects.filter(
+        type=CommunicationSession.TYPE_VIDEO_CALL,
+        communication__client_board_id=request.user.client_board_id,
+        communication__widget__isnull=False,
+    ).select_related('attendant__profile', 'communication__widget',
+                     'communication__caller__profile').order_by('-creation_time')
+    if show == 'unanswered':
+        sessions = sessions.filter(status__in=UNANSWERED_STATUSES)
+    week_ago = timezone.now() - timedelta(days=7)
+    week = CommunicationSession.objects.filter(
+        type=CommunicationSession.TYPE_VIDEO_CALL,
+        communication__client_board_id=request.user.client_board_id,
+        creation_time__gte=week_ago)
+    calls = []
+    for session in sessions[:HISTORY_LIMIT * 2]:
+        communication = session.communication
+        if not _takes_calls_of(request.user, communication.widget):
+            continue
+        waited = None
+        if session.status != CommunicationSession.STATUS_CREATED:
+            waited = max(int((session.close_time - session.creation_time).total_seconds()), 0)
+        answered_by = ''
+        if session.attendant_id:
+            try:
+                answered_by = session.attendant.profile.full_name or session.attendant.email
+            except Profile.DoesNotExist:
+                answered_by = session.attendant.email
+        calls.append({
+            'when': _local_time(request.user, session.creation_time),
+            'name': communication.caller_name,
+            'contact': _contact(communication.caller),
+            'widget': communication.widget.name,
+            'result': RESULT_LABELS.get(session.status, ''),
+            'unanswered': session.status in UNANSWERED_STATUSES,
+            'answered_by': answered_by,
+            'waited': waited,
+        })
+        if len(calls) >= HISTORY_LIMIT:
+            break
+    return render(request, 'dashboard/calls.html', {
+        'user': request.user,
+        'calls': calls,
+        'show': show,
+        'week_total': week.count(),
+        'week_answered': week.filter(status__in=(
+            CommunicationSession.STATUS_ACCEPTED, CommunicationSession.STATUS_COMPLETED)).count(),
+        'week_unanswered': week.filter(status__in=UNANSWERED_STATUSES).count(),
+    })

@@ -25,6 +25,8 @@ export class LiveCallView {
     this.strip = document.querySelector('.qh-live-strip')
     this.form = this.element.querySelector('.qh-live__stage--form')
     this.error = this.element.querySelector('.qh-live__error')
+    this.followUp = this.element.querySelector('.qh-live__followup')
+    this.noFollowUp = this.element.querySelector('.qh-live__no-followup')
     this.online = false
     this.operator = ''
     this.callId = null
@@ -101,6 +103,18 @@ export class LiveCallView {
     return this.element.dataset.stage
   }
 
+  /**
+   * The end of a call that rang (|contact| given): the operators got its
+   * details by email and will get back to the visitor. Without: nobody was
+   * there to call (booking is the way).
+   */
+  showEnded(contact) {
+    this.element.querySelector('.qh-live__contact').textContent = contact || ''
+    this.followUp.hidden = !contact
+    this.noFollowUp.hidden = !!contact
+    this.setStage('ended')
+  }
+
   setStage(stage) {
     this.element.dataset.stage = stage
     const focusable = this.element.querySelector(
@@ -152,7 +166,7 @@ export class LiveCallView {
         this.error.textContent = 'Please check your email or phone number.'
       } else {
         this.showOnline(false, '')
-        this.setStage('ended')
+        this.showEnded('')
       }
     } catch (e) {
       this.error.textContent = 'Something went wrong, please try again.'
@@ -180,7 +194,7 @@ export class LiveCallView {
     }
     if ((reply && reply.status !== 'ringing') || Date.now() > this.ringUntil) {
       this.callId = null
-      this.setStage('ended')
+      this.showEnded(this.form.elements.email_or_phone.value.trim())
       this.checkOnline()
       return
     }

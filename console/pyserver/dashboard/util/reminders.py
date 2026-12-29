@@ -59,7 +59,18 @@ def setup_reminders_job():
         return
     scheduler = BackgroundScheduler()
     scheduler.add_job(send_reminders, 'interval', minutes=REMINDERS_INTERVAL_MINUTES)
+    # Live calls nobody polls any more (visitor and operators gone) still
+    # end as missed, and their missed call email goes out.
+    scheduler.add_job(expire_live_calls, 'interval', minutes=1)
     scheduler.start()
+
+
+def expire_live_calls():
+    from dashboard.live import expire_ringing_calls
+    try:
+        expire_ringing_calls()
+    except Exception:
+        logger.exception('Expiring live calls failed')
 
 
 def _claim(appointment: Communication, flag: str) -> bool:

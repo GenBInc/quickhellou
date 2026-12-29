@@ -46,8 +46,21 @@ number, and the call rings for 60 seconds on every online operator's console:
 a card with Accept / Decline, a ring, and a browser notification when the tab
 is in the background. The first operator to accept gets it; the room opens in
 a new tab for the operator, and the visitor's widget offers "Join the video
-call" into the same room. When nobody answers, the visitor is offered to book
-a time. Each call is stored as a `Communication` with a video call session.
+call" into the same room. Each call is stored as a `Communication` with a
+video call session.
+
+A call nobody answers (nobody accepted in 60 seconds, everyone online
+declined, or the visitor stopped waiting) is emailed to the widget's operators
+(online or not) with the visitor's name and contact, so they can call back;
+the visitor is told so and offered to book a time. The email goes out once,
+in the background after the status change is saved. Calls nobody polls any
+more (visitor and operators gone) are ended by a job every minute, which also
+sends their email (`dashboard/util/reminders.py`).
+
+**Calls** in the menu (`/dashboard/calls/`) lists the last 200 calls of the
+operator's widgets: when, visitor, contact, widget, result (answered by whom,
+missed, declined, gave up) and how long the visitor waited, with the last
+7 days' totals and a "Not answered" filter.
 
 Code: `dashboard/live.py`, `client/src/js/com/quickhellou/dashboard/LiveCalls.js`
 (console), `client/src/js/com/quickhellou/widget/LiveCallView.js` (widget).

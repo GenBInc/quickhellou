@@ -1,0 +1,9 @@
+{% autoescape off %}Missed video call
+
+{{ name }} asked for a video call on {{ widget }}{% if site %} ({{ site }}){% endif %} at {{ when }}. {{ reason }}
+
+Get back to them:
+{% if contact %}{{ contact }}{% else %}(no contact details){% endif %}
+
+All calls: {{ calls_url }}
+{% endautoescape %}
