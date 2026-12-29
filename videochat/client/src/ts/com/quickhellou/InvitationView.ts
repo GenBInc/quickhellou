@@ -3,6 +3,8 @@ import { HTMLUtils } from "../genb/base/utils/HTMLUtils";
 import { StringUtils } from "../genb/base/utils/StringUtils";
 import { preloadOnFocus, recaptchaToken } from "./Recaptcha";
 
+const REQUEST_TIMEOUT_MS: number = 30000;
+
 /**
  * Send invitation view component.
  *
@@ -12,6 +14,7 @@ import { preloadOnFocus, recaptchaToken } from "./Recaptcha";
  */
 export class InvitationView extends HTMLComponent {
   private sendInvitationForm: HTMLFormElement;
+  private sending: boolean = false;
 
   /**
    * Creates an instance of InvitationView.
@@ -60,6 +63,10 @@ export class InvitationView extends HTMLComponent {
       emailErrorMessageElement.classList.add("hidden");
 
       if (StringUtils.isNotEmpty(email) && StringUtils.isNotEmpty(message)) {
+        if (this.sending) {
+          return;
+        }
+        this.setSending(true);
         const formData: FormData = new FormData();
         formData.append("email", email);
         formData.append("subject", "Quick Hellou - Invitation");
@@ -74,23 +81,17 @@ export class InvitationView extends HTMLComponent {
         if (csrf && csrf.content) {
           request.setRequestHeader("X-CSRFToken", csrf.content);
         }
+        request.timeout = REQUEST_TIMEOUT_MS;
         request.addEventListener("load", (): void => {
-          const sendInvitationBodyElement: HTMLElement = HTMLUtils.get(
-            ".send-invitation__body"
-          );
-          sendInvitationBodyElement.classList.add("hidden");
-
-          const sendInvitationResultElement: HTMLElement = HTMLUtils.get(
-            ".send-invitation__result"
-          );
-          sendInvitationResultElement.classList.remove("hidden");
-
-          const sendInvitationResultMessageElement: HTMLElement = HTMLUtils.get(
-            ".send-invitation__result-message"
-          );
-          sendInvitationResultMessageElement.classList.remove("js-error");
-          sendInvitationResultMessageElement.textContent = request.responseText;
+          const ok: boolean = request.status >= 200 && request.status < 300;
+          // Django's own error pages are HTML: show the generic message then.
+          const plain: boolean = (request.getResponseHeader("Content-Type") || "").indexOf("text/plain") === 0;
+          this.showResult(ok || plain ? request.responseText : this.failureText(), !ok);
         });
+        const fail = (): void => this.showResult(this.failureText(), true);
+        request.addEventListener("error", fail);
+        request.addEventListener("timeout", fail);
+        request.addEventListener("abort", fail);
         request.send(formData);
       } else {
         if (StringUtils.isEmpty(message)) {
@@ -102,5 +103,29 @@ export class InvitationView extends HTMLComponent {
         }
       }
     });
+  }
+
+  private failureText(): string {
+    return this.sendInvitationForm.dataset.error || "The invitation could not be sent.";
+  }
+
+  private setSending(sending: boolean): void {
+    this.sending = sending;
+    const button: HTMLButtonElement | null =
+      this.sendInvitationForm.querySelector(".send-invitation__send-button");
+    if (button) {
+      button.disabled = sending;
+      button.classList.toggle("js-sending", sending);
+    }
+  }
+
+  /** Replaces the form with |text|; the Ok button brings the form back. */
+  private showResult(text: string, error: boolean): void {
+    this.setSending(false);
+    HTMLUtils.get(".send-invitation__body").classList.add("hidden");
+    HTMLUtils.get(".send-invitation__result").classList.remove("hidden");
+    const messageElement: HTMLElement = HTMLUtils.get(".send-invitation__result-message");
+    messageElement.classList.toggle("js-error", error);
+    messageElement.textContent = text;
   }
 }

@@ -62,13 +62,14 @@ export async function recaptchaToken(action: string): Promise<string> {
   if (!key) {
     return ''
   }
-  try {
-    const timeout = new Promise<null>((resolve) => window.setTimeout(() => resolve(null), LOAD_TIMEOUT_MS))
-    const grecaptcha = await Promise.race([loadRecaptcha(), timeout])
+  // One deadline for loading and executing: execute() can stall (Google's
+  // frame blocked or slow), and the form must still go out.
+  const token = (async (): Promise<string> => {
+    const grecaptcha = await loadRecaptcha()
     return grecaptcha ? await grecaptcha.execute(key, { action }) : ''
-  } catch (e) {
-    return ''
-  }
+  })().catch(() => '')
+  const timeout = new Promise<string>((resolve) => window.setTimeout(() => resolve(''), LOAD_TIMEOUT_MS))
+  return Promise.race([token, timeout])
 }
 
 /** Starts loading Google's script when a field inside |root| gets focus. */

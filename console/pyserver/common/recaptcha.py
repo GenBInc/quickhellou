@@ -48,7 +48,7 @@ def verify(request, action, client_ip=None):
         return True
     token = (request.POST.get(TOKEN_FIELD) or '').strip()
     if not token or len(token) > 4096:
-        logger.info('recaptcha: %s without a token', action)
+        logger.warning('recaptcha: %s without a token', action)
         return False
     data = {'secret': settings.RECAPTCHA_SECRET_KEY, 'response': token}
     if client_ip:
@@ -65,6 +65,6 @@ def verify(request, action, client_ip=None):
     ok = (result.get('success') is True and result.get('action') == action
           and isinstance(score, (int, float)) and score >= settings.RECAPTCHA_MIN_SCORE)
     if not ok:
-        logger.info('recaptcha: %s refused (success=%s action=%s score=%s errors=%s)', action,
+        logger.warning('recaptcha: %s refused (success=%s action=%s score=%s errors=%s)', action,
                     result.get('success'), result.get('action'), score, result.get('error-codes'))
     return ok

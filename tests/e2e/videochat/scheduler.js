@@ -35,10 +35,13 @@ const args = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-devi
       document.querySelector('.send-invitation-form').requestSubmit();
     }),
   ]);
-  const inviteResult = {status: invite.status(), token: !!invite.request().headers()['x-csrftoken'], body: await invite.text()};
+  await sleep(300);
+  const inviteResult = {status: invite.status(), token: !!invite.request().headers()['x-csrftoken'], body: await invite.text(),
+    shown: await p.evaluate(() => { const m = document.querySelector('.send-invitation__result-message'); return {text: m.textContent, error: m.classList.contains('js-error'), visible: !document.querySelector('.send-invitation__result').classList.contains('hidden'), button: document.querySelector('.send-invitation__send-button').disabled}; })};
   const link = await p.evaluate(() => ({origin: location.origin, href: document.querySelector('.send-invitation__message-editable a').getAttribute('href')}));
   check('invitation text links to this server', link.href === link.origin + '/r/' + room, link);
   check('send invitation: CSRF token sent and accepted', inviteResult.token && inviteResult.status === 400 && /valid email/.test(inviteResult.body), inviteResult);
+  check('send invitation: a refusal is shown as an error, button usable again', inviteResult.shown.visible && inviteResult.shown.error && /valid email/.test(inviteResult.shown.text) && !inviteResult.shown.button, inviteResult.shown);
 
   // The form.
   await p.goto(BASE + '/scheduler/' + room, {waitUntil: 'networkidle0'});

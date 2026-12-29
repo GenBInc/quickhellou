@@ -109,6 +109,10 @@ git.
 - The language switcher in the page footers is a menu of its own (a white
   card with the current language marked, opening upwards, usable with the
   keyboard) instead of the system's plain list.
+- Fixed: "Send invitation" could do nothing when sending failed or Google's
+  check stalled. The wait for reCAPTCHA is capped, the button shows it is
+  busy, and every failure ends in a message on the form. Refused reCAPTCHA
+  checks are logged as warnings, with Google's reason.
 
 ### Security and platform
 
@@ -219,6 +223,9 @@ git.
   webhook. Both run from cron: docs/backups.md.
 - `deploy.sh` restarts the console and video chat apps on every deploy, so
   changes that only touch code, templates or the JS/CSS bundles are served.
+- `deploy.sh` migrates the running apps right after pulling, so a deploy
+  that fails later (in the build) doesn't leave new code running on the old
+  database schema.
 - `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
   `prod.env`.
 - LiveKit restarts after certificate renewals wait until no call is running.

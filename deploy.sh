@@ -114,6 +114,16 @@ CURRENT="$(git rev-parse --short HEAD)"
 step "Deploying $CURRENT (was $PREVIOUS)"
 git log --oneline "$PREVIOUS..$CURRENT" | head -20 || true
 
+# The Django apps' sources are bind-mounted: a gunicorn worker that restarts
+# runs the pulled code, but the database is migrated only when a container
+# starts. Migrate the running apps now, so a build that fails below doesn't
+# leave new code on the old database schema.
+for app in $(compose ps --services --status running 2>/dev/null | grep '_pyserver$' || true); do
+  step "Migrating $app"
+  compose exec -T "$app" python manage.py migrate --noinput \
+    || echo "WARNING: migrating $app failed; it migrates again when it restarts" >&2
+done
+
 ./build.sh ${BUILD_ARGS[@]+"${BUILD_ARGS[@]}"}
 
 SERVICES="$(server_services)"

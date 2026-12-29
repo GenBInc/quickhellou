@@ -132,7 +132,8 @@
           <a class="send-invitation__closer overlay__closer send-invitation__closer-button overlay__closer-button" data-screen="send-invitation">
             <img class="send-invitation__closer-icon overlay__closer-icon" src="{% static 'images/close.svg' %}" alt="close icon">
           </a>
-          <form class="df df-col form form--overlay form--send-invitation send-invitation-form" action="/sendinvitation" method="post">
+          <form class="df df-col form form--overlay form--send-invitation send-invitation-form" action="/sendinvitation" method="post"
+            data-error="{% translate 'The invitation could not be sent. Please try again later.' %}">
             <p class="send-invitation__header">{% translate "Send invitation" %}</p>
             <div class="df df-col send-invitation__body overlay__body overlay--send-invitation__body">
               <div class="df df-lc">
@@ -153,9 +154,7 @@
                 <div class="df df-lc send-invitation__buttons">
                   <p class="send-invitation__text-send">{% translate "Send invitation to (email)" %}</p>
                   <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
-                </div>              
-
-                <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
+                </div>
                 <input type="text" name="email" class="send-invitation__email" value="">
               </div>
               <div class="df df-c">

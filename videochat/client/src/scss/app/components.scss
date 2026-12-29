@@ -867,6 +867,16 @@ input[type="radio"] + label span, input[type="radio"]:checked + label span { -we
   background-color: lightpink;
 }
 
+.send-invitation__result-message.js-error {
+  color: #ffb3c1;
+}
+
+// While the invitation is on its way (InvitationView.ts).
+.send-invitation__send-button.js-sending {
+  cursor: progress;
+  opacity: .6;
+}
+
 .send-invitation__message-editable {
   background-color: white;
   color: $color--dark-blue;

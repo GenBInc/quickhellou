@@ -48,13 +48,14 @@ export const recaptchaToken = async (action) => {
   if (!key) {
     return ''
   }
-  try {
-    const timeout = new Promise((resolve) => window.setTimeout(() => resolve(null), LOAD_TIMEOUT_MS))
-    const grecaptcha = await Promise.race([loadRecaptcha(), timeout])
+  // One deadline for loading and executing: execute() can stall (Google's
+  // frame blocked or slow), and the form must still go out.
+  const token = (async () => {
+    const grecaptcha = await loadRecaptcha()
     return grecaptcha ? await grecaptcha.execute(key, { action }) : ''
-  } catch (e) {
-    return ''
-  }
+  })().catch(() => '')
+  const timeout = new Promise((resolve) => window.setTimeout(() => resolve(''), LOAD_TIMEOUT_MS))
+  return Promise.race([token, timeout])
 }
 
 /** Starts loading Google's script when a field (not the language switcher) gets focus. */
