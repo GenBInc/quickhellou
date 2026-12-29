@@ -4,6 +4,10 @@
  * scss/pages/home.scss). Nothing is hidden without JS, without
  * IntersectionObserver, or with reduced motion.
  *
+ * init() hides the blocks; start() reveals them, and is called once the page
+ * itself is shown: before that, the blocks already on screen would play their
+ * animation behind the loader.
+ *
  * @export
  * @class ScrollReveal
  */
@@ -21,6 +25,12 @@ export class ScrollReveal {
   ].join(', ')
   /** Between two cards of a row. */
   public static STAGGER_MS: number = 90
+  /** Blocks on screen at landing wait for the headline (_home-intro.scss)... */
+  public static LANDING_DELAY_MS: number = 1300
+  /** ...and follow one another. */
+  public static LANDING_STAGGER_MS: number = 150
+
+  private static items: HTMLElement[] = []
 
   public static init(): void {
     const reducedMotion: boolean =
@@ -35,24 +45,46 @@ export class ScrollReveal {
       return
     }
     document.documentElement.classList.add('js-reveal')
+    items.forEach((item: HTMLElement) => {
+      item.classList.add('reveal')
+      if (item.classList.contains('feature-card')) {
+        ScrollReveal.setDelay(item, ScrollReveal.columnOf(item) * ScrollReveal.STAGGER_MS)
+      }
+    })
+    ScrollReveal.items = items
+  }
+
+  /** Reveals the blocks in view, then the others as they are scrolled to. */
+  public static start(): void {
+    if (!ScrollReveal.items.length) {
+      return
+    }
+    let landing: boolean = true
     const observer: IntersectionObserver = new IntersectionObserver(
       (entries: IntersectionObserverEntry[]): void => {
+        // The first call reports every block: those in view are the landing ones.
+        let landingIndex: number = 0
         entries.forEach((entry: IntersectionObserverEntry) => {
           if (entry.isIntersecting) {
+            if (landing) {
+              ScrollReveal.setDelay(
+                entry.target as HTMLElement,
+                ScrollReveal.LANDING_DELAY_MS + landingIndex++ * ScrollReveal.LANDING_STAGGER_MS
+              )
+            }
             entry.target.classList.add('is-visible')
             observer.unobserve(entry.target)
           }
         })
+        landing = false
       },
       { threshold: 0.15, rootMargin: '0px 0px -40px 0px' }
     )
-    items.forEach((item: HTMLElement) => {
-      item.classList.add('reveal')
-      if (item.classList.contains('feature-card')) {
-        item.style.setProperty('--reveal-delay', `${ScrollReveal.columnOf(item) * ScrollReveal.STAGGER_MS}ms`)
-      }
-      observer.observe(item)
-    })
+    ScrollReveal.items.forEach((item: HTMLElement) => observer.observe(item))
+  }
+
+  private static setDelay(item: HTMLElement, delayMs: number): void {
+    item.style.setProperty('--reveal-delay', `${delayMs}ms`)
   }
 
   /** Column of a card in its grid (0 on one-column phones). */

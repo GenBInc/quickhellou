@@ -55,6 +55,51 @@ const check = (n, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (inf
     }
     await p.close();
   }
+  {
+    // Tall screen: the features title is in view on landing. It has to appear
+    // after the page is shown, not behind the loader.
+    const p = await b.newPage(); await p.setViewport({width: 1400, height: 1600});
+    await p.evaluateOnNewDocument(() => {
+      window.titleLog = [];
+      const tick = () => {
+        const main = document.querySelector('div.main.js-visible');
+        const title = document.querySelector('.features__title');
+        if (main && title) window.titleLog.push([performance.now(), +getComputedStyle(title).opacity]);
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    });
+    await p.goto(BASE + '/', {waitUntil: 'load'});
+    await sleep(4000);
+    const r = await p.evaluate(() => {
+      const log = window.titleLog; const at = (f) => { const e = log.find(f); return e ? Math.round(e[0] - log[0][0]) : null; };
+      return {top: document.querySelector('.features__title').getBoundingClientRect().top, first: log[0][1], startsMs: at((e) => e[1] > 0), endsMs: at((e) => e[1] === 1)};
+    });
+    check('/: on a tall screen the features title animates in after the page is shown', r.top < 1500 && r.first === 0 && r.startsMs > 1000 && r.endsMs > r.startsMs, r);
+    await p.close();
+  }
+  for (const lang of ['en', 'pl', 'de', 'es']) {
+    // Phone: the top menu is one row of unbroken labels in every language.
+    const p = await b.newPage(); await p.setViewport({width: 360, height: 740});
+    await p.setExtraHTTPHeaders({'Accept-Language': lang});
+    await p.goto(BASE + '/', {waitUntil: 'load'});
+    await sleep(2500);
+    const r = await p.evaluate(() => {
+      const links = [...document.querySelectorAll('.top-menu-buttons .top-menu-link')];
+      const boxes = links.map((l) => l.getBoundingClientRect());
+      const mids = boxes.map((x) => x.top + x.height / 2);
+      return {
+        lang: document.documentElement.lang,
+        labels: links.map((l) => l.textContent.trim()),
+        heights: boxes.map((x) => Math.round(x.height)),
+        spread: Math.max(...mids) - Math.min(...mids),
+        right: Math.max(...boxes.map((x) => x.right)),
+      };
+    });
+    await p.screenshot({path: `/out/home-phone-${lang}.png`});
+    check(`/: phone top menu on one line (${lang})`, r.lang.startsWith(lang) && r.spread < 4 && Math.max(...r.heights) < 45 && r.right <= 345, r);
+    await p.close();
+  }
   check('no Permissions-Policy warnings', policyWarnings.length === 0, policyWarnings);
   check('no page errors (outside legacy pages)', errors.filter((e) => !/^\/widget_test/.test(e)).length === 0, errors);
   console.log(failed ? `${failed} FAILED` : 'ALL PASSED');

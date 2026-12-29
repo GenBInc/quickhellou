@@ -317,10 +317,23 @@
   background: #80d100;
 }
 
-/* Phones: the button is not at the screen edge, so the panel spans the menu row. */
+/* Phones: the menu is a row of its own, links on the left and the sign-up
+   button on the right; longer translations keep to one line each. The panel
+   spans that row, as its button is not at the screen edge. */
 @media (max-width: 767px) {
   .top-menu-buttons {
     position: relative;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    font-size: 14px;
+  }
+
+  .top-menu-link {
+    margin-left: 0;
+  }
+
+  .top-menu-buttons .button-sign-up {
+    margin-left: auto;
   }
 
   .whats-new {

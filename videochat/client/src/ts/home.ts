@@ -22,6 +22,7 @@ try {
     const loader: HTMLElement = HTMLUtils.get('div.loader')
     loader.remove()
     HTMLUtils.get('div.main').classList.add('js-visible')
+    ScrollReveal.start()
   })
 } catch (error) {
   Log.warn(error)

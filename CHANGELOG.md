@@ -105,8 +105,11 @@ git.
   the others see it move again instead of a frozen picture.
 - The home page builds up in sequence instead of appearing at once: the
   sidebar slides in, then the logo, tagline and call button one by one, the
-  top bar drops in, the headline is drawn and the photo pops up. Nothing
-  moves with reduced motion.
+  top bar drops in, the headline is drawn and the photo pops up. On tall
+  screens the features heading follows them. Nothing moves with reduced
+  motion.
+- On phones the home page's top menu stays on one line in every language
+  instead of breaking its labels in two.
 - The language switcher in the page footers is a menu of its own (a white
   card with the current language marked, opening upwards, usable with the
   keyboard) instead of the system's plain list.
