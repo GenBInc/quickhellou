@@ -316,6 +316,63 @@ class SchedulerTests(RedisTestCase):
         self.assertIn('SUMMARY:Call\\; with\\, people', ics)
 
 
+class SeoTests(RedisTestCase):
+    """Search engines and link previews: canonical links, robots, sitemap."""
+
+    @override_settings(SITE_URL='https://qhellou.example')
+    def test_canonical_and_previews(self):
+        page = self.client.get('/contact?utm=x').content.decode()
+        self.assertIn('<link rel="canonical" href="https://qhellou.example/contact">', page)
+        self.assertIn('<meta property="og:url" content="https://qhellou.example/contact">', page)
+        self.assertIn('content="https://qhellou.example/static/images/og-image', page)
+        self.assertNotIn('name="robots"', page)
+
+    def test_rooms_are_not_indexed(self):
+        page = self.client.get('/r/room1').content.decode()
+        self.assertIn('<meta name="robots" content="noindex">', page)
+        self.assertIn('Join my video call on Quick Hellou', page)
+
+    @override_settings(SITE_URL='https://qhellou.example')
+    def test_robots_and_sitemap(self):
+        robots = self.client.get('/robots.txt').content.decode()
+        self.assertIn('Disallow: /r/', robots)
+        self.assertIn('Sitemap: https://qhellou.example/sitemap.xml', robots)
+        sitemap = self.client.get('/sitemap.xml')
+        self.assertEqual(sitemap['Content-Type'], 'application/xml; charset=utf-8')
+        self.assertIn('<loc>https://qhellou.example/</loc>', sitemap.content.decode())
+        self.assertNotIn('/r/', sitemap.content.decode())
+
+    def test_home_has_one_h1(self):
+        self.assertEqual(self.client.get('/').content.decode().count('<h1'), 1)
+
+
+class InvitationCsrfTests(RedisTestCase):
+
+    def test_invitations_need_the_pages_token(self):
+        client = Client(enforce_csrf_checks=True, HTTP_HOST='localhost:8080', HTTP_USER_AGENT='Mozilla/5.0 test')
+        response = client.post('/sendinvitation', {'email': 'a@example.com', 'message': 'x'})
+        self.assertEqual(response.status_code, 403)
+        page = client.get('/r/room1').content.decode()
+        import re
+        token = re.search(r'<meta name="csrf-token" content="([^"]+)">', page).group(1)
+        env = {'EMAIL_HOST': 'smtp.test', 'EMAIL_PORT': '25', 'EMAIL_USE_SSL': 'False',
+               'EMAIL_HOST_USER': '', 'SUPPORT_EMAIL': 'no-reply@example.com'}
+        with mock.patch.dict('os.environ', env), mock.patch.object(main.smtplib, 'SMTP'):
+            response = client.post('/sendinvitation', {'email': 'a@example.com', 'message': 'x'},
+                                   HTTP_X_CSRFTOKEN=token)
+        self.assertEqual(response.status_code, 200)
+
+
+class SchedulerHostTests(RedisTestCase):
+
+    @override_settings(SITE_URL='https://qhellou.example')
+    def test_links_use_the_site_address_not_the_host_header(self):
+        client = Client(HTTP_HOST='evil.example', HTTP_USER_AGENT='Mozilla/5.0 test')
+        page = client.get('/scheduler/123456789').content.decode()
+        self.assertIn('https://qhellou.example/r/123456789', page)
+        self.assertNotIn('evil.example', page)
+
+
 class CorsTests(RedisTestCase):
 
     def test_other_origins_get_no_cors_headers(self):

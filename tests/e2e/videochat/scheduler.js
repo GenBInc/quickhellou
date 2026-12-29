@@ -1,5 +1,6 @@
 // Setup future talk (views/scheduler.py): the call footer opens it for the
 // same room, the script fills in the time zone, and the form posts back.
+// Also "Send invitation" in the call, which must carry the CSRF token.
 const puppeteer = require('puppeteer');
 const BASE = process.env.BASE || 'https://video.test:8080';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -20,6 +21,24 @@ const args = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-devi
   const room = p.url().split('/r/')[1];
   const button = await p.evaluate(() => { const a = document.querySelector('footer .button--setup-future-talk'); return {shown: !!a && getComputedStyle(a).display !== 'none', href: a && a.getAttribute('href'), target: a && a.target}; });
   check('call footer: "Setup future talk" for this room, in a new tab', button.shown && button.href === '/scheduler/' + room && button.target === '_blank', button);
+
+  // "Send invitation" in the call: the form sends the page's CSRF token, so the
+  // server answers about the address (400), not with a refused request (403).
+  await sleep(3000); // the form is wired up once the call has joined
+  const [invite] = await Promise.all([
+    p.waitForResponse((r) => r.url().endsWith('/sendinvitation')),
+    p.evaluate(() => {
+      // Passes the field's own check (type=email), not the server's (no dot in the domain).
+      document.querySelector('.send-invitation__email').value = 'guest@invalid';
+      const message = document.querySelector('.send-invitation__message-editable');
+      if (!message.textContent.trim()) message.textContent = 'Join me';
+      document.querySelector('.send-invitation-form').requestSubmit();
+    }),
+  ]);
+  const inviteResult = {status: invite.status(), token: !!invite.request().headers()['x-csrftoken'], body: await invite.text()};
+  const link = await p.evaluate(() => ({origin: location.origin, href: document.querySelector('.send-invitation__message-editable a').getAttribute('href')}));
+  check('invitation text links to this server', link.href === link.origin + '/r/' + room, link);
+  check('send invitation: CSRF token sent and accepted', inviteResult.token && inviteResult.status === 400 && /valid email/.test(inviteResult.body), inviteResult);
 
   // The form.
   await p.goto(BASE + '/scheduler/' + room, {waitUntil: 'networkidle0'});

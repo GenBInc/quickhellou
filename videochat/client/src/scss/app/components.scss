@@ -1151,7 +1151,15 @@ body.subpage {
   color: #4285f4 !important;
 }
 
-.safe_proc p {
+// The home page's tagline (an <h1> of three lines).
+.safe_proc {
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+.safe_proc p,
+.safe_proc span {
+  display: block;
   font-size:1.5rem;
   margin-right: 15px;
 

@@ -7,9 +7,7 @@
 {% block title %}Quick Hellou | {% translate "Setup future talk" %}{% endblock %}
 {% block description %}{% translate "Invite someone to a Quick Hellou video call at a set time: they get the link and a calendar file by email." %}{% endblock %}
 {% block base_target %}_self{% endblock %}
-{% block meta %}
-  <meta name="robots" content="noindex">
-{% endblock %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block scripts %}
   <script src="{% static 'js/scheduler.js' %}" defer></script>

@@ -128,9 +128,35 @@ git.
   databases need no migration and existing passwords keep working.
 - Console runs several gunicorn workers in production (was one, with the
   development `--reload`); `GUNICORN_OPTS` overrides it, as for the video chat.
+- "Send invitation" is protected against cross-site requests: the call page
+  carries a CSRF token, so another site can no longer make a visitor's
+  browser send invitation emails.
+- In production the video chat's session, CSRF and language cookies, and the
+  console's language cookie, are sent over HTTPS only.
+- Search engines and shared links: video chat pages have a canonical address
+  (`VIDEOCHAT_SITE_URL`, else `https://` + `VIDEOCHAT_APP_HOST`), Open Graph
+  and Twitter preview tags with a preview picture, and `/robots.txt` and
+  `/sitemap.xml`. Rooms, the scheduler and the widget pages are `noindex`
+  and kept out of the sitemap. The console has a `/robots.txt` that keeps the
+  dashboard and API out. The home page has one `<h1>` and alt texts.
+- Scheduler emails build the room link from the site address, not from the
+  request's Host header.
+- Django REST framework 3.18 (security fixes) in both apps; js-cookie 3 in
+  the console, and patched npm build dependencies.
+- Shared room links use the server's own address instead of a fixed
+  `https://www.qhellou.com`, so self-hosted installs share their own links.
 
 ### Console
 
+- The console, the website widget and all emails speak Polish, German and
+  Spanish as well as English. Operators pick their language in the dashboard
+  header or on their profile (kept on the profile, so it follows them to
+  other devices). Each widget has a language, or follows the visitor's
+  browser; existing widgets stay in English. Visitors get confirmations,
+  reminders and the cancel page in the language they booked in, operators
+  get missed-call emails in theirs. Machine translated for a start; see
+  [docs/i18n.md](docs/i18n.md#the-console).
+- Reminder emails say how long is left in words ("2 hours, 5 minutes").
 - Website widgets work on the customer's own site again: the widget page may
   be framed by the widget's site (and its subdomains) only; every other
   console page still refuses to be framed.

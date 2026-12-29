@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Quick Hellou video chat\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 13:11+0000\n"
+"POT-Creation-Date: 2026-12-29 13:33+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language: de\n"
 "MIME-Version: 1.0\n"
@@ -19,6 +19,13 @@ msgid ""
 "single click of the mouse, you’re up and running with a sharable link to a "
 "private video chat room."
 msgstr "Mit Quick Hellou startest du einen schnellen Videochat mit wem du willst. Ohne Konto und ohne Umwege: Ein Klick, und du hast einen privaten Videochat-Raum mit einem Link zum Teilen."
+
+msgid "Quick Hellou: free video chat in your browser"
+msgstr "Quick Hellou: kostenloser Videochat im Browser"
+
+msgid ""
+"Start a video call with one click and share the link. No account, no app."
+msgstr "Starte einen Videoanruf mit einem Klick und teile den Link. Kein Konto, keine App."
 
 msgid "Quick Hellou app"
 msgstr "Quick Hellou App"
@@ -78,10 +85,10 @@ msgid "Version %(qh_version)s"
 msgstr "Version %(qh_version)s"
 
 msgid ""
-"<strong><a class=\"top-link-signup\" href=\"http://console.qhellou.com/"
+"<strong><a class=\"top-link-signup\" href=\"https://console.qhellou.com/"
 "signup/\">Sign up</a> to setup</strong> your custom video chat scheduling "
 "dot on your webpage!"
-msgstr "<strong><a class=\"top-link-signup\" href=\"http://console.qhellou.com/signup/\">Registriere dich</a> und setze</strong> deinen eigenen Button für Videotermine auf deine Website!"
+msgstr "<strong><a class=\"top-link-signup\" href=\"https://console.qhellou.com/signup/\">Registriere dich</a> und richte</strong> deinen eigenen Videochat-Terminpunkt auf deiner Website ein!"
 
 msgid "What's new"
 msgstr "Neuigkeiten"
@@ -181,6 +188,9 @@ msgstr "Anmelden"
 
 msgid "Sign Up"
 msgstr "Registrieren"
+
+msgid "Open source video meeting and scheduling platform"
+msgstr "Open-Source-Plattform für Videomeetings und Terminplanung"
 
 msgid "Features"
 msgstr "Funktionen"
@@ -303,6 +313,12 @@ msgstr "Videochat starten"
 msgid "Set up the scheduler"
 msgstr "Terminplaner einrichten"
 
+msgid "The Quick Hellou console and the booking widget"
+msgstr "Die Quick-Hellou-Konsole und das Buchungs-Widget"
+
+msgid "Built with open source technologies"
+msgstr "Mit Open-Source-Technologien gebaut"
+
 msgid "Check Out at"
 msgstr "Ansehen auf"
 
@@ -314,6 +330,12 @@ msgstr "Sprache"
 
 msgid "open source video chat made easy"
 msgstr "Videochat ganz einfach, Open Source"
+
+msgid "Join my video call on Quick Hellou"
+msgstr "Komm in meinen Videoanruf auf Quick Hellou"
+
+msgid "Open the link to join the call in your browser. No account, no app."
+msgstr "Öffne den Link, um dem Anruf im Browser beizutreten. Kein Konto, keine App."
 
 msgid "Chat"
 msgstr "Chat"

@@ -181,6 +181,7 @@ real values in `.env`, which is public. Set at least:
 | `REDIS_PASSWORD`, `POSTGRES_PASSWORD` | long random values |
 | `COLLIDER_SECRET` | `openssl rand -hex 32` |
 | `VIDEOCHAT_APP_HOST`, `HELPDESK_APP_HOST` | `example.com`, `console.example.com` |
+| `VIDEOCHAT_SITE_URL` (optional) | `https://example.com`: the canonical address in links and search results; default `https://` + `VIDEOCHAT_APP_HOST` |
 | `VIDEOCHAT_ALLOWED_HOSTS`, `HELPDESK_ALLOWED_HOSTS` | e.g. `example.com,www.example.com` and `console.example.com` |
 | `CERT_FILE`, `KEY_FILE`, `LETSENCRYPT_DIR` | your Let's Encrypt certificate ([docs/letsencrypt.md](docs/letsencrypt.md)) |
 | `EMAIL_*`, `SUPPORT_EMAIL` | your mail server, for invitations and reminders |

@@ -113,6 +113,7 @@ TEMPLATES = [
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
                 'qhv2.context_processors.version',
+                'qhv2.context_processors.seo',
             ],
         },
     },
@@ -183,6 +184,18 @@ LANGUAGES = [
 LOCALE_PATHS = [BASE_DIR / 'locale']
 LANGUAGE_COOKIE_AGE = 365 * 24 * 3600
 LANGUAGE_COOKIE_SAMESITE = 'Lax'
+
+# Cookies (the language, and CSRF for the scheduler form) only over HTTPS,
+# except in development.
+LANGUAGE_COOKIE_SECURE = not DEBUG
+CSRF_COOKIE_SECURE = not DEBUG
+SESSION_COOKIE_SECURE = not DEBUG
+
+# The site's public address, for canonical links, the sitemap and links in
+# emails: never taken from the request's Host header, which a client can set.
+# VIDEOCHAT_SITE_URL, else https://VIDEOCHAT_APP_HOST; empty: the request's.
+SITE_URL = (os.environ.get('VIDEOCHAT_SITE_URL') or (
+    'https://' + os.environ['VIDEOCHAT_APP_HOST'] if os.environ.get('VIDEOCHAT_APP_HOST') else '')).rstrip('/')
 
 TIME_ZONE = 'UTC'
 

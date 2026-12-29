@@ -21,11 +21,14 @@ from django.urls import include, path, re_path
 from django.views.static import serve
 
 from qhv2.csp_report import csp_report
+from qhv2.seo import robots_txt, sitemap_xml
 
 urlpatterns = [
     path('', include('videochat.urls')),
     path('admin/', admin.site.urls),
     path('csp-report/', csp_report, name='csp-report'),
+    path('robots.txt', robots_txt, name='robots'),
+    path('sitemap.xml', sitemap_xml, name='sitemap'),
 	path('api/', include('api.urls'))
 ]
 

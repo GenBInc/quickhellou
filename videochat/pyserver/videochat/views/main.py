@@ -457,8 +457,8 @@ def smtp_send(receiver, msg):
   finally:
     smtp.quit()
 
-@method_decorator(csrf_exempt, name='dispatch')
 class SendInvitation(View):
+  # CSRF-protected: the call page sends its token (templates/main.html).
   def get(self, request, *args, **kwargs):
     return HttpResponse("GET is not allowed.")
   # Abuse limits: (scope, limit, window seconds)
@@ -800,9 +800,6 @@ def get_room_parameters(request, room_id, client_id, sessions):
         # room_link = append_url_arguments(request, room_link)
         params['room_id'] = room_id
         params['room_link'] = room_link
-        params['canonical'] = room_link
-    else:
-        params['canonical'] = 'https://www.qhellou.com'
 
     if client_id is not None:
         params['client_id'] = client_id

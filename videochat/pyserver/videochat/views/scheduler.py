@@ -26,6 +26,8 @@ from django.utils import formats
 from django.utils.translation import get_language, gettext as _
 from django.views import View
 
+from qhv2.context_processors import site_url
+
 from . import main
 from .security import client_ip, is_rate_limited
 
@@ -112,11 +114,10 @@ class SchedulerPage(View):
     template = 'scheduler.html'
 
     def page(self, request, room_id, status=200, **context):
-        link = request.build_absolute_uri('/r/' + room_id)
+        link = site_url(request) + '/r/' + room_id
         context.update({
             'room_id': room_id,
             'room_link': link,
-            'canonical': request.build_absolute_uri('/scheduler'),
             'max_topic': MAX_TOPIC,
         })
         return render(request, self.template, context, status=status)
@@ -177,7 +178,7 @@ class SchedulerPage(View):
         if limited:
             return self.page(request, room_id, status=429, form=form, failure=limited)
 
-        link = request.build_absolute_uri('/r/' + room_id)
+        link = site_url(request) + '/r/' + room_id
         local = start.astimezone(zone)
         when = '%s (%s)' % (formats.date_format(local, 'DATETIME_FORMAT'), getattr(zone, 'key', 'UTC'))
         try:

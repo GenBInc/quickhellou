@@ -1,15 +1,20 @@
 {% extends "base.html" %}
 {% load static i18n %}
+{% block robots %}<meta name="robots" content="noindex">{% endblock %}
 {# Call page. Styles: scss/web_app.scss (css/quickhellou.css); script:     #}
 {# ts/web_app.ts, which reads the room from the room_id meta tag.          #}
 
 {% block html_class %}app-shell{% endblock %}
 {% block viewport %}width=device-width, initial-scale=1, maximum-scale=1{% endblock %}
 {% block title %}Quick Hellou | {% translate "open source video chat made easy" %}{% endblock %}
+{% block og_title %}{% translate "Join my video call on Quick Hellou" %}{% endblock %}
+{% block og_description %}{% translate "Open the link to join the call in your browser. No account, no app." %}{% endblock %}
 
 {% block meta %}
   <meta name="room_id" content="{{ room_id }}">
   <meta name="init" content="">
+  {# Sent back with "Send invitation" (InvitationView.ts): no other site can make a visitor's browser send email. #}
+  <meta name="csrf-token" content="{{ csrf_token }}">
 {% endblock %}
 
 {% block styles %}

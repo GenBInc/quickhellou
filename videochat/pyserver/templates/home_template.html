@@ -24,11 +24,11 @@
                   <img class="logo-image" src="{% static 'images/hellou-quick-white.svg' %}" alt="Quick Hellou">
                 </div>
                 <div class="df df-f1 df-col df-rc room-selection-column--left__top-texts home__column-hw">
-                  <div class="df df-col df-c safe_proc">
-                    <p>{% translate "100% free" %}</p>
-                    <p>{% translate "and secure" %}</p>
-                    <p>{% translate "video chats" %}</p>
-                  </div>
+                  <h1 class="df df-col df-c safe_proc">
+                    <span>{% translate "100% free" %}</span>
+                    <span>{% translate "and secure" %}</span>
+                    <span>{% translate "video chats" %}</span>
+                  </h1>
                 </div>
               </div>
               <div class="df df-f1 df-col df-ct room-id-input-buttons">                
@@ -58,11 +58,11 @@
                 <div class="df df-f1 df-row">
 
                   <div class="flc">
-                    <img class="qh-icon-top" src="{% static 'images/qh-icon-orange.svg' %}" alt="QH Icon">
+                    <img class="qh-icon-top" src="{% static 'images/qh-icon-orange.svg' %}" alt="">
                   </div>                
   
                   <div class="flc top-texts-menu df-f1">
-                    <p>{% blocktranslate %}<strong><a class="top-link-signup" href="http://console.qhellou.com/signup/">Sign up</a> to setup</strong> your custom video chat scheduling dot on your webpage!{% endblocktranslate %}</p>
+                    <p>{% blocktranslate %}<strong><a class="top-link-signup" href="https://console.qhellou.com/signup/">Sign up</a> to setup</strong> your custom video chat scheduling dot on your webpage!{% endblocktranslate %}</p>
                   </div>
   
                 </div>
@@ -92,8 +92,8 @@
                       <a class="whats-new__all" href="https://github.com/GenBInc/quickhellou/blob/develop/CHANGELOG.md" rel="noopener">{% translate "All changes" %}</a>
                     </div>
                   </details>
-                  <a href="http://console.qhellou.com" class="top-menu-link">{% translate "Log In" %}</a>
-                  <a href="http://console.qhellou.com/signup/" class="top-menu-link button-sign-up">{% translate "Sign Up" %}</a>
+                  <a href="https://console.qhellou.com" class="top-menu-link">{% translate "Log In" %}</a>
+                  <a href="https://console.qhellou.com/signup/" class="top-menu-link button-sign-up">{% translate "Sign Up" %}</a>
                 </div>
               </div>
               <div class="df df-col df-f1 home__column--rt">
@@ -101,8 +101,8 @@
                 <div class="df df-col home__g1 home__group room-selection-column--right__group-texts qh-brand-home-row">
 
                   <div class="df qh-brand-home-row_wrap">
-                    <img class="open-source-chat-image" src="{% static 'images/open-source-videochat.svg' %}" alt="Open Source">                    
-                    <img class="open-source-chat-brand" src="{% static 'images/qh-brand-mark.png' %}" alt="Open Source">                                      
+                    <img class="open-source-chat-image" src="{% static 'images/open-source-videochat.svg' %}" alt="{% translate "Open source video meeting and scheduling platform" %}">                    
+                    <img class="open-source-chat-brand" src="{% static 'images/qh-brand-mark.png' %}" alt="">                                      
                   </div>
 
                 </div>
@@ -188,7 +188,7 @@
 
                   <div class="features__actions">
                     <button class="features__button features__button--primary button--quick-talk" type="button">{% translate "Start a video chat" %}</button>
-                    <a class="features__button features__button--secondary" href="http://console.qhellou.com/signup/">{% translate "Set up the scheduler" %}</a>
+                    <a class="features__button features__button--secondary" href="https://console.qhellou.com/signup/">{% translate "Set up the scheduler" %}</a>
                   </div>
                 </section>
                 <div class="df df-f1"></div>
@@ -200,7 +200,7 @@
               </div>
 
               <div class="df qh-mark-home-row_wrap home__g3">
-                <img class="open-source-screens" src="{% static 'images/qh-screens-2.png' %}" alt="Open Source">                                      
+                <img class="open-source-screens" src="{% static 'images/qh-screens-2.png' %}" alt="{% translate "The Quick Hellou console and the booking widget" %}" loading="lazy">                                      
               </div>
 
               <div class="home__bottom-bar">
@@ -208,7 +208,7 @@
 
 
                   <div class="df df-col home__g2 home__group room-selection-column--right__group-texts">
-                    <img class="techstack-image" src="{% static 'images/techstack-logos.png' %}" alt="Open Source">                    
+                    <img class="techstack-image" src="{% static 'images/techstack-logos.png' %}" alt="{% translate "Built with open source technologies" %}" loading="lazy">                    
                       
                   </div>
                   <div class="df df-f1"></div>

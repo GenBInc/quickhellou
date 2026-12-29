@@ -67,6 +67,10 @@ export class InvitationView extends HTMLComponent {
 
         const request: XMLHttpRequest = new XMLHttpRequest();
         request.open("POST", "/sendinvitation");
+        const csrf: HTMLMetaElement | null = document.querySelector("meta[name=csrf-token]");
+        if (csrf && csrf.content) {
+          request.setRequestHeader("X-CSRFToken", csrf.content);
+        }
         request.addEventListener("load", (): void => {
           const sendInvitationBodyElement: HTMLElement = HTMLUtils.get(
             ".send-invitation__body"

@@ -1382,7 +1382,8 @@ export class AppController extends EventDispatcherService {
   }
 
   private updateInvitationLinks(roomID: string): void {
-    const tmpRoomLink: string = `https://www.qhellou.com/r/${roomID}`
+    // This server's own address, so self-hosted installs share their own links.
+    const tmpRoomLink: string = `${window.location.origin}/r/${roomID}`
 
     const invitationLink: HTMLLinkElement = HTMLUtils.get(
       `.overlay--send-invitation__message-editable a`
