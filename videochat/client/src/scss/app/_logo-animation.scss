@@ -1,0 +1,78 @@
+/*
+ * The home page logo (templates/logo_animated.html): on load the speech
+ * bubble pops up from its tail and says hi (two small swings), and "hellou"
+ * rises in. Hovering waves the bubble again. Nothing moves with reduced
+ * motion. The load and hover animations sit on different groups, so leaving
+ * the logo doesn't replay the pop.
+ */
+.logo-anim {
+  display: block;
+  overflow: visible;
+  height: auto;
+}
+
+// Both turn around the bubble's tail (viewBox units).
+.logo-anim__bubble,
+.logo-anim__wave {
+  transform-box: view-box;
+  transform-origin: 106px 150px;
+}
+
+.logo-anim__word {
+  transform-box: view-box;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .logo-anim__bubble {
+    animation: logo-bubble-in 1.9s ease-out .15s both;
+  }
+
+  .logo-anim__word {
+    animation: logo-word-rise .6s cubic-bezier(.22, 1, .36, 1) both;
+  }
+
+  .logo-anim:hover .logo-anim__wave {
+    animation: logo-bubble-hi .9s ease-in-out;
+  }
+}
+
+@keyframes logo-bubble-in {
+  0% {
+    opacity: 0;
+    transform: scale(.2) rotate(-12deg);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.08) rotate(3deg);
+  }
+  32% { transform: scale(.97) rotate(-1deg); }
+  40% { transform: none; }
+  // "Hi!"
+  55% { transform: rotate(-7deg); }
+  66% { transform: rotate(5deg); }
+  77% { transform: rotate(-3deg); }
+  88% { transform: rotate(1deg); }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes logo-bubble-hi {
+  0%, 100% { transform: none; }
+  20% { transform: rotate(-7deg); }
+  40% { transform: rotate(5deg); }
+  60% { transform: rotate(-3deg); }
+  80% { transform: rotate(1deg); }
+}
+
+@keyframes logo-word-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
