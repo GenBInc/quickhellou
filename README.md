@@ -268,6 +268,8 @@ After a renewal LiveKit restarts only when no call is running.
 | `./build.sh` | Bundles and images only (`--no-client`, `--no-images`) |
 | `./logs.sh` | Container status and recent logs; `./logs.sh -f livekit`, `./logs.sh errors`, `./logs.sh -h` |
 | `sudo ./security-check.sh` | Read-only audit of the server |
+| `./backup.sh` | Back up the console's database and uploaded files (daily from cron, [docs/backups.md](docs/backups.md)) |
+| `./healthcheck.sh` | Check the site, services, LiveKit, certificate, disk and backups; alerts a chat webhook (every 5 minutes from cron) |
 
 **Rollback**: `git checkout <previous commit>` and `./deploy.sh --no-pull`.
 To turn group calls off, set `VIDEOCHAT_SFU=False` and run
@@ -316,6 +318,7 @@ git push origin v2.0.0
 | LiveKit: calls, ports, TURN, setup, load tests | [docs/livekit.md](docs/livekit.md) |
 | Let's Encrypt certificates | [docs/letsencrypt.md](docs/letsencrypt.md) |
 | Server hardening | [docs/server-hardening.md](docs/server-hardening.md) |
+| Backups and health checks | [docs/backups.md](docs/backups.md) |
 | coturn (browser-to-browser calls) | [docs/turn.md](docs/turn.md) |
 | Collider | [docs/goserver.md](docs/goserver.md) |
 

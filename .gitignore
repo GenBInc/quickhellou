@@ -28,3 +28,6 @@ prod.env
 # End-to-end test output
 /tests/e2e/out/
 /tests/e2e/.work/
+
+# backup.sh output (docs/backups.md)
+/backups/

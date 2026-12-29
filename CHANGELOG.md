@@ -162,6 +162,10 @@ git.
   Chrome: live calls, security headers, calls, chat, screen sharing, rejoin,
   phone interruptions, background blur).
 - Client builds use Node 22 (was Node 17, out of support).
+- `backup.sh` backs up the console's database and uploaded files (checked,
+  rotated, optionally copied to another host); `healthcheck.sh` checks the
+  site, services, LiveKit, certificate, disk and backups and alerts a chat
+  webhook. Both run from cron: docs/backups.md.
 - `deploy.sh` restarts the console and video chat apps on every deploy, so
   changes that only touch code, templates or the JS/CSS bundles are served.
 - `build.sh`, `deploy.sh`, `logs.sh` and `security-check.sh` read settings from
