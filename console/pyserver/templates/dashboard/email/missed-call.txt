@@ -1,9 +1,9 @@
-{% autoescape off %}Missed video call
+{% load i18n %}{% autoescape off %}{% translate "Missed video call" %}
 
-{{ name }} asked for a video call on {{ widget }}{% if site %} ({{ site }}){% endif %} at {{ when }}. {{ reason }}
+{% if site %}{% blocktranslate %}{{ name }} asked for a video call on {{ widget }} ({{ site }}) at {{ when }}.{% endblocktranslate %}{% else %}{% blocktranslate %}{{ name }} asked for a video call on {{ widget }} at {{ when }}.{% endblocktranslate %}{% endif %} {{ reason }}
 
-Get back to them:
-{% if contact %}{{ contact }}{% else %}(no contact details){% endif %}
+{% translate "Get back to them:" %}
+{% if contact %}{{ contact }}{% else %}{% translate "(no contact details)" %}{% endif %}
 
-All calls: {{ calls_url }}
+{% translate "All calls:" %} {{ calls_url }}
 {% endautoescape %}

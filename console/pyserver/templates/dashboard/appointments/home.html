@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Appointments{% endblock %}
-{% block page_title %}Appointments{% endblock %}
+{% block title %}{% translate "Appointments" %}{% endblock %}
+{% block page_title %}{% translate "Appointments" %}{% endblock %}
 
 {% block nav %}
   {% include "dashboard/nav_menu.html" with menu_selected='appointments' %}   
@@ -11,23 +11,23 @@
 {% block content %}
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/dashboard-appointments.png' %}">
-  <p class="fc top-header-block__text">Appointments</p>  
+  <p class="fc top-header-block__text">{% translate "Appointments" %}</p>  
 </div>
 
 <div class="flc widgets__top-header">
 
-  <p>Your appointments: {{ appointments_len }}</p>
+  <p>{% blocktranslate trimmed %}Your appointments: {{ appointments_len }}{% endblocktranslate %}</p>
 
 </div>
 {% include "messages.html" %}
 <div class="fcol widget-list appointment-list">
           <div class="flc widget-list__header appointment-list__header">
-            <div class="widget-list__field widget-list__field--id">ID</div>
-            <div class="fc widget-list__field widget-list__field--date">Date & Time</div>
-            <div class="fc widget-list__field widget-list__field--name">Name</div>
-            <div class="fc widget-list__field widget-list__field--email">E-mail</div>
-            <div class="fc widget-list__field widget-list__field--last-change">Videochat URL</div>
-            <div class="fc widget-list__field widget-list__field--status">Status</div>
+            <div class="widget-list__field widget-list__field--id">{% translate "ID" %}</div>
+            <div class="fc widget-list__field widget-list__field--date">{% translate "Date &amp; Time" %}</div>
+            <div class="fc widget-list__field widget-list__field--name">{% translate "Name" %}</div>
+            <div class="fc widget-list__field widget-list__field--email">{% translate "E-mail" %}</div>
+            <div class="fc widget-list__field widget-list__field--last-change">{% translate "Videochat URL" %}</div>
+            <div class="fc widget-list__field widget-list__field--status">{% translate "Status" %}</div>
             <div class="f1"></div>
           </div>
           <div class="fcol view-list__content call-list__content">
@@ -43,20 +43,20 @@
       aria-labelledby="my-dialog-title"
       aria-describedby="my-dialog-content">
       <div class="mdc-dialog__content" id="my-dialog-content">
-        Do you also want to free the time slot?
+        {% translate "Do you also want to free the time slot?" %}
       </div>
       <div class="mdc-dialog__actions">
         <button type="button" class="mdc-button mdc-dialog__button dialog__button dialog__button--cancel" data-mdc-dialog-action="cancel">
           <div class="mdc-button__ripple"></div>
-          <span class="mdc-button__label">Cancel</span>
+          <span class="mdc-button__label">{% translate "Cancel" %}</span>
         </button>
         <button type="button" class="mdc-button mdc-dialog__button dialog__button dialog__button--reject" data-mdc-dialog-action="reject">
           <div class="mdc-button__ripple"></div>
-          <span class="mdc-button__label">Reject</span>
+          <span class="mdc-button__label">{% translate "Reject" %}</span>
         </button>
         <button type="button" class="mdc-button mdc-dialog__button dialog__button dialog__button--confirm" data-mdc-dialog-action="reject-and-free">
           <div class="mdc-button__ripple"></div>
-          <span class="mdc-button__label">Reject and free</span>
+          <span class="mdc-button__label">{% translate "Reject and free" %}</span>
         </button>
       </div>
     </div>
@@ -72,16 +72,16 @@
       aria-labelledby="my-dialog-title"
       aria-describedby="my-dialog-content2">
       <div class="mdc-dialog__content" id="my-dialog-content2">
-        Do you want to delete the appointment?
+        {% translate "Do you want to delete the appointment?" %}
       </div>
       <div class="mdc-dialog__actions">
         <button type="button" class="mdc-button mdc-dialog__button dialog__button dialog__button--cancel" data-mdc-dialog-action="cancel">
           <div class="mdc-button__ripple"></div>
-          <span class="mdc-button__label">Cancel</span>
+          <span class="mdc-button__label">{% translate "Cancel" %}</span>
         </button>
         <button type="button" class="mdc-button mdc-dialog__button dialog__button dialog__button--reject" data-mdc-dialog-action="delete">
           <div class="mdc-button__ripple"></div>
-          <span class="mdc-button__label">Remove</span>
+          <span class="mdc-button__label">{% translate "Remove" %}</span>
         </button>
       </div>
     </div>

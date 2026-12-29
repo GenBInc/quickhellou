@@ -10,6 +10,8 @@ from django.conf import settings
 from django.utils.timezone import make_aware
 from django import forms
 from django.core.exceptions import ValidationError
+from django.utils import translation
+from django.utils.translation import gettext, gettext_lazy as _
 from django.core.validators import validate_email
 from accounts.models import User, Profile
 from dashboard.util.time import (
@@ -60,7 +62,7 @@ class EmailOrPhoneField(forms.CharField):
         if phone_regex.match(value):
             return True
         else:
-            raise ValidationError('Incorrect email or phone format.')
+            raise ValidationError(gettext('Incorrect email or phone format.'))
 
 
 class ProfileMetaForm(forms.Form):
@@ -82,7 +84,13 @@ class UserForm(forms.ModelForm):
 class ProfileForm(forms.ModelForm):
     class Meta:
         model = Profile
-        fields = ('full_name', 'thumbnail', 'timezone')
+        fields = ('full_name', 'thumbnail', 'timezone', 'language')
+
+    def clean_language(self):
+        language = self.cleaned_data.get('language') or ''
+        if language and language not in dict(settings.LANGUAGES):
+            raise ValidationError(_('Pick a language from the list.'))
+        return language
 
     def is_valid(self):
         valid = super(ProfileForm, self).is_valid()
@@ -91,7 +99,7 @@ class ProfileForm(forms.ModelForm):
             return valid
 
         if len(self.cleaned_data['full_name'].split(' ')) < 2:
-            self._errors['invalid_full_name'] = 'Enter valid full name.'
+            self._errors['invalid_full_name'] = gettext('Enter valid full name.')
             return False
         return True
 
@@ -100,6 +108,7 @@ class ProfileForm(forms.ModelForm):
         profile.full_name = full_name
         profile.user = user
         profile.timezone = self.cleaned_data['timezone']
+        profile.language = self.cleaned_data.get('language') or ''
         if commit:
             profile.save()
         return profile
@@ -127,6 +136,12 @@ class WidgetForm(forms.ModelForm):
     class Meta:
         model = Widget
         fields = ('name', 'url', 'lang', 'template', 'header', 'content')
+
+    def clean_lang(self):
+        lang = self.cleaned_data.get('lang')
+        if lang not in dict(Widget.LANG_CHOICES):
+            raise ValidationError(_('Pick a language from the list.'))
+        return lang
 
     def __init__(self, *args, client_board=None, **kwargs):
         super(WidgetForm, self).__init__(*args, **kwargs)
@@ -288,7 +303,6 @@ class CalendarForm(forms.Form):
                 working_hours: UserWorkingHours = UserWorkingHours.objects.create(
                     user=user, time=time)
                 working_hours_entries.append(working_hours)
-            UserWorkingHours.objects.abulk_create(working_hours_entries)
 
         # Save time interval
         user.time_interval = self.cleaned_data.get('time_interval')
@@ -375,6 +389,7 @@ class SendAppointmentReminderForm(forms.Form):
             caller.profile.phone,
             message_url(appointment.uuid),
             cancel_url(appointment.uuid),
+            language=appointment.language,
         )
 
 
@@ -460,10 +475,6 @@ class CommunicationForm(forms.ModelForm):
         if self.instance.caller:
             self.initial['client_username'] = self.instance.caller.profile.full_name
 
-    def clean(self):
-        cleaned_data = super().clean()
-        calendar_attachment = cleaned_data.get('calendar_attachment')
-        print('calendar_attachment', calendar_attachment)
 
     def save_all(self):
         """Saves appointment and related data.
@@ -517,19 +528,19 @@ class ContactInformationForm(forms.Form):
 
         zone = parse_timezone(timezone_str)
         if zone is None:
-            raise ValidationError('Unknown timezone.')
+            raise ValidationError(gettext('Unknown timezone.'))
         try:
             # The calendar shows the slots in the visitor's timezone.
             local = datetime.datetime.strptime(datetime_str, DATETIME_FORMAT)
         except ValueError:
-            raise ValidationError('Invalid date.')
+            raise ValidationError(gettext('Invalid date.'))
         schedule_datetime_utc = local.replace(tzinfo=zone).astimezone(TIMEZONE_UTC)
 
         if schedule_datetime_utc <= timezone.now():
-            raise ValidationError('This time has already passed. Please choose another one.')
+            raise ValidationError(gettext('This time has already passed. Please choose another one.'))
         operator = self.widget.last_editor if self.widget else None
         if operator is None or not is_working_hour(operator, schedule_datetime_utc):
-            raise ValidationError('This time is not available. Please choose another one.')
+            raise ValidationError(gettext('This time is not available. Please choose another one.'))
 
         cleaned_data['schedule_datetime_utc'] = schedule_datetime_utc
         return cleaned_data
@@ -590,6 +601,8 @@ class ContactInformationForm(forms.Form):
                 status=Communication.STATUS_PENDING,
                 widget=widget,
                 datetime=schedule_datetime_utc,
+                # The widget page's language: the visitor's emails use it.
+                language=translation.get_language() or '',
             )
 
             # Encode communication short URL for videochat room id.
@@ -614,4 +627,5 @@ class ContactInformationForm(forms.Form):
             datetime_str,
             message_url(appointment.uuid),
             cancel_url(appointment.uuid),
+            language=appointment.language,
         )

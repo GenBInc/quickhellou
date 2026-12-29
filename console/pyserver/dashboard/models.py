@@ -89,15 +89,19 @@ class WidgetTemplate(models.Model):
 
 class Widget(models.Model):
     """ Widget model. """
+    # The widget's language. 'auto': the visitor's browser language
+    # (accounts/middleware.py).
+    LANG_AUTO = 'auto'
     LANG_EN = 'en'
     LANG_ES = 'es'
     LANG_DE = 'de'
     LANG_PL = 'pl'
     LANG_CHOICES = (
+        (LANG_AUTO, _("Visitor's browser language")),
         (LANG_EN, 'English'),
-        (LANG_ES, 'Spanish'),
-        (LANG_DE, 'German'),
-        (LANG_PL, 'Polish'),
+        (LANG_PL, 'Polski'),
+        (LANG_DE, 'Deutsch'),
+        (LANG_ES, 'Español'),
     )
     id = models.AutoField(primary_key=True)
     name = models.CharField(
@@ -157,6 +161,8 @@ class Communication(models.Model):
     short_url = models.CharField(
         max_length=16, blank=True)
     uuid = models.UUIDField(default=uuid.uuid4, editable=False)
+    # The language the visitor booked in: their emails and pages use it.
+    language = models.CharField(max_length=8, blank=True, default='')
     active = models.BooleanField(default=True)
     status = models.SmallIntegerField(
         choices=STATUS_CHOICES,

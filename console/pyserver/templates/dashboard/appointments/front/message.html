@@ -1,14 +1,14 @@
 {% extends 'front/base.html' %}
-{% load static %}
+{% load static i18n %}
 {% load svg %}
 
-{% block title %}Send Appointment Message{% endblock %}
-{% block page_title %}Send Appointment Message{% endblock %}
+{% block title %}{% translate "Send Appointment Message" %}{% endblock %}
+{% block page_title %}{% translate "Send Appointment Message" %}{% endblock %}
 
 {% block content %}
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/dashboard-appointments.png' %}">
-  <p class="fc top-header-block__text">Send Message</p>  
+  <p class="fc top-header-block__text">{% translate "Send Message" %}</p>  
 </div>
 
 <form class="fcol f1 fc" action="{% url 'dashboard:send_appointment_message' appointment_uuid=appointment.uuid %}" method="post" novalidate>
@@ -18,13 +18,13 @@
     <br/>
     {% include "messages.html" %}
     <br/>
-    <p><b>Dear {{ username }},</b></p>
+    <p><b>{% blocktranslate trimmed %}Dear {{ username }},{% endblocktranslate %}</b></p>
     <br/>
   </div>
 
   <div class="frow flc info-content--status-icon">
     {% svg 'status-posted' %}
-    <p>Send a message regarding appointment that has been scheduled to <b>{{ appointment.datetime|date:"m/d/Y H:i" }}</b></p>
+    <p>{% blocktranslate trimmed with when=appointment.datetime|date:"m/d/Y H:i" %}Send a message regarding appointment that has been scheduled to <b>{{ when }}</b>{% endblocktranslate %}</p>
     <br/><br/>
   </div>
 
@@ -37,7 +37,7 @@
     <div class="mdc-notched-outline">
       <div class="mdc-notched-outline__leading"></div>
       <div class="mdc-notched-outline__notch">
-        <label for="message" class="mdc-floating-label ">Your Message</label>
+        <label for="message" class="mdc-floating-label ">{% translate "Your Message" %}</label>
       </div>
       <div class="mdc-notched-outline__trailing"></div>
     </div>    
@@ -45,6 +45,6 @@
   <div>
     <br/><br/>
   </div>
-  <input class="form__button form__submit form--dashboard__submit save__submit" type="submit" value="Send message">
+  <input class="form__button form__submit form--dashboard__submit save__submit" type="submit" value="{% translate "Send message" %}">
 </form>
 {% endblock %}

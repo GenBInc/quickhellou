@@ -1,7 +1,7 @@
-{% if widget.pk %}
+{% load i18n %}{% if widget.pk %}
   {% if widget.is_installed %}
-  <p class="install-status install-status--ok" title="The widget has loaded on {{ widget.url }}">Installed: seen on {{ widget.url }}</p>
+  <p class="install-status install-status--ok" title="{% blocktranslate trimmed with url=widget.url %}The widget has loaded on {{ url }}{% endblocktranslate %}">{% blocktranslate trimmed with url=widget.url %}Installed: seen on {{ url }}{% endblocktranslate %}</p>
   {% else %}
-  <p class="install-status install-status--pending" title="Shows as installed once the widget has loaded on {{ widget.url }}">Not seen on {{ widget.url }} yet: paste the code into your site, then open any page there</p>
+  <p class="install-status install-status--pending" title="{% blocktranslate trimmed with url=widget.url %}Shows as installed once the widget has loaded on {{ url }}{% endblocktranslate %}">{% blocktranslate trimmed with url=widget.url %}Not seen on {{ url }} yet: paste the code into your site, then open any page there{% endblocktranslate %}</p>
   {% endif %}
 {% endif %}

@@ -14,8 +14,9 @@ from django.http import (
     HttpResponse,
     HttpResponseBadRequest,
 )
-from django.utils import timezone
+from django.utils import timezone, translation
 from django.contrib import messages
+from django.utils.translation import gettext as _
 from django.core.mail import send_mail
 from django.http import Http404
 from django.shortcuts import get_object_or_404, render
@@ -304,7 +305,7 @@ def edit_widget_contact_form_view(
         # If there was an issue with email services, add error message
         if not email_sent:
             messages.error(
-                request, 'An error with sending emails has occured.')
+                request, _('An error with sending emails has occured.'))
 
     return render(request, 'embed/widget/contact_information_form.html', {
         'date': date_payload,
@@ -536,7 +537,8 @@ def widget_schedule_view(
                 communication.status = 2
             except:
                 communication = Communication.objects.create(caller=client_user, caller_name=client_name,
-                                                             client_board=widget.client_board, status=2, widget=widget)
+                                                             client_board=widget.client_board, status=2, widget=widget,
+                                                             language=translation.get_language() or '')
             communication.save()
 
             # TODO: check what is clientMessage and clientName
@@ -565,12 +567,12 @@ def widget_schedule_view(
                     send_email_notification(
                         subject, recipients, email_params, 'dashboard/email/widget-message-client.txt', 'dashboard/email/widget-message-client.html')
                 messages.success(
-                    request, "Thank You!")
+                    request, _("Thank You!"))
                 messages.success(
-                    request, "Message sent successfully.")
+                    request, _("Message sent successfully."))
             except Exception as e:
-                messages.error(request, "Error sending email.")
-                messages.error(request, "Please try again later.")
+                messages.error(request, _("Error sending email."))
+                messages.error(request, _("Please try again later."))
             # set success message
             form = WidgetScheduleForm()
     else:

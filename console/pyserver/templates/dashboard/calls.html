@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Calls{% endblock %}
-{% block page_title %}Calls{% endblock %}
+{% block title %}{% translate "Calls" %}{% endblock %}
+{% block page_title %}{% translate "Calls" %}{% endblock %}
 
 {% block nav %}
   {% include "dashboard/nav_menu.html" with menu_selected='calls' %}
@@ -11,30 +11,30 @@
 {% block content %}
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/call-request.svg' %}" alt="">
-  <p class="fc top-header-block__text">Calls</p>
+  <p class="fc top-header-block__text">{% translate "Calls" %}</p>
 </div>
 
 <div class="call-stats">
-  <p class="call-stats__item"><span class="call-stats__number">{{ week_total }}</span> calls in the last 7 days</p>
-  <p class="call-stats__item"><span class="call-stats__number">{{ week_answered }}</span> answered</p>
-  <p class="call-stats__item call-stats__item--unanswered"><span class="call-stats__number">{{ week_unanswered }}</span> not answered</p>
+  <p class="call-stats__item">{% blocktranslate trimmed %}<span class="call-stats__number">{{ week_total }}</span> calls in the last 7 days{% endblocktranslate %}</p>
+  <p class="call-stats__item">{% blocktranslate trimmed %}<span class="call-stats__number">{{ week_answered }}</span> answered{% endblocktranslate %}</p>
+  <p class="call-stats__item call-stats__item--unanswered">{% blocktranslate trimmed %}<span class="call-stats__number">{{ week_unanswered }}</span> not answered{% endblocktranslate %}</p>
 </div>
 
-<nav class="call-filter" aria-label="Show">
-  <a class="call-filter__link {% if show == 'all' %}call-filter__link--active{% endif %}" href="{% url 'dashboard:calls' %}">All calls</a>
-  <a class="call-filter__link {% if show == 'unanswered' %}call-filter__link--active{% endif %}" href="{% url 'dashboard:calls' %}?show=unanswered">Not answered</a>
+<nav class="call-filter" aria-label="{% translate "Show" %}">
+  <a class="call-filter__link {% if show == 'all' %}call-filter__link--active{% endif %}" href="{% url 'dashboard:calls' %}">{% translate "All calls" %}</a>
+  <a class="call-filter__link {% if show == 'unanswered' %}call-filter__link--active{% endif %}" href="{% url 'dashboard:calls' %}?show=unanswered">{% translate "Not answered" %}</a>
 </nav>
 
 {% if calls %}
 <table class="call-history">
   <thead>
     <tr>
-      <th scope="col">When</th>
-      <th scope="col">Visitor</th>
-      <th scope="col">Contact</th>
-      <th scope="col">Widget</th>
-      <th scope="col">Result</th>
-      <th scope="col">Waited</th>
+      <th scope="col">{% translate "When" %}</th>
+      <th scope="col">{% translate "Visitor" %}</th>
+      <th scope="col">{% translate "Contact" %}</th>
+      <th scope="col">{% translate "Widget" %}</th>
+      <th scope="col">{% translate "Result" %}</th>
+      <th scope="col">{% translate "Waited" %}</th>
     </tr>
   </thead>
   <tbody>
@@ -44,13 +44,13 @@
       <td>{{ call.name }}</td>
       <td>{% if call.contact %}{% if '@' in call.contact %}<a href="mailto:{{ call.contact }}">{{ call.contact }}</a>{% else %}<a href="tel:{{ call.contact }}">{{ call.contact }}</a>{% endif %}{% endif %}</td>
       <td>{{ call.widget }}</td>
-      <td><span class="call-history__result">{{ call.result }}</span>{% if call.answered_by %} by {{ call.answered_by }}{% endif %}</td>
-      <td>{% if call.waited is not None %}{{ call.waited }} s{% endif %}</td>
+      <td><span class="call-history__result">{{ call.result }}</span>{% if call.answered_by %} {% blocktranslate trimmed with name=call.answered_by %}by {{ name }}{% endblocktranslate %}{% endif %}</td>
+      <td>{% if call.waited is not None %}{% blocktranslate trimmed with seconds=call.waited %}{{ seconds }} s{% endblocktranslate %}{% endif %}</td>
     </tr>
     {% endfor %}
   </tbody>
 </table>
 {% else %}
-<p class="call-history__empty">{% if show == 'unanswered' %}No unanswered calls.{% else %}No video calls yet. Visitors call from the widget while you are Available.{% endif %}</p>
+<p class="call-history__empty">{% if show == 'unanswered' %}{% translate "No unanswered calls." %}{% else %}{% translate "No video calls yet. Visitors call from the widget while you are Available." %}{% endif %}</p>
 {% endif %}
 {% endblock %}

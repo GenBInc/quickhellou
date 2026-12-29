@@ -1,7 +1,7 @@
 \{% extends 'accounts/base.html' %}
-{% load static %} {% load svg %}
+{% load i18n static %} {% load svg %}
 
-{% block title %}QuickHellou | User Activation{% endblock %}
+{% block title %}QuickHellou | {% translate "User Activation" %}{% endblock %}
 
 {% block css %}
 <link rel="stylesheet" type="text/css" href="{% static 'css/accounts.css' %}" />
@@ -20,12 +20,12 @@
         {% svg "hellou-quick" %}
       </div>
       <div class="m-logo__description">
-        <p><span>user</span>&nbsp;activation</p>
+        <p>{% blocktranslate trimmed %}<span>user</span>&nbsp;activation{% endblocktranslate %}</p>
       </div>
     </div>
     <div class="frc">
       <div class="m-form form__container form--user-activation__container">
-        <p class="form__header">Please enter your password.</p>
+        <p class="form__header">{% translate "Please enter your password." %}</p>
         <form class="fcol site-form" action="{% url 'accounts:activate_user' uidb64=uidb64 token=token %}" method="post" novalidate>
           {% csrf_token %}
           {% if request.GET.next %}
@@ -45,7 +45,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="reset-password-input" class="mdc-floating-label form__text form--reset-password__text form__label form--reset-password__label">Password</label>
+                  <label for="reset-password-input" class="mdc-floating-label form__text form--reset-password__text form__label form--reset-password__label">{% translate "Password" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -59,14 +59,14 @@
               <div class="mdc-notched-outline">
               <div class="mdc-notched-outline__leading"></div>
               <div class="mdc-notched-outline__notch">
-                <label for="repeat-password-input" class="mdc-floating-label form__text form--reset-password__text form__label form--reset-password__label">Repeat Password</label>
+                <label for="repeat-password-input" class="mdc-floating-label form__text form--reset-password__text form__label form--reset-password__label">{% translate "Repeat Password" %}</label>
               </div>
               <div class="mdc-notched-outline__trailing"></div>
             </div>
             </div>
             <div class="m-form__space"></div>
           </div>
-          <input type="submit" class="m-form__button--reset-password form__submit form--reset-password__submit" value="Send">
+          <input type="submit" class="m-form__button--reset-password form__submit form--reset-password__submit" value="{% translate "Send" %}">
         </form>
       </div>
     </div>

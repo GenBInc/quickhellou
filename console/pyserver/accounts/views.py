@@ -17,7 +17,9 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 from django.template.loader import render_to_string
+from django.utils import translation
 from django.utils.encoding import force_bytes
+from django.utils.translation import gettext as _, gettext_noop
 from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django_ratelimit.decorators import ratelimit
 
@@ -76,12 +78,13 @@ def signup_view(
                 profile_form.cleaned_data['full_name'].strip(), user)
 
             # email notification
-            subject: str = 'QuickHellou - New User'
+            subject: str = gettext_noop('QuickHellou - New User')
             recipients: list[str] = [settings.ADMIN_EMAIL]
             email_params: dict = {'username': user.first_name, 'email': user.email, 'full_name': user.get_full_name,
                                   'phone': user.profile.phone, 'console_app_url': settings.CONSOLE_APP_URL}
             send_email_notification(subject, recipients, email_params,
-                                    'accounts/email/signup-admin.txt', 'accounts/email/signup-admin.html')
+                                    'accounts/email/signup-admin.txt', 'accounts/email/signup-admin.html',
+                                    language=settings.LANGUAGE_CODE)
             # send email to client user
             recipients: list[str] = [user.email]
             send_email_notification(subject, recipients, email_params,
@@ -89,10 +92,10 @@ def signup_view(
 
             # handle success action
             messages.success(
-                request, 'Your profile is created. You can log in now.')
+                request, _('Your profile is created. You can log in now.'))
             return redirect('accounts:login')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         user_form = UserForm()
         profile_form = ProfileForm()
@@ -188,17 +191,17 @@ def forgot_password_view(
             if user is not None and not is_console_operator(user):
                 user = None
             if user is not None:
-                subject = 'QuickHellou - Reset Your Password'
+                subject = gettext_noop('QuickHellou - Reset Your Password')
                 recipients = [receiver_email]
                 email_params = {
                     'username': user.first_name, 'console_app_url': settings.CONSOLE_APP_URL} | user_token_params(user)
                 send_email_notification(subject, recipients, email_params,
                                         'accounts/email/forgot-password.txt', 'accounts/email/forgot-password.html')
                 messages.success(
-                    request, 'We\'ve sent you instructions how to reset your password. Please check your email account.')
+                    request, _("We've sent you instructions how to reset your password. Please check your email account."))
             else:
                 messages.error(
-                    request, 'Account with given email address doesn\'t exist.')
+                    request, _("Account with given email address doesn't exist."))
     else:
         form = ForgotPasswordForm()
     return render(request, 'accounts/forgot-password.html', {'form': form})
@@ -247,7 +250,7 @@ def reset_password_view(
     user = get_user_from_token(uidb64, token)
     if user is None:
         messages.error(
-            request, 'This password reset link is invalid or has expired. Please request a new one.')
+            request, _('This password reset link is invalid or has expired. Please request a new one.'))
         return redirect('accounts:forgot-password')
     if request.method == 'POST':
         form: ResetPasswordForm = ResetPasswordForm(data=request.POST)
@@ -255,10 +258,10 @@ def reset_password_view(
             user.set_password(form.cleaned_data['new_password'])
             user.save()
             messages.success(
-                request, 'Your password is now set. You may log in with your new password.')
+                request, _('Your password is now set. You may log in with your new password.'))
             return redirect('accounts:login')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         form = ResetPasswordForm()
     return render(request, 'accounts/reset-password.html', context={
@@ -306,7 +309,7 @@ def activate_user_view(
     user = get_user_from_token(uidb64, token)
     if user is None or user.is_password_set:
         messages.error(
-            request, 'This activation link is invalid, expired or already used.')
+            request, _('This activation link is invalid, expired or already used.'))
         return redirect('accounts:login')
     if request.method == 'POST':
         form = ResetPasswordForm(data=request.POST)
@@ -315,7 +318,7 @@ def activate_user_view(
             user.is_password_set = True
             user.save()
             messages.success(
-                request, 'Your account has been activated. You may log in now.')
+                request, _('Your account has been activated. You may log in now.'))
             return redirect('accounts:login')
     else:
         form = ResetPasswordForm()
@@ -332,10 +335,16 @@ def send_email_notification(
     recipients: list[str],
     email_params: dict,
     text_template_url: str,
-    html_template_url: str
+    html_template_url: str,
+    language: str | None = None
 ) -> int:
-    message_plain: str = render_to_string(text_template_url, email_params)
-    message_html: str = render_to_string(html_template_url, email_params)
+    """Sends an account email. |subject| is an untranslated msgid
+    (gettext_noop); subject and body are in |language|, by default the
+    active one (the visitor's)."""
+    with translation.override(language or translation.get_language()):
+        subject = _(subject)
+        message_plain: str = render_to_string(text_template_url, email_params)
+        message_html: str = render_to_string(html_template_url, email_params)
     return send_mail(
         subject,
         message_plain,

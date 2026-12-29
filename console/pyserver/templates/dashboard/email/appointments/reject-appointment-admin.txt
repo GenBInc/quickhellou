@@ -1,6 +1,6 @@
-You've rejected the appointment.
+{% load i18n %}{% translate "You've rejected the appointment." %}
 
-Email: {{ email }}
-Message: {{ message }}
-Appointment Date: {{ datetime }}
-Videochat Link URL: {{ videochat_url }}
+{% translate "Email:" %} {{ email }}
+{% translate "Message:" %} {{ message }}
+{% translate "Appointment Date:" %} {{ datetime }}
+{% translate "Videochat Link URL:" %} {{ videochat_url }}

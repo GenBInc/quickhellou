@@ -1,5 +1,5 @@
-<div class="qh-widget-ext__contact-form-body contact-details active">
-  {% include "embed/widget/header.html" with label="Add Your Contact Information" sublabel="To Book Your Appointemnt!" closerClass="widget-closer--contact-information" %}
+{% load i18n %}<div class="qh-widget-ext__contact-form-body contact-details active">
+  {% include "embed/widget/header.html" with label=_("Add Your Contact Information") sublabel=_("To Book Your Appointemnt!") closerClass="widget-closer--contact-information" %}
 
   <div class="loader-wrap">
     <div class="loader"></div>
@@ -16,7 +16,7 @@
           <input name="datetime" type="hidden" value="{{ date.datetime }}" />
           <input
             name="name"
-            placeholder="Your Name"
+            placeholder="{% translate "Your Name" %}"
             class="widget-extension__input"
             value="{{ form.name.value }}"
           />
@@ -26,7 +26,7 @@
           <input
             name="email_address"
             class="widget-extension__input"
-            placeholder="Email address"
+            placeholder="{% translate "Email address" %}"
             value="{{ form.email_address.value }}"
           />
         </div>
@@ -35,7 +35,7 @@
           <input
             name="phone_number"
             class="widget-extension__input"
-            placeholder="Phone Number (optional)"
+            placeholder="{% translate "Phone Number (optional)" %}"
             value="{{ form.phone_number.value }}"
           />
         </div>
@@ -44,7 +44,7 @@
           <textarea
             name="message"
             class="widget-extension__input"
-            placeholder="Message (optional)"
+            placeholder="{% translate "Message (optional)" %}"
           >{{ form.message.value }}</textarea>
         </div>
       </div>
@@ -59,17 +59,17 @@
           <div
             class="qh-widget__change-date-time_link contact-information__button--back"
             style="color:{{ background_color }}"
-          >Change</div>
+          >{% translate "Change" %}</div>
         </div>
       </div>
     </div>
 
     <div class="frc widget-extension__controls">
-      {% include "embed/widget/button-back.html" with label="Back" id="contact-information" class="contact-information__button--back" %}
+      {% include "embed/widget/button-back.html" with label=_("Back") id="contact-information" class="contact-information__button--back" %}
       <div class="df df-f1 f1">
         <p>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</p>
       </div>
-      {% include "embed/widget/button-next.html" with label="Confirm Booking" class="contact-information__button--submit" %}
+      {% include "embed/widget/button-next.html" with label=_("Confirm Booking") class="contact-information__button--submit" %}
     </div>
     {% include "embed/widget/footer.html" %}
   </div>

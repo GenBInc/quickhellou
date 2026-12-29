@@ -1,22 +1,22 @@
-<div class="qh_widget-closer qh_widget-closer--active-operator qh_widget-closer--active-operator-form">
+{% load i18n %}<div class="qh_widget-closer qh_widget-closer--active-operator qh_widget-closer--active-operator-form">
   <svg class="widget-closer__image" height="24px" viewBox="0 0 24 24" width="24px" fill="#ffffff">
     <path d="M0 0h24v24H0V0z" fill="none" opacity=".87"/>
     <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z"/>
   </svg>
 </div>
-<p class="active-form__subtext el-group qh_tight">Before opening chat session, I need some info from you. <span>Thank You!</span></p>
+<p class="active-form__subtext el-group qh_tight">{% translate "Before opening chat session, I need some info from you." %} <span>{% translate "Thank You!" %}</span></p>
 <!-- active operator form body -->
 <div class="f1 fcol qh_active-user-form__body qh_tight">
   <div class="fcol widget-extension__form-group">
-    <input name="name" placeholder="Your Name" class="widget-extension__input qh_active-user-form__input">
+    <input name="name" placeholder="{% translate "Your Name" %}" class="widget-extension__input qh_active-user-form__input">
   </div>
   <div class="fcol widget-extension__form-group">
-    <input name="email_or_phone" class="widget-extension__input qh_active-user-form__input" placeholder="Email or phone number">
+    <input name="email_or_phone" class="widget-extension__input qh_active-user-form__input" placeholder="{% translate "Email or phone number" %}">
   </div>
 </div>
 <div class="flc widget-extension__button widget-extension__button--video-call pre">
   <div class="fc f1">
-    <p>Start Video Chat</p>
+    <p>{% translate "Start Video Chat" %}</p>
   </div>
   <div>
     <svg class="widget-extension__send-icon" x="0px" y="0px" viewBox="-18 -18 50 50">

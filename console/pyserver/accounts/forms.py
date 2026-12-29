@@ -1,6 +1,7 @@
 from django import forms
 from django.core.validators import validate_email
 from django.core.exceptions import ValidationError
+from django.utils.translation import gettext as _
 from django.shortcuts import redirect
 from django.contrib.auth import (
     login,
@@ -20,11 +21,11 @@ class UserAuthorizationForm(forms.Form):
         cleaned_data = super().clean()
         username = cleaned_data.get('username')
         if not username:
-            self.add_error('username', 'E-mail is required.')
+            self.add_error('username', _('E-mail is required.'))
 
         password = cleaned_data.get('password')
         if not password:
-            self.add_error('password', 'Password is required.')
+            self.add_error('password', _('Password is required.'))
 
         if not password or not username:
             return
@@ -33,14 +34,14 @@ class UserAuthorizationForm(forms.Form):
             validate_email(username)
             user: User = User.objects.filter(email__iexact=username).first()
             if user and not user.is_active:
-                self.add_error('username', 'Account is inactive.')
+                self.add_error('username', _('Account is inactive.'))
         except ValidationError:
-            self.add_error('username', 'Username or password is invalid.')
+            self.add_error('username', _('Username or password is invalid.'))
 
     def login(self, request):
         user = self.get_user()
         if user is None:
-            self.add_error('username', 'Username or password is invalid.')
+            self.add_error('username', _('Username or password is invalid.'))
             return False
 
         password: str = self.cleaned_data.get('password')
@@ -51,7 +52,7 @@ class UserAuthorizationForm(forms.Form):
             return user.is_authenticated
         if not user:
             self.add_error('username', 
-                'Username or password is invalid.')
+                _('Username or password is invalid.'))
         return False
 
     def get_user(self):
@@ -73,7 +74,7 @@ class ProfileMetaForm(forms.Form):
             return valid
 
         if self.cleaned_data['password'] != self.cleaned_data['confirm_password']:
-            self.add_error('password', 'Passwords don\'t match.')
+            self.add_error('password', _("Passwords don't match."))
             return False
 
 
@@ -109,7 +110,7 @@ class ProfileForm(forms.ModelForm):
             return valid
 
         if len(self.cleaned_data['full_name'].split(" ")) < 2:
-            self._errors["invalid_full_name"] = 'Enter valid full name.'
+            self._errors["invalid_full_name"] = _('Enter valid full name.')
             return False
         return True
 
@@ -142,17 +143,17 @@ class ProfileThumbnailForm(forms.ModelForm):
     def clean_thumbnail(self):
         thumbnail = self.cleaned_data.get('thumbnail')
         if not thumbnail or not hasattr(thumbnail, 'read'):
-            raise ValidationError('Please choose an image.')
+            raise ValidationError(_('Please choose an image.'))
         if thumbnail.size > THUMBNAIL_MAX_BYTES:
-            raise ValidationError('The image must be smaller than 2 MB.')
+            raise ValidationError(_('The image must be smaller than 2 MB.'))
         extension = thumbnail.name.rsplit('.', 1)[-1].lower() if '.' in thumbnail.name else ''
         signatures = THUMBNAIL_SIGNATURES.get(extension)
         if signatures is None:
-            raise ValidationError('Use a PNG, JPEG, GIF or WebP image.')
+            raise ValidationError(_('Use a PNG, JPEG, GIF or WebP image.'))
         head = thumbnail.read(12)
         thumbnail.seek(0)
         if not head.startswith(signatures) or (extension == 'webp' and head[8:12] != b'WEBP'):
-            raise ValidationError('The file is not a valid image.')
+            raise ValidationError(_('The file is not a valid image.'))
         return thumbnail
 
 
@@ -170,7 +171,7 @@ class ResetPasswordForm(forms.Form):
             return valid
 
         if self.cleaned_data['new_password'] != self.cleaned_data['repeat_new_password']:
-            self.add_error('new_password', 'Passwords don\'t match.')
+            self.add_error('new_password', _("Passwords don't match."))
             return False
         return True
 
@@ -187,7 +188,7 @@ class WidgetForm(forms.ModelForm):
         cleaned_data = super().clean()
         template: str = cleaned_data.get('template')
         if not template:
-            self.add_error('template', 'Please select a template.')
+            self.add_error('template', _('Please select a template.'))
 
     def save(
         self,

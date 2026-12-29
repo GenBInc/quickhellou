@@ -1,14 +1,14 @@
-<div id="qh_s_frame" class="window widget--schedule">
+{% load i18n %}<div id="qh_s_frame" class="window widget--schedule">
   <div
     class="flt fcol qh widget__content widget--schedule__content"
     style="background-color:{{ background_color }}"
   >
-    {% include "embed/widget/header.html" with label="Select a Date & Time" sublabel="To Schedule Free Consultation!" %}
+    {% include "embed/widget/header.html" with label=_("Select a Date & Time") sublabel=_("To Schedule Free Consultation!") %}
 
     {# shown while an operator is online (LiveCallView.js) #}
-    <button type="button" class="qh-live-strip" hidden>
+    <button type="button" class="qh-live-strip" data-who="{% translate "{name} is" %}" hidden>
       <span class="qh-live-strip__dot" aria-hidden="true"></span>
-      <span><span class="qh-live-strip__who">We are</span> online: <strong>video call now</strong></span>
+      <span>{% blocktranslate trimmed %}<span class="qh-live-strip__who">We are</span> online: <strong>video call now</strong>{% endblocktranslate %}</span>
     </button>
 
     <div class="widget--schedule__datetime-controls">
@@ -16,7 +16,7 @@
     </div>
     <div class="frc widget-extension__controls">
       <div class="fc">
-        {% include "embed/widget/button-next.html" with label="Schedule Free Consultation" class="widget-extension__button--send-schedule disabled"%}
+        {% include "embed/widget/button-next.html" with label=_("Schedule Free Consultation") class="widget-extension__button--send-schedule disabled"%}
       </div>
     </div>
 

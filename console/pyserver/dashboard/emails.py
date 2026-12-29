@@ -2,6 +2,8 @@ from typing import Any
 from django.conf import settings
 from django.template.loader import render_to_string
 from django.core.mail import EmailMultiAlternatives
+from django.utils import translation
+from django.utils.translation import gettext as _, gettext_noop
 from dashboard.models import (
     Communication,
 )
@@ -46,11 +48,12 @@ def send_appointment_reminder(
     client_phone_number: str,
     message_url: str,
     cancel_url: str,
-    email_subject: str = 'QuickHellou - Appointment Reminder',
+    email_subject: str = gettext_noop('QuickHellou - Appointment Reminder'),
     email_template: str = 'dashboard/email/appointments/reminders/reminder',
     appointment: Communication = None,
+    language: str = None,
 ):
-    """Sends appointment reminder.
+    """Sends appointment reminder, in the language the visitor booked in.
 
     Args:
         appointment_url (str): the appointment URL
@@ -83,13 +86,13 @@ def send_appointment_reminder(
     if appointment is not None:
         email_params.update(calendar_context(appointment))
 
-    # send message notification to admin
     send_email_notification(
         email_subject,
         recipients,
         email_params,
         '{}.txt'.format(email_template),
         '{}.html'.format(email_template),
+        language=language if language is not None else appointment_language(appointment),
     )
 
 
@@ -113,7 +116,7 @@ def send_one_day_appointment_reminder(
         client_phone_number,
         message_url,
         cancel_url,
-        'QuickHellou - One day to your appointment left',
+        gettext_noop('QuickHellou - One day to your appointment left'),
         'dashboard/email/appointments/reminders/one-day',
         appointment,
     )
@@ -139,7 +142,7 @@ def send_one_hour_appointment_reminder(
         client_phone_number,
         message_url,
         cancel_url,
-        'QuickHellou - One hour to your appointment left',
+        gettext_noop('QuickHellou - One hour to your appointment left'),
         'dashboard/email/appointments/reminders/one-hour',
         appointment,
     )
@@ -152,7 +155,7 @@ def send_appointment_message(
     client_phone_number: str,
     client_message: str,
 ):
-    subject: str = 'QuickHellou - Appointment Message'
+    subject: str = gettext_noop('QuickHellou - Appointment Message')
     recipients: list[str] = [settings.ADMIN_EMAIL]
 
     console_app_url: str = settings.CONSOLE_APP_URL
@@ -207,6 +210,7 @@ def send_activation_appointment_notifications(
             videochat_url,
             message_url,
             cancel_url,
+            appointment,
         )
 
 
@@ -235,7 +239,7 @@ def send_accept_appointment_notifications(
     Returns:
         int: 1 if success
     """
-    subject: str = 'QuickHellou - Appointment Accepted'
+    subject: str = gettext_noop('QuickHellou - Appointment Accepted')
     recipients: list[str] = [settings.ADMIN_EMAIL]
     attachments: list = []
 
@@ -274,6 +278,7 @@ def send_accept_appointment_notifications(
         'dashboard/email/appointments/accept-appointment-client.txt',
         'dashboard/email/appointments/accept-appointment-client.html',
         attachments,
+        language=appointment_language(appointment),
     )
 
 
@@ -285,6 +290,7 @@ def send_reject_appointment_notifications(
     videochat_url: str,
     message_url: str,
     cancel_url: str,
+    appointment: Communication = None,
 ) -> int:
     """Sends reject appointment notification.
 
@@ -298,7 +304,7 @@ def send_reject_appointment_notifications(
     Returns:
         int: 1 if success
     """
-    subject: str = 'QuickHellou - Appointment Rejected'
+    subject: str = gettext_noop('QuickHellou - Appointment Rejected')
     recipients: list[str] = [settings.ADMIN_EMAIL]
 
     console_app_url: str = settings.CONSOLE_APP_URL
@@ -331,7 +337,8 @@ def send_reject_appointment_notifications(
         recipients,
         email_params,
         'dashboard/email/appointments/reject-appointment-client.txt',
-        'dashboard/email/appointments/reject-appointment-client.html'
+        'dashboard/email/appointments/reject-appointment-client.html',
+        language=appointment_language(appointment),
     )
 
 
@@ -343,9 +350,10 @@ def send_create_appointment_notifications(
     datetime: str,
     message_url: str,
     cancel_url: str,
+    language: str = '',
 ) -> int:
     # Send message
-    subject: str = 'QuickHellou - New Appointment'
+    subject: str = gettext_noop('QuickHellou - New Appointment')
     recipients: list[str] = [settings.ADMIN_EMAIL]
     # If email address is empty prevent sending email
     console_app_url: str = settings.CONSOLE_APP_URL
@@ -377,35 +385,50 @@ def send_create_appointment_notifications(
         recipients,
         email_params,
         'dashboard/email/appointments/create-appointment-client.txt',
-        'dashboard/email/appointments/create-appointment-client.html'
+        'dashboard/email/appointments/create-appointment-client.html',
+        language=language,
     )
 
 
+def appointment_language(appointment: Communication = None) -> str:
+    """The language the visitor booked |appointment| in ('' if unknown)."""
+    return getattr(appointment, 'language', '') or ''
+
+
 def send_email_notification(
-    subject: str,
+    subject,
     recipients: list,
     email_params: dict[str, Any],
     text_template_url: str,
     html_template_url: str,
     attachments: list = None,
+    language: str = None,
 ) -> int:
     """
     Sends email notification.
 
     Args:
-        subject (str): the email subject
+        subject (str or callable): the email subject, an English msgid
+            (gettext_noop) translated here, or a function returning the
+            translated subject (called in |language|)
         recipients (list): the recipient list 
         email_params (dict[str, Any]): the email params
         text_template_url (str): the text template URL
         html_template_url (str): the HTML template URL
         attachments (list): (filename, content, mimetype) tuples
+        language (str): the recipient's language; empty: LANGUAGE_CODE
 
     Returns:
         int: success
     """
-    message_plain: str = render_to_string(text_template_url, email_params)
-    message_html: str = render_to_string(html_template_url, email_params)
-    message = EmailMultiAlternatives(subject, message_plain, settings.ADMIN_EMAIL, recipients)
+    codes = {code for code, _name in settings.LANGUAGES}
+    language = language if language in codes else settings.LANGUAGE_CODE
+    with translation.override(language):
+        subject_text: str = subject() if callable(subject) else _(subject)
+        message_plain: str = render_to_string(text_template_url, email_params)
+        message_html: str = render_to_string(html_template_url, email_params)
+    message = EmailMultiAlternatives(subject_text, message_plain, settings.ADMIN_EMAIL, recipients)
+    message.extra_headers['Content-Language'] = language
     message.attach_alternative(message_html, 'text/html')
     for filename, content, mimetype in attachments or ():
         message.attach(filename, content, mimetype)

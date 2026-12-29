@@ -1,0 +1,36 @@
+// Language switcher (templates/language_form.html), small and in the
+// surrounding text colour.
+.language-form {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 12px;
+}
+
+.language-form__select {
+  padding: 4px 24px 4px 8px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23888' stroke-width='1.5'/%3E%3C/svg%3E") no-repeat right 8px center;
+  color: inherit;
+  font: inherit;
+  font-size: .8rem;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.language-form__select option {
+  color: #1a1a2e;
+  background: #fff;
+}
+
+.language-form__submit {
+  font-size: .8rem;
+}
+
+.language-form--page {
+  display: flex;
+  justify-content: center;
+  margin: 24px auto;
+}

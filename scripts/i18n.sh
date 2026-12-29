@@ -28,13 +28,19 @@ run() { # app dir, commands
 langs_args=""
 for l in $LANGS; do langs_args="$langs_args -l $l"; done
 
+catalogs() { # app dir, label, makemessages ignores
+  local dir="$1" label="$2" ignores="$3"
+  mkdir -p "$dir/locale"
+  if [ "$MODE" = "update" ]; then
+    run "$dir" "django-admin makemessages $langs_args --no-obsolete --no-location $ignores &&
+      django-admin compilemessages $ignores"
+  else
+    run "$dir" "django-admin compilemessages $ignores"
+  fi
+  echo "$label: $(ls "$dir"/locale/*/LC_MESSAGES/django.mo | wc -l) catalogs compiled"
+}
+
 # The video chat: templates/ and videochat/ (static/ holds built bundles).
-dir=videochat/pyserver
-mkdir -p "$dir/locale"
-if [ "$MODE" = "update" ]; then
-  run "$dir" "django-admin makemessages $langs_args --no-obsolete --no-location --ignore 'static/*' --ignore 'api/*' &&
-    django-admin compilemessages --ignore 'static/*'"
-else
-  run "$dir" "django-admin compilemessages --ignore 'static/*'"
-fi
-echo "video chat: $(ls "$dir"/locale/*/LC_MESSAGES/django.mo | wc -l) catalogs compiled"
+catalogs videochat/pyserver "video chat" "--ignore 'static/*' --ignore 'api/*'"
+# The console: templates/ and the apps (static/ and media/ are not code).
+catalogs console/pyserver console "--ignore 'static/*' --ignore 'media/*'"

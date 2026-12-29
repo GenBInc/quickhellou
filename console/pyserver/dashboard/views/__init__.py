@@ -13,6 +13,7 @@ from django.http import (
 )
 from django.utils.timezone import make_aware, is_aware
 from django.contrib import messages
+from django.utils.translation import gettext as _
 from django.contrib.auth.decorators import login_required, permission_required
 from django.http import Http404
 from django.shortcuts import redirect, render, get_object_or_404
@@ -143,7 +144,7 @@ def appointment_edit_view(
         if form.is_valid():
             form.save_all()
             messages.success(
-                request, 'Appointment has been saved.')
+                request, _('Appointment has been saved.'))
             return redirect('dashboard:appointments')
     return render(request, 'dashboard/appointments/edit.html', {
         'form': form,
@@ -176,7 +177,7 @@ def communication_session_edit_view(
                 communication.save()
         instance.save()
         messages.success(
-            request, 'Communication session has been saved.')
+            request, _('Communication session has been saved.'))
     return render(request, 'dashboard/communication_session_edit.html', {
         'session': instance,
         'client_user': instance.communication.caller,
@@ -199,11 +200,11 @@ def change_appointment_status(
         form.set_status(status)
         if status == Communication.STATUS_OPEN:
             messages.success(
-                request, 'Appointment has been accepted.')
+                request, _('Appointment has been accepted.'))
 
         if status == Communication.STATUS_REJECTED:
             messages.error(
-                request, 'Appointment has been rejected.')
+                request, _('Appointment has been rejected.'))
 
     return redirect('dashboard:appointments')
 
@@ -293,7 +294,7 @@ def send_appointment_reminder(
         form.send_reminder(appointment)
 
     messages.success(
-        request, 'Reminder has been sent.')
+        request, _('Reminder has been sent.'))
 
     com_sessions: list[CommunicationSession] = appointment.communicationsession_set.all()
 
@@ -330,7 +331,7 @@ def send_appointment_message(
     if form.is_valid():
         form.add_message(appointment)
         messages.success(
-            request, 'Message has been sent.')
+            request, _('Message has been sent.'))
 
     return render(request, 'dashboard/appointments/front/message.html', {
         'username': appointment.caller.profile.full_name,
@@ -412,10 +413,10 @@ def widget_create_view(
             for assignee in assignees_form.cleaned_data['assignee']:
                 instance.assignees.add(assignee)
             messages.success(
-                request, 'New widget has been created.')
+                request, _('New widget has been created.'))
             return redirect('dashboard:widgets')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         form = WidgetForm()
         assignees_form = AssigneesForm(
@@ -458,10 +459,10 @@ def widget_edit_view(
             for assignee in assignees_form.cleaned_data['assignee']:
                 instance.assignees.add(assignee)
             messages.success(
-                request, 'Widget has been saved.')
+                request, _('Widget has been saved.'))
             return redirect('dashboard:widgets')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         form = WidgetForm()
         assignees_form = AssigneesForm(
@@ -500,7 +501,7 @@ def save_calendar(
     if form.is_valid():
         form.save_all(user)
         messages.success(
-            request, 'Working hours have been saved.')
+            request, _('Working hours have been saved.'))
 
     return render(request, 'dashboard/calendar/view.html', get_calendar_view_parameters(user) | {
         'user': user,
@@ -534,10 +535,10 @@ def widget_template_create_view(
         if form.is_valid():
             instance = form.save(request.user)
             messages.success(
-                request, 'Widget template has been created.')
+                request, _('Widget template has been created.'))
             return redirect('dashboard:templates')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         form = WidgetTemplateForm()
     return render(request, 'dashboard/widget_template_create.html', {
@@ -563,10 +564,10 @@ def widget_template_edit_view(
         if form.is_valid():
             form.save(request.user)
             messages.success(
-                request, 'Widget template has been saved.')
+                request, _('Widget template has been saved.'))
             return redirect('dashboard:templates')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         form = WidgetTemplateForm()
     return render(request, 'dashboard/widget_template_edit.html', {
@@ -593,7 +594,7 @@ def widget_template_del_icon_view(
         widget_template.icon = "/images/logo.svg"
         widget_template.save()
         messages.success(
-            request, 'Widget template icon cleared.')
+            request, _('Widget template icon cleared.'))
         return redirect('/dashboard/widgets/template/edit/{}'.format(widget_template_id))
     else:
         form = WidgetTemplateForm()
@@ -615,7 +616,7 @@ def widget_template_delete(
     widget_template.active = False
     widget_template.save()
     messages.success(
-        request, 'Template has been deleted.')
+        request, _('Template has been deleted.'))
     return redirect('dashboard:templates')
 
 
@@ -639,7 +640,7 @@ def appointment_delete(
     appointment.active = False
     appointment.save()
     messages.success(
-        request, 'Appointment has been deleted.')
+        request, _('Appointment has been deleted.'))
     return redirect('dashboard:appointments')
 
 
@@ -653,7 +654,7 @@ def widget_delete(
     widget.active = False
     widget.save()
     messages.success(
-        request, 'Widget has been deleted.')
+        request, _('Widget has been deleted.'))
     return redirect('dashboard:widgets')
 
 
@@ -667,7 +668,7 @@ def widget_pause(
     widget.paused = True
     widget.save()
     messages.success(
-        request, 'Widget has been paused.')
+        request, _('Widget has been paused.'))
     return redirect('dashboard:widgets')
 
 
@@ -681,7 +682,7 @@ def widget_unpause(
     widget.paused = False
     widget.save()
     messages.success(
-        request, 'Widget has been activated.')
+        request, _('Widget has been activated.'))
     return redirect('dashboard:widgets')
 
 
@@ -874,10 +875,10 @@ def client_user_edit_view(
                 client_user.widget_user.add(widget)
             # Set message.
             messages.success(
-                request, 'User has been updated.')
+                request, _('User has been updated.'))
             return redirect('dashboard:team')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         user_form = UserForm()
         profile_form = ProfileForm(instance=client_user.profile)
@@ -889,7 +890,8 @@ def client_user_edit_view(
         'user_form': user_form,
         'profile_form': profile_form,
         'profile_meta_form': profile_meta_form,
-        'timezones': settings.TIMEZONES
+        'timezones': settings.TIMEZONES,
+        'languages': settings.LANGUAGES,
     })
 
 
@@ -932,10 +934,10 @@ def client_user_create_view(
                                     'accounts/email/client-activation.txt', 'accounts/email/client-activation.html')
 
             messages.success(
-                request, 'User has been created.')
+                request, _('User has been created.'))
             return redirect('dashboard:team')
         else:
-            messages.error(request, 'Please correct the errors below.')
+            messages.error(request, _('Please correct the errors below.'))
     else:
         user_form = UserForm()
         profile_form = ProfileForm()
@@ -945,7 +947,8 @@ def client_user_create_view(
         'user_form': user_form,
         'profile_form': profile_form,
         'profile_meta_form': profile_meta_form,
-        'timezones': settings.TIMEZONES
+        'timezones': settings.TIMEZONES,
+        'languages': settings.LANGUAGES,
     })
 
 
@@ -959,7 +962,7 @@ def user_delete(
     user.is_active = False
     user.save()
     messages.success(
-        request, "User has been deleted.")
+        request, _("User has been deleted."))
     return redirect('dashboard:team')
 
 
@@ -974,7 +977,7 @@ def user_deactivate(
     profile.available = False
     profile.save()
     messages.success(
-        request, "User has been deactivated.")
+        request, _("User has been deactivated."))
     return redirect('dashboard:team')
 
 
@@ -989,7 +992,7 @@ def user_activate(
     profile.available = True
     profile.save()
     messages.success(
-        request, 'User has been activated.')
+        request, _('User has been activated.'))
     return redirect('dashboard:team')
 
 

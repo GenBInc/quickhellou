@@ -95,7 +95,7 @@ export class LiveCallView {
     })
     const strip = this.strip.querySelector('.qh-live-strip__who')
     if (strip && name) {
-      strip.textContent = `${name} is`
+      strip.textContent = (this.strip.dataset.who || '{name} is').replace('{name}', name)
     }
   }
 
@@ -150,7 +150,8 @@ export class LiveCallView {
     const name = this.form.elements.name.value.trim()
     const contact = this.form.elements.email_or_phone.value.trim()
     if (!name || !contact) {
-      this.error.textContent = 'Please fill in your name and an email or phone number.'
+      this.error.textContent =
+        this.error.dataset.missing || 'Please fill in your name and an email or phone number.'
       return
     }
     this.error.textContent = ''
@@ -163,13 +164,15 @@ export class LiveCallView {
         this.setStage('ringing')
         this.pollCall()
       } else if (reply.status === 'invalid') {
-        this.error.textContent = 'Please check your email or phone number.'
+        this.error.textContent =
+          this.error.dataset.invalid || 'Please check your email or phone number.'
       } else {
         this.showOnline(false, '')
         this.showEnded('')
       }
     } catch (e) {
-      this.error.textContent = 'Something went wrong, please try again.'
+      this.error.textContent =
+        this.error.dataset.failed || 'Something went wrong, please try again.'
     } finally {
       this.form.querySelector('button').disabled = false
     }

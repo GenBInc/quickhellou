@@ -32,7 +32,8 @@ from django.core.cache import cache
 from django.db import connection, transaction
 from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, render
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.translation import gettext as _, gettext_lazy, ngettext
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_GET, require_POST
 from django_ratelimit.decorators import ratelimit
@@ -156,11 +157,13 @@ def _notify_unanswered(session_pk: int):
 
 def _unanswered_reason(session: CommunicationSession) -> str:
     if session.status == CommunicationSession.STATUS_REJECTED:
-        return 'Everyone online declined it.'
+        return _('Everyone online declined it.')
     if session.status == CommunicationSession.STATUS_CANCELLED:
-        waited = int((session.close_time - session.creation_time).total_seconds())
-        return 'They stopped waiting after {} seconds.'.format(max(waited, 1))
-    return 'Nobody accepted it within {} seconds.'.format(RING_SECONDS)
+        waited = max(int((session.close_time - session.creation_time).total_seconds()), 1)
+        return ngettext('They stopped waiting after %(count)d second.',
+                        'They stopped waiting after %(count)d seconds.', waited) % {'count': waited}
+    return ngettext('Nobody accepted it within %(count)d second.',
+                    'Nobody accepted it within %(count)d seconds.', RING_SECONDS) % {'count': RING_SECONDS}
 
 
 def _local_time(user: User, when) -> str:
@@ -186,22 +189,26 @@ def send_unanswered_call_email(session_pk: int) -> int:
     for operator in call_operators(widget):
         if not operator.email or settings.FAKE_EMAIL_DOMAIN in operator.email:
             continue
-        params = {
-            'name': communication.caller_name or 'A visitor',
-            'contact': contact,
-            'contact_is_email': '@' in contact,
-            'widget': widget.name if widget else '',
-            'site': widget.url if widget else '',
-            'when': _local_time(operator, session.creation_time),
-            'reason': _unanswered_reason(session),
-            'calls_url': '{}/dashboard/calls/'.format(settings.CONSOLE_APP_URL),
-            'console_app_url': settings.CONSOLE_APP_URL,
-        }
+        language = getattr(getattr(operator, 'profile', None), 'language', '') or settings.LANGUAGE_CODE
+        # The texts worked out here are in the operator's language too.
+        with translation.override(language):
+            params = {
+                'name': communication.caller_name or _('A visitor'),
+                'contact': contact,
+                'contact_is_email': '@' in contact,
+                'widget': widget.name if widget else '',
+                'site': widget.url if widget else '',
+                'when': _local_time(operator, session.creation_time),
+                'reason': _unanswered_reason(session),
+                'calls_url': '{}/dashboard/calls/'.format(settings.CONSOLE_APP_URL),
+                'console_app_url': settings.CONSOLE_APP_URL,
+            }
         try:
             sent += send_email_notification(
-                'QuickHellou - Missed video call from {}'.format(params['name']),
+                lambda name=params['name']: _('QuickHellou - Missed video call from %(name)s') % {'name': name},
                 [operator.email], params,
-                'dashboard/email/missed-call.txt', 'dashboard/email/missed-call.html')
+                'dashboard/email/missed-call.txt', 'dashboard/email/missed-call.html',
+                language=language)
         except Exception:
             logger.exception('Missed call email to operator %s failed', operator.pk)
     return sent
@@ -268,7 +275,7 @@ def widget_call(request: HttpRequest, widget_uuid) -> JsonResponse:
         communication = Communication.objects.create(
             client_board=widget.client_board, widget=widget, caller=visitor,
             caller_name=name, datetime=timezone.now(), status=Communication.STATUS_OPEN,
-            reminders=False)
+            reminders=False, language=translation.get_language() or '')
         session = CommunicationSession.objects.create(
             communication=communication, type=CommunicationSession.TYPE_VIDEO_CALL,
             status=CommunicationSession.STATUS_CREATED)
@@ -427,12 +434,12 @@ def call_decline(request: HttpRequest, call_uuid) -> JsonResponse:
 # Call history --------------------------------------------------------------
 
 RESULT_LABELS = {
-    CommunicationSession.STATUS_CREATED: 'Ringing',
-    CommunicationSession.STATUS_ACCEPTED: 'Answered',
-    CommunicationSession.STATUS_MISSED: 'Missed',
-    CommunicationSession.STATUS_REJECTED: 'Declined',
-    CommunicationSession.STATUS_CANCELLED: 'Gave up',
-    CommunicationSession.STATUS_COMPLETED: 'Answered',
+    CommunicationSession.STATUS_CREATED: gettext_lazy('Ringing'),
+    CommunicationSession.STATUS_ACCEPTED: gettext_lazy('Answered'),
+    CommunicationSession.STATUS_MISSED: gettext_lazy('Missed'),
+    CommunicationSession.STATUS_REJECTED: gettext_lazy('Declined'),
+    CommunicationSession.STATUS_CANCELLED: gettext_lazy('Gave up'),
+    CommunicationSession.STATUS_COMPLETED: gettext_lazy('Answered'),
 }
 
 

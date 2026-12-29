@@ -1,29 +1,29 @@
 {% extends 'dashboard/base.html' %}
-{% load static %}
+{% load static i18n %}
 
-{% block title %}Edit Appointment Session{% endblock %}
-{% block page_title %}Edit Appointment Session{% endblock %}
+{% block title %}{% translate "Edit Appointment Session" %}{% endblock %}
+{% block page_title %}{% translate "Edit Appointment Session" %}{% endblock %}
 
 {% block nav %}
 <nav class="fcol mdc-list aside__navi-list">
   <a class="aside__navi-item" href="{% url 'dashboard:home' %}">
-    Dashboard
+    {% translate "Dashboard" %}
   </a>
   <a class="aside__navi-item aside__navi-item--activated" href="{% url 'dashboard:appointments' %}">
-    Appointments
+    {% translate "Appointments" %}
   </a>
   <a class="aside__navi-item" href="{% url 'dashboard:calendar' %}">
-    Calendar
+    {% translate "Calendar" %}
   </a>
   {% if user.is_default_admin %}
   <a class="aside__navi-item" href="{% url 'dashboard:widgets' %}">
-    Widgets<span></span>
+    {% translate "Widgets" %}<span></span>
   </a>
   <a class="aside__navi-item" href="{% url 'dashboard:templates' %}">
-    Templates
+    {% translate "Templates" %}
   </a>
   <a class="aside__navi-item" href="{% url 'dashboard:team' %}">
-    Team<span></span>
+    {% translate "Team" %}<span></span>
   </a>
   {% endif %}
 </nav>
@@ -36,7 +36,7 @@
     <div class="fcol">
       
       <div class="form__field--upper widget form--settings__form-container form-container">
-        <p class="form__header">Session information</p>
+        <p class="form__header">{% translate "Session information" %}</p>
         <form class="fcol site-form form--profile" 
         action="{% url 'dashboard:communication_session_edit' session_id=session.id %}" method="post"
           novalidate enctype="multipart/form-data">
@@ -53,7 +53,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Customer Name</label>
+                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Customer Name" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -66,7 +66,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Email Address</label>
+                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Email Address" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -80,7 +80,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Phone Number</label>
+                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Phone Number" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -93,7 +93,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">URL</label>
+                  <label for="assistant-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "URL" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -105,7 +105,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="type-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Type</label>
+                  <label for="type-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Type" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -118,7 +118,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="type-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">User Rating</label>
+                  <label for="type-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "User Rating" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -134,7 +134,7 @@
                 <span class="mdc-notched-outline">
                   <span class="mdc-notched-outline__leading"></span>
                   <span class="mdc-notched-outline__notch">
-                    <span id="outlined-select-label" class="mdc-floating-label">Status</span>
+                    <span id="outlined-select-label" class="mdc-floating-label">{% translate "Status" %}</span>
                   </span>
                   <span class="mdc-notched-outline__trailing"></span>
                 </span>
@@ -185,7 +185,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="content-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Message</label>
+                  <label for="content-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Message" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -197,11 +197,11 @@
           <div class="fc">
             <div class="flc form__ui">
               <div>
-                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="Save">
+                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="{% translate "Save" %}">
               </div>
               <div>
                 <a href="{% url 'dashboard:appointment_edit' appointment_id=session.communication.id %}">
-                  <input type="button" class="form__button" value="Back">
+                  <input type="button" class="form__button" value="{% translate "Back" %}">
                 </a>
               </div>
             </div>

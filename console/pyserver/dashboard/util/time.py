@@ -18,6 +18,7 @@ from accounts.models import (
 )
 from django.utils.timezone import make_aware
 from django.utils import timezone
+from django.utils.translation import ngettext
 
 TIMEZONE_UTC = ZoneInfo('UTC')
 
@@ -336,9 +337,20 @@ def time_left_verbose(datetime_to: datetime) -> str:
         datetime_to (datetime): end date time 
 
     Returns:
-        str: the time diff verbose
+        str: e.g. '2 hours, 5 minutes', in the active language
     """
-    return time_left_delta(datetime_to).__str__().split('.')[0]
+    left: timedelta = time_left_delta(datetime_to)
+    minutes: int = max(int(left.total_seconds() // 60), 0)
+    days, minutes = divmod(minutes, 24 * 60)
+    hours, minutes = divmod(minutes, 60)
+    parts: list[str] = []
+    if days:
+        parts.append(ngettext('%(count)d day', '%(count)d days', days) % {'count': days})
+    if hours:
+        parts.append(ngettext('%(count)d hour', '%(count)d hours', hours) % {'count': hours})
+    if minutes or not parts:
+        parts.append(ngettext('%(count)d minute', '%(count)d minutes', minutes) % {'count': minutes})
+    return ', '.join(parts)
 
 
 def collect_time_ranges(

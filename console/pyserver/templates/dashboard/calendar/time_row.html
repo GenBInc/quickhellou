@@ -1,4 +1,4 @@
-{% load dashboard_extras %} {% load static %} {% if additional %}
+{% load dashboard_extras %} {% load static i18n %} {% if additional %}
 {{ form_field.errors }}
 <div
 class="df df-f1 flc time-row time-row--additional{% if form_field.value is None %} hidden{% endif %}"
@@ -56,7 +56,7 @@ data-index="{{ index }}"
     </div>
 
     <div class="fc calendar_to_between">
-      <p>to</p>
+      <p>{% translate "to" %}</p>
     </div>
 
     <div class="flc calendar-time">
@@ -98,7 +98,7 @@ data-index="{{ index }}"
       <a
         class="fc df-f1 calendar__button--delete-time-slot team__list-link list-link--delete delete-calendar-row"
         data-id="{{ day_id }}"
-        aria-label="Delete"
+        aria-label="{% translate "Delete" %}"
         data-microtip-position="bottom"
         data-role="tooltip"
       >

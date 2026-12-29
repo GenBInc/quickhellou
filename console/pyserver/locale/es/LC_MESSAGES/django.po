@@ -1,0 +1,1483 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-29 13:34+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=n == 1 ? 0 : n != 0 && n % 1000000 == 0 ? "
+"1 : 2;\n"
+
+msgid "E-mail is required."
+msgstr "El correo electrónico es obligatorio."
+
+msgid "Password is required."
+msgstr "La contraseña es obligatoria."
+
+msgid "Account is inactive."
+msgstr "La cuenta está inactiva."
+
+msgid "Username or password is invalid."
+msgstr "El usuario o la contraseña no son válidos."
+
+msgid "Passwords don't match."
+msgstr "Las contraseñas no coinciden."
+
+msgid "Enter valid full name."
+msgstr "Introduce un nombre completo válido."
+
+msgid "Please choose an image."
+msgstr "Elige una imagen."
+
+msgid "The image must be smaller than 2 MB."
+msgstr "La imagen debe ocupar menos de 2 MB."
+
+msgid "Use a PNG, JPEG, GIF or WebP image."
+msgstr "Usa una imagen PNG, JPEG, GIF o WebP."
+
+msgid "The file is not a valid image."
+msgstr "El archivo no es una imagen válida."
+
+msgid "Please select a template."
+msgstr "Selecciona una plantilla."
+
+msgid "email address"
+msgstr "dirección de correo electrónico"
+
+msgid "No contact information."
+msgstr "No hay información de contacto."
+
+msgid "QuickHellou - New User"
+msgstr "QuickHellou - Nuevo usuario"
+
+msgid "Your profile is created. You can log in now."
+msgstr "Tu perfil se ha creado. Ya puedes iniciar sesión."
+
+msgid "Please correct the errors below."
+msgstr "Corrige los errores indicados abajo."
+
+msgid "QuickHellou - Reset Your Password"
+msgstr "QuickHellou - Restablece tu contraseña"
+
+msgid ""
+"We've sent you instructions how to reset your password. Please check your "
+"email account."
+msgstr "Te hemos enviado instrucciones para restablecer tu contraseña. Revisa tu correo electrónico."
+
+msgid "Account with given email address doesn't exist."
+msgstr "No existe ninguna cuenta con esa dirección de correo electrónico."
+
+msgid ""
+"This password reset link is invalid or has expired. Please request a new one."
+msgstr "Este enlace para restablecer la contraseña no es válido o ha caducado. Solicita uno nuevo."
+
+msgid "Your password is now set. You may log in with your new password."
+msgstr "Tu contraseña ya está configurada. Puedes iniciar sesión con tu nueva contraseña."
+
+msgid "This activation link is invalid, expired or already used."
+msgstr "Este enlace de activación no es válido, ha caducado o ya se ha usado."
+
+msgid "Your account has been activated. You may log in now."
+msgstr "Tu cuenta se ha activado. Ya puedes iniciar sesión."
+
+msgid "QuickHellou - Appointment Reminder"
+msgstr "QuickHellou - Recordatorio de cita"
+
+msgid "QuickHellou - One day to your appointment left"
+msgstr "QuickHellou - Queda un día para tu cita"
+
+msgid "QuickHellou - One hour to your appointment left"
+msgstr "QuickHellou - Queda una hora para tu cita"
+
+msgid "QuickHellou - Appointment Message"
+msgstr "QuickHellou - Mensaje sobre la cita"
+
+msgid "QuickHellou - Appointment Accepted"
+msgstr "QuickHellou - Cita aceptada"
+
+msgid "QuickHellou - Appointment Rejected"
+msgstr "QuickHellou - Cita rechazada"
+
+msgid "QuickHellou - New Appointment"
+msgstr "QuickHellou - Nueva cita"
+
+msgid "Incorrect email or phone format."
+msgstr "Formato de correo electrónico o teléfono incorrecto."
+
+msgid "Pick a language from the list."
+msgstr "Elige un idioma de la lista."
+
+msgid "Unknown timezone."
+msgstr "Zona horaria desconocida."
+
+msgid "Invalid date."
+msgstr "Fecha no válida."
+
+msgid "This time has already passed. Please choose another one."
+msgstr "Esta hora ya ha pasado. Elige otra."
+
+msgid "This time is not available. Please choose another one."
+msgstr "Esta hora no está disponible. Elige otra."
+
+msgid "Everyone online declined it."
+msgstr "Todos los que estaban conectados la rechazaron."
+
+#, python-format
+msgid "They stopped waiting after %(count)d second."
+msgid_plural "They stopped waiting after %(count)d seconds."
+msgstr[0] "Dejó de esperar tras %(count)d segundo."
+msgstr[1] "Dejó de esperar tras %(count)d segundos."
+
+#, python-format
+msgid "Nobody accepted it within %(count)d second."
+msgid_plural "Nobody accepted it within %(count)d seconds."
+msgstr[0] "Nadie la aceptó en %(count)d segundo."
+msgstr[1] "Nadie la aceptó en %(count)d segundos."
+
+msgid "A visitor"
+msgstr "Un visitante"
+
+#, python-format
+msgid "QuickHellou - Missed video call from %(name)s"
+msgstr "QuickHellou - Videollamada perdida de %(name)s"
+
+msgid "Ringing"
+msgstr "Sonando"
+
+msgid "Answered"
+msgstr "Respondida"
+
+msgid "Missed"
+msgstr "Perdida"
+
+msgid "Declined"
+msgstr "Rechazada"
+
+msgid "Gave up"
+msgstr "Abandonada"
+
+msgid "The domain name cannot be composed of more than 255 characters."
+msgstr "El nombre de dominio no puede tener más de 255 caracteres."
+
+#, python-format
+msgid "The label '%(label)s' is too long (maximum is 63 characters)."
+msgstr "La etiqueta «%(label)s» es demasiado larga (máximo 63 caracteres)."
+
+#, python-format
+msgid "Unallowed characters in label '%(label)s'."
+msgstr "Caracteres no permitidos en la etiqueta «%(label)s»."
+
+msgid "Visitor's browser language"
+msgstr "Idioma del navegador del visitante"
+
+msgid "Video call (Quick Hellou)"
+msgstr "Videollamada (Quick Hellou)"
+
+#, python-format
+msgid "Join the video call: %(link)s"
+msgstr "Únete a la videollamada: %(link)s"
+
+#, python-format
+msgid "%(count)d day"
+msgid_plural "%(count)d days"
+msgstr[0] "%(count)d día"
+msgstr[1] "%(count)d días"
+
+#, python-format
+msgid "%(count)d hour"
+msgid_plural "%(count)d hours"
+msgstr[0] "%(count)d hora"
+msgstr[1] "%(count)d horas"
+
+#, python-format
+msgid "%(count)d minute"
+msgid_plural "%(count)d minutes"
+msgstr[0] "%(count)d minuto"
+msgstr[1] "%(count)d minutos"
+
+msgid "Both the start and end dates are equal."
+msgstr "Las fechas de inicio y fin son iguales."
+
+msgid "The end date is earlier than the start date."
+msgstr "La fecha de fin es anterior a la fecha de inicio."
+
+msgid "Appointment has been saved."
+msgstr "La cita se ha guardado."
+
+msgid "Communication session has been saved."
+msgstr "La sesión de comunicación se ha guardado."
+
+msgid "Appointment has been accepted."
+msgstr "La cita se ha aceptado."
+
+msgid "Appointment has been rejected."
+msgstr "La cita se ha rechazado."
+
+msgid "Reminder has been sent."
+msgstr "El recordatorio se ha enviado."
+
+msgid "Message has been sent."
+msgstr "El mensaje se ha enviado."
+
+msgid "New widget has been created."
+msgstr "Se ha creado un nuevo widget."
+
+msgid "Widget has been saved."
+msgstr "El widget se ha guardado."
+
+msgid "Working hours have been saved."
+msgstr "El horario laboral se ha guardado."
+
+msgid "Widget template has been created."
+msgstr "Se ha creado la plantilla de widget."
+
+msgid "Widget template has been saved."
+msgstr "La plantilla de widget se ha guardado."
+
+msgid "Widget template icon cleared."
+msgstr "Se ha quitado el icono de la plantilla de widget."
+
+msgid "Template has been deleted."
+msgstr "La plantilla se ha eliminado."
+
+msgid "Appointment has been deleted."
+msgstr "La cita se ha eliminado."
+
+msgid "Widget has been deleted."
+msgstr "El widget se ha eliminado."
+
+msgid "Widget has been paused."
+msgstr "El widget se ha pausado."
+
+msgid "Widget has been activated."
+msgstr "El widget se ha activado."
+
+msgid "User has been updated."
+msgstr "El usuario se ha actualizado."
+
+msgid "User has been created."
+msgstr "El usuario se ha creado."
+
+msgid "User has been deleted."
+msgstr "El usuario se ha eliminado."
+
+msgid "User has been deactivated."
+msgstr "El usuario se ha desactivado."
+
+msgid "User has been activated."
+msgstr "El usuario se ha activado."
+
+msgid "An error with sending emails has occured."
+msgstr "Se ha producido un error al enviar los correos electrónicos."
+
+msgid "Thank You!"
+msgstr "¡Gracias!"
+
+msgid "Message sent successfully."
+msgstr "Mensaje enviado correctamente."
+
+msgid "Error sending email."
+msgstr "Error al enviar el correo electrónico."
+
+msgid "Please try again later."
+msgstr "Inténtalo de nuevo más tarde."
+
+msgid "User Activation"
+msgstr "Activación de usuario"
+
+msgid "<span>user</span>&nbsp;activation"
+msgstr "<span>activación</span>&nbsp;de usuario"
+
+msgid "Please enter your password."
+msgstr "Introduce tu contraseña."
+
+msgid "Password"
+msgstr "Contraseña"
+
+msgid "Repeat Password"
+msgstr "Repetir contraseña"
+
+msgid "Send"
+msgstr "Enviar"
+
+#, python-format
+msgid "Hello <strong>%(username)s</strong>,"
+msgstr "Hola, <strong>%(username)s</strong>:"
+
+#, python-format
+msgid ""
+"An account has been created in the <a href=\"%(console_app_url)s\"></a> "
+"service."
+msgstr "Se ha creado una cuenta en el servicio <a href=\"%(console_app_url)s\"></a>."
+
+#, python-format
+msgid ""
+"In order to active an account, please go to the <a "
+"href=\"%(console_app_url)s/activate/%(uidb64)s/%(token)s/\"> login page</a>."
+msgstr "Para activar la cuenta, ve a la <a href=\"%(console_app_url)s/activate/%(uidb64)s/%(token)s/\"> página de inicio de sesión</a>."
+
+#, python-format
+msgid "<a href=\"%(console_app_url)s\">QuickHellou</a> Team"
+msgstr "Equipo de <a href=\"%(console_app_url)s\">QuickHellou</a>"
+
+#, python-format
+msgid "Hello %(username)s,"
+msgstr "Hola, %(username)s:"
+
+msgid "An account has been created in the qhellou.com service."
+msgstr "Se ha creado una cuenta en el servicio qhellou.com."
+
+#, python-format
+msgid ""
+"In order to active an account, please go to the %(console_app_url)s/activate/"
+"%(uidb64)s/%(token)s/ page."
+msgstr "Para activar la cuenta, ve a la página %(console_app_url)s/activate/%(uidb64)s/%(token)s/."
+
+msgid "QuickHellou Team"
+msgstr "Equipo de QuickHellou"
+
+#, python-format
+msgid ""
+"In order to reset your passsword please go to the <a "
+"href=\"%(console_app_url)s/reset-password/%(uidb64)s/%(token)s/\">page</a> "
+"and follow the instruction included in that page."
+msgstr "Para restablecer tu contraseña, ve a esta <a href=\"%(console_app_url)s/reset-password/%(uidb64)s/%(token)s/\">página</a> y sigue las instrucciones que encontrarás en ella."
+
+#, python-format
+msgid ""
+"Please go to the %(console_app_url)s/reset-password/%(uidb64)s/%(token)s/ "
+"page and follow the instruction included in that page."
+msgstr "Ve a la página %(console_app_url)s/reset-password/%(uidb64)s/%(token)s/ y sigue las instrucciones que encontrarás en ella."
+
+msgid "New user has registered:"
+msgstr "Se ha registrado un nuevo usuario:"
+
+msgid "Email:"
+msgstr "Correo electrónico:"
+
+msgid "Full Name:"
+msgstr "Nombre completo:"
+
+msgid "Phone:"
+msgstr "Teléfono:"
+
+msgid "URL:"
+msgstr "URL:"
+
+msgid "CallPage URL:"
+msgstr "URL de CallPage:"
+
+#, python-format
+msgid "You've registered to the <a href=\"%(console_app_url)s\"></a> service."
+msgstr "Te has registrado en el servicio <a href=\"%(console_app_url)s\"></a>."
+
+#, python-format
+msgid ""
+"In order to log in please go to the <a href=\"%(console_app_url)s/login/\"> "
+"login page</a>."
+msgstr "Para iniciar sesión, ve a la <a href=\"%(console_app_url)s/login/\"> página de inicio de sesión</a>."
+
+#, python-format
+msgid ""
+"You've set this <a href=\"%(url)s\">URL address</a> as your default widget "
+"domain."
+msgstr "Has configurado esta <a href=\"%(url)s\">dirección URL</a> como dominio predeterminado de tu widget."
+
+#, python-format
+msgid ""
+"Please install the code on your <a href=\"%(url)s\">page</a> and manage you "
+"widget in the <a href=\"%(console_app_url)s/dashboard\">console admin.</a>"
+msgstr "Instala el código en tu <a href=\"%(url)s\">página</a> y gestiona tu widget en el <a href=\"%(console_app_url)s/dashboard\">panel de administración.</a>"
+
+msgid "You've registered to the qhellou.com service."
+msgstr "Te has registrado en el servicio qhellou.com."
+
+#, python-format
+msgid ""
+"In order to log in please go to the %(console_app_url)s/accounts/login/ page."
+msgstr "Para iniciar sesión, ve a la página %(console_app_url)s/accounts/login/."
+
+msgid "Forgot password"
+msgstr "Contraseña olvidada"
+
+msgid "<span>forgot</span>&nbsp;password?"
+msgstr "<span>¿olvidaste</span>&nbsp;tu contraseña?"
+
+msgid ""
+"Please enter your email and we'll send you back the instructions how to "
+"reset your password."
+msgstr "Introduce tu correo electrónico y te enviaremos las instrucciones para restablecer tu contraseña."
+
+msgid "Your e-mail"
+msgstr "Tu correo electrónico"
+
+msgid "Login"
+msgstr "Iniciar sesión"
+
+msgid "<span>login in</span>&nbsp;to your accounts"
+msgstr "<span>inicia sesión</span>&nbsp;en tu cuenta"
+
+msgid "E-mail"
+msgstr "Correo electrónico"
+
+msgid "Log In"
+msgstr "Iniciar sesión"
+
+msgid "Sign Up"
+msgstr "Registrarse"
+
+msgid "Forgot Password?"
+msgstr "¿Olvidaste tu contraseña?"
+
+msgid "Reset Password"
+msgstr "Restablecer contraseña"
+
+msgid "<span>reset</span>&nbsp;password"
+msgstr "<span>restablecer</span>&nbsp;contraseña"
+
+msgid "New password"
+msgstr "Nueva contraseña"
+
+msgid "Repeat new password"
+msgstr "Repite la nueva contraseña"
+
+msgid "<span>sign up</span>&nbsp;to start your widget"
+msgstr "<span>regístrate</span>&nbsp;para activar tu widget"
+
+msgid "Please enter your profile details"
+msgstr "Introduce los datos de tu perfil"
+
+msgid "Full name"
+msgstr "Nombre completo"
+
+msgid "Confirm password"
+msgstr "Confirmar contraseña"
+
+msgid "Create a FREE account"
+msgstr "Crea una cuenta GRATIS"
+
+msgid "Have an account? Sign In"
+msgstr "¿Ya tienes una cuenta? Inicia sesión"
+
+msgid "Home"
+msgstr "Inicio"
+
+msgid "Delete"
+msgstr "Eliminar"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
+"related objects, but your account doesn't have permission to delete the "
+"following types of objects:"
+msgstr "Eliminar %(object_name)s «%(escaped_object)s» provocaría la eliminación de objetos relacionados, pero tu cuenta no tiene permiso para eliminar los siguientes tipos de objetos:"
+
+#, python-format
+msgid ""
+"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
+"following protected related objects:"
+msgstr "Eliminar %(object_name)s «%(escaped_object)s» requeriría eliminar los siguientes objetos relacionados protegidos:"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
+"All of the following related items will be deleted:"
+msgstr "¿Seguro que quieres eliminar %(object_name)s «%(escaped_object)s»? Se eliminarán todos los siguientes elementos relacionados:"
+
+msgid "Yes, I'm sure"
+msgstr "Sí, estoy seguro"
+
+msgid "No, take me back"
+msgstr "No, volver atrás"
+
+msgid "Delete multiple objects"
+msgstr "Eliminar varios objetos"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would result in deleting related "
+"objects, but your account doesn't have permission to delete the following "
+"types of objects:"
+msgstr "Eliminar los %(objects_name)s seleccionados provocaría la eliminación de objetos relacionados, pero tu cuenta no tiene permiso para eliminar los siguientes tipos de objetos:"
+
+#, python-format
+msgid ""
+"Deleting the selected %(objects_name)s would require deleting the following "
+"protected related objects:"
+msgstr "Eliminar los %(objects_name)s seleccionados requeriría eliminar los siguientes objetos relacionados protegidos:"
+
+#, python-format
+msgid ""
+"Are you sure you want to delete the selected %(objects_name)s? All of the "
+"following objects and their related items will be deleted:"
+msgstr "¿Seguro que quieres eliminar los %(objects_name)s seleccionados? Se eliminarán todos los siguientes objetos y sus elementos relacionados:"
+
+msgid "Django Administration"
+msgstr "Administración de Django"
+
+msgid "Documentation"
+msgstr "Documentación"
+
+msgid "Change password"
+msgstr "Cambiar contraseña"
+
+msgid "Log out"
+msgstr "Cerrar sesión"
+
+msgid "Open"
+msgstr "Abrir"
+
+#, python-format
+msgid ""
+"\n"
+"                There is a django CMS upgrade available. You are using: "
+"%(version)s, new version is: %(latest)s.\n"
+"                %(release_link_before)sRead the release notes."
+"%(release_link_after)s\n"
+"            "
+msgstr "\n                Hay una actualización de django CMS disponible. Estás usando: %(version)s, la nueva versión es: %(latest)s.\n                %(release_link_before)sLee las notas de la versión.%(release_link_after)s\n            "
+
+msgid "Django site admin"
+msgstr "Administración del sitio Django"
+
+msgid "Edit Appointment"
+msgstr "Editar cita"
+
+msgid "Appointment Details"
+msgstr "Detalles de la cita"
+
+msgid "Scheduled Date & Time:"
+msgstr "Fecha y hora programadas:"
+
+msgid "Send Reminder"
+msgstr "Enviar recordatorio"
+
+msgid ""
+"Send automatic reminders (one before a day and one before an hour before the "
+"scheduled date)"
+msgstr "Enviar recordatorios automáticos (uno un día antes y otro una hora antes de la fecha programada)"
+
+msgid "Client Name"
+msgstr "Nombre del cliente"
+
+msgid "E-mail Address"
+msgstr "Dirección de correo electrónico"
+
+msgid "Phone Number"
+msgstr "Número de teléfono"
+
+msgid "Status"
+msgstr "Estado"
+
+msgid "Calendar Attachment"
+msgstr "Archivo de calendario adjunto"
+
+msgid "Select a calendar file."
+msgstr "Selecciona un archivo de calendario."
+
+msgid "Browse File"
+msgstr "Buscar archivo"
+
+msgid "Log"
+msgstr "Historial"
+
+#, python-format
+msgid "%(status)s by <i>%(name)s</i> on %(when)s"
+msgstr "%(status)s por <i>%(name)s</i> el %(when)s"
+
+msgid "No logs found."
+msgstr "No hay registros."
+
+msgid "Update"
+msgstr "Actualizar"
+
+msgid "Back"
+msgstr "Volver"
+
+msgid "Cancel Appointment"
+msgstr "Cancelar cita"
+
+#, python-format
+msgid "Dear %(username)s,"
+msgstr "Hola, %(username)s:"
+
+#, python-format
+msgid "Your appointment scheduled to <b>%(when)s</b> has been cancelled."
+msgstr "Tu cita programada para <b>%(when)s</b> se ha cancelado."
+
+#, python-format
+msgid "Do you want to cancel your appointment scheduled to <b>%(when)s</b>?"
+msgstr "¿Quieres cancelar tu cita programada para <b>%(when)s</b>?"
+
+msgid "Cancel appointment"
+msgstr "Cancelar cita"
+
+msgid "Send Appointment Message"
+msgstr "Enviar mensaje sobre la cita"
+
+msgid "Send Message"
+msgstr "Enviar mensaje"
+
+#, python-format
+msgid ""
+"Send a message regarding appointment that has been scheduled to <b>%(when)s</"
+"b>"
+msgstr "Envía un mensaje sobre la cita programada para <b>%(when)s</b>"
+
+msgid "Your Message"
+msgstr "Tu mensaje"
+
+msgid "Send message"
+msgstr "Enviar mensaje"
+
+msgid "Appointments"
+msgstr "Citas"
+
+#, python-format
+msgid "Your appointments: %(appointments_len)s"
+msgstr "Tus citas: %(appointments_len)s"
+
+msgid "ID"
+msgstr "ID"
+
+msgid "Date &amp; Time"
+msgstr "Fecha y hora"
+
+msgid "Name"
+msgstr "Nombre"
+
+msgid "Videochat URL"
+msgstr "URL del videochat"
+
+msgid "Do you also want to free the time slot?"
+msgstr "¿Quieres liberar también la franja horaria?"
+
+msgid "Cancel"
+msgstr "Cancelar"
+
+msgid "Reject"
+msgstr "Rechazar"
+
+msgid "Reject and free"
+msgstr "Rechazar y liberar"
+
+msgid "Do you want to delete the appointment?"
+msgstr "¿Quieres eliminar la cita?"
+
+msgid "Remove"
+msgstr "Eliminar"
+
+msgid "Accept"
+msgstr "Aceptar"
+
+msgid "Open Chat"
+msgstr "Abrir chat"
+
+msgid "Edit"
+msgstr "Editar"
+
+msgid "No appointments."
+msgstr "No hay citas."
+
+msgid "Dashboard"
+msgstr "Panel"
+
+msgid "Take video calls from your website widgets"
+msgstr "Recibe videollamadas de los widgets de tu sitio web"
+
+msgid "Away"
+msgstr "Ausente"
+
+msgid "Logout"
+msgstr "Cerrar sesión"
+
+msgid "Incoming calls"
+msgstr "Llamadas entrantes"
+
+msgid "Available"
+msgstr "Disponible"
+
+msgid "You take video calls from your website widgets. Click to go away."
+msgstr "Recibes videollamadas de los widgets de tu sitio web. Haz clic para ausentarte."
+
+msgid "Click to take video calls from your website widgets."
+msgstr "Haz clic para recibir videollamadas de los widgets de tu sitio web."
+
+msgid "just now"
+msgstr "ahora mismo"
+
+#, python-brace-format
+msgid "waiting {seconds} s"
+msgstr "esperando {seconds} s"
+
+#, python-brace-format
+msgid "Incoming video call from {name}"
+msgstr "Videollamada entrante de {name}"
+
+msgid "Incoming video call"
+msgstr "Videollamada entrante"
+
+msgid "Decline"
+msgstr "Rechazar"
+
+msgid "You took the call"
+msgstr "Has atendido la llamada"
+
+msgid "A colleague took the call"
+msgstr "Un compañero ha atendido la llamada"
+
+msgid "The caller hung up"
+msgstr "La persona que llamaba ha colgado"
+
+msgid "The call was missed"
+msgstr "La llamada se ha perdido"
+
+msgid "The call could not be taken"
+msgstr "No se ha podido atender la llamada"
+
+#, python-brace-format
+msgid "Incoming call - {title}"
+msgstr "Llamada entrante - {title}"
+
+msgid "Non Working Day"
+msgstr "Día no laborable"
+
+msgid "Add Time Slot"
+msgstr "Añadir franja horaria"
+
+msgid "to"
+msgstr "a"
+
+msgid "Calendar"
+msgstr "Calendario"
+
+msgid "Default Meeting Duration:"
+msgstr "Duración predeterminada de las reuniones:"
+
+msgid "15 min"
+msgstr "15 min"
+
+msgid "30 min"
+msgstr "30 min"
+
+msgid "45 min"
+msgstr "45 min"
+
+msgid "1 hour"
+msgstr "1 hora"
+
+msgid "Working Hours"
+msgstr "Horario laboral"
+
+msgid "Calls"
+msgstr "Llamadas"
+
+#, python-format
+msgid ""
+"<span class=\"call-stats__number\">%(week_total)s</span> calls in the last 7 "
+"days"
+msgstr "<span class=\"call-stats__number\">%(week_total)s</span> llamadas en los últimos 7 días"
+
+#, python-format
+msgid "<span class=\"call-stats__number\">%(week_answered)s</span> answered"
+msgstr "<span class=\"call-stats__number\">%(week_answered)s</span> respondidas"
+
+#, python-format
+msgid ""
+"<span class=\"call-stats__number\">%(week_unanswered)s</span> not answered"
+msgstr "<span class=\"call-stats__number\">%(week_unanswered)s</span> sin responder"
+
+msgid "Show"
+msgstr "Mostrar"
+
+msgid "All calls"
+msgstr "Todas las llamadas"
+
+msgid "Not answered"
+msgstr "Sin responder"
+
+msgid "When"
+msgstr "Cuándo"
+
+msgid "Visitor"
+msgstr "Visitante"
+
+msgid "Contact"
+msgstr "Contacto"
+
+msgid "Widget"
+msgstr "Widget"
+
+msgid "Result"
+msgstr "Resultado"
+
+msgid "Waited"
+msgstr "Espera"
+
+#, python-format
+msgid "by %(name)s"
+msgstr "por %(name)s"
+
+#, python-format
+msgid "%(seconds)s s"
+msgstr "%(seconds)s s"
+
+msgid "No unanswered calls."
+msgstr "No hay llamadas sin responder."
+
+msgid ""
+"No video calls yet. Visitors call from the widget while you are Available."
+msgstr "Todavía no hay videollamadas. Los visitantes llaman desde el widget mientras estás Disponible."
+
+msgid "New User Profile"
+msgstr "Nuevo perfil de usuario"
+
+msgid "New"
+msgstr "Nuevo"
+
+msgid "User Profile"
+msgstr "Perfil de usuario"
+
+msgid "Timezone"
+msgstr "Zona horaria"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Browser language"
+msgstr "Idioma del navegador"
+
+msgid "Thumbnail"
+msgstr "Miniatura"
+
+msgid "Select a file."
+msgstr "Selecciona un archivo."
+
+msgid "Browse Thumbnail"
+msgstr "Buscar miniatura"
+
+msgid "Widgets"
+msgstr "Widgets"
+
+msgid "List with checkbox items"
+msgstr "Lista con casillas de verificación"
+
+msgid "Sorry, no users in this list."
+msgstr "Lo sentimos, no hay usuarios en esta lista."
+
+msgid "Create"
+msgstr "Crear"
+
+#, python-format
+msgid "%(name)s Profile"
+msgstr "Perfil de %(name)s"
+
+msgid "Profile"
+msgstr "Perfil"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Edit Appointment Session"
+msgstr "Editar sesión de la cita"
+
+msgid "Templates"
+msgstr "Plantillas"
+
+msgid "Team"
+msgstr "Equipo"
+
+msgid "Session information"
+msgstr "Información de la sesión"
+
+msgid "Customer Name"
+msgstr "Nombre del cliente"
+
+msgid "Email Address"
+msgstr "Dirección de correo electrónico"
+
+msgid "URL"
+msgstr "URL"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "User Rating"
+msgstr "Valoración del usuario"
+
+msgid "Message"
+msgstr "Mensaje"
+
+msgid "You've accepted the apppointment."
+msgstr "Has aceptado la cita."
+
+msgid "Customer Name:"
+msgstr "Nombre del cliente:"
+
+msgid "Customer Email:"
+msgstr "Correo electrónico del cliente:"
+
+msgid "Appointment Date:"
+msgstr "Fecha de la cita:"
+
+msgid "Message:"
+msgstr "Mensaje:"
+
+msgid "The Appointment Link URL:"
+msgstr "URL del enlace de la cita:"
+
+msgid "You've accepted the appointment."
+msgstr "Has aceptado la cita."
+
+msgid "Videochat Link URL:"
+msgstr "URL del enlace al videochat:"
+
+#, python-format
+msgid "Hello <strong>%(name)s</strong>,"
+msgstr "Hola, <strong>%(name)s</strong>:"
+
+msgid "The appointment has been accepted."
+msgstr "La cita se ha aceptado."
+
+msgid "Your Message:"
+msgstr "Tu mensaje:"
+
+msgid "Send us a message"
+msgstr "Envíanos un mensaje"
+
+msgid "Cancel the appointment"
+msgstr "Cancelar la cita"
+
+msgid "Add to your calendar:"
+msgstr "Añádela a tu calendario:"
+
+msgid "Apple / other (.ics)"
+msgstr "Apple / otros (.ics)"
+
+msgid "New appointment has been created."
+msgstr "Se ha creado una nueva cita."
+
+msgid "Name:"
+msgstr "Nombre:"
+
+msgid "Phone Number:"
+msgstr "Número de teléfono:"
+
+msgid "Date:"
+msgstr "Fecha:"
+
+msgid ""
+"You've created a new appointment. Please wait for confirmation from our "
+"consultant."
+msgstr "Has creado una nueva cita. Espera la confirmación de nuestro asesor."
+
+msgid "<a href=\"https://www.qhellou.com\">QuickHellou</a> Team"
+msgstr "Equipo de <a href=\"https://www.qhellou.com\">QuickHellou</a>"
+
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Hola, %(name)s:"
+
+msgid "You've created a new appointment."
+msgstr "Has creado una nueva cita."
+
+#, python-format
+msgid "%(name)s sent a message."
+msgstr "%(name)s ha enviado un mensaje."
+
+msgid "Appointment Link URL:"
+msgstr "URL del enlace de la cita:"
+
+msgid "Customer Phone Number:"
+msgstr "Número de teléfono del cliente:"
+
+msgid "You've rejected the appointment."
+msgstr "Has rechazado la cita."
+
+msgid "The appointment has been rejected."
+msgstr "La cita se ha rechazado."
+
+msgid "Send us a message:"
+msgstr "Envíanos un mensaje:"
+
+#, python-format
+msgid ""
+"You have an appointment scheduled in one day! Scheduled time is %(datetime)s."
+msgstr "¡Tienes una cita programada dentro de un día! La hora programada es %(datetime)s."
+
+#, python-format
+msgid ""
+"You have an appointment scheduled in one hour! Scheduled time is "
+"%(datetime)s."
+msgstr "¡Tienes una cita programada dentro de una hora! La hora programada es %(datetime)s."
+
+#, python-format
+msgid "You have an appointment scheduled to %(datetime)s, %(time_left)s left."
+msgstr "Tienes una cita programada para %(datetime)s; quedan %(time_left)s."
+
+msgid "Missed video call"
+msgstr "Videollamada perdida"
+
+#, python-format
+msgid ""
+"<b>%(name)s</b> asked for a video call on <b>%(widget)s</b> (%(site)s) at "
+"%(when)s."
+msgstr "<b>%(name)s</b> pidió una videollamada en <b>%(widget)s</b> (%(site)s) el %(when)s."
+
+#, python-format
+msgid ""
+"<b>%(name)s</b> asked for a video call on <b>%(widget)s</b> at %(when)s."
+msgstr "<b>%(name)s</b> pidió una videollamada en <b>%(widget)s</b> el %(when)s."
+
+msgid "Get back to them:"
+msgstr "Ponte en contacto con esta persona:"
+
+msgid "(no contact details)"
+msgstr "(sin datos de contacto)"
+
+msgid "See all calls"
+msgstr "Ver todas las llamadas"
+
+#, python-format
+msgid "%(name)s asked for a video call on %(widget)s (%(site)s) at %(when)s."
+msgstr "%(name)s pidió una videollamada en %(widget)s (%(site)s) el %(when)s."
+
+#, python-format
+msgid "%(name)s asked for a video call on %(widget)s at %(when)s."
+msgstr "%(name)s pidió una videollamada en %(widget)s el %(when)s."
+
+msgid "All calls:"
+msgstr "Todas las llamadas:"
+
+msgid "New message has been received."
+msgstr "Se ha recibido un nuevo mensaje."
+
+msgid "Your message has been received. We'll contact to you soon."
+msgstr "Hemos recibido tu mensaje. Nos pondremos en contacto contigo pronto."
+
+msgid "Good to see you!"
+msgstr "¡Qué bueno verte!"
+
+msgid "Welcome to the QuickHellou dashboard"
+msgstr "Te damos la bienvenida al panel de QuickHellou"
+
+msgid "Control your pending video meetings"
+msgstr "Controla tus videorreuniones pendientes"
+
+msgid "Setup your availability time slots"
+msgstr "Configura tus franjas horarias de disponibilidad"
+
+msgid "Create your video chats scheduling widgets"
+msgstr "Crea tus widgets para programar videochats"
+
+msgid "Control outlook of your widgets"
+msgstr "Controla el aspecto de tus widgets"
+
+msgid "Manage operators regarding your account"
+msgstr "Gestiona los operadores de tu cuenta"
+
+#, python-format
+msgid "Users: %(total)s"
+msgstr "Usuarios: %(total)s"
+
+msgid "Full Name"
+msgstr "Nombre completo"
+
+msgid "Email"
+msgstr "Correo electrónico"
+
+msgid "Role"
+msgstr "Rol"
+
+msgid "Add Member"
+msgstr "Añadir miembro"
+
+msgid "Deactivate"
+msgstr "Desactivar"
+
+msgid "Activate"
+msgstr "Activar"
+
+msgid "Delete this user?"
+msgstr "¿Eliminar este usuario?"
+
+msgid "No users."
+msgstr "No hay usuarios."
+
+msgid "Hide"
+msgstr "Ocultar"
+
+msgid "Widget Templates"
+msgstr "Plantillas de widget"
+
+msgid "Add Template"
+msgstr "Añadir plantilla"
+
+msgid "Delete this template?"
+msgstr "¿Eliminar esta plantilla?"
+
+msgid "No widget templates."
+msgstr "No hay plantillas de widget."
+
+msgid "Create Widget"
+msgstr "Crear widget"
+
+msgid "Widget Name"
+msgstr "Nombre del widget"
+
+msgid "Select Template"
+msgstr "Seleccionar plantilla"
+
+msgid "Assignees"
+msgstr "Asignados"
+
+msgid "There are no users in this list."
+msgstr "No hay usuarios en esta lista."
+
+msgid "Edit Widget"
+msgstr "Editar widget"
+
+#, python-format
+msgid "Widget #%(id)s"
+msgstr "Widget #%(id)s"
+
+msgid "Code"
+msgstr "Código"
+
+msgid "Copy script to clipboard"
+msgstr "Copiar script al portapapeles"
+
+msgid "Copy the install code"
+msgstr "Copiar el código de instalación"
+
+#, python-format
+msgid "The widget has loaded on %(url)s"
+msgstr "El widget se ha cargado en %(url)s"
+
+#, python-format
+msgid "Installed: seen on %(url)s"
+msgstr "Instalado: visto en %(url)s"
+
+#, python-format
+msgid "Shows as installed once the widget has loaded on %(url)s"
+msgstr "Aparecerá como instalado cuando el widget se haya cargado en %(url)s"
+
+#, python-format
+msgid ""
+"Not seen on %(url)s yet: paste the code into your site, then open any page "
+"there"
+msgstr "Aún no se ha visto en %(url)s: pega el código en tu sitio y abre cualquier página de él"
+
+msgid "Create Widget Template"
+msgstr "Crear plantilla de widget"
+
+msgid "Widget Template"
+msgstr "Plantilla de widget"
+
+msgid "Widget Outlook"
+msgstr "Aspecto del widget"
+
+msgid "Background Color"
+msgstr "Color de fondo"
+
+msgid "Icon file"
+msgstr "Archivo del icono"
+
+msgid "Clear Icon"
+msgstr "Quitar icono"
+
+msgid "Browse Icon"
+msgstr "Buscar icono"
+
+msgid "Icon"
+msgstr "Icono"
+
+msgid "Edit Widget Template"
+msgstr "Editar plantilla de widget"
+
+#, python-format
+msgid "Widget Template #%(id)s"
+msgstr "Plantilla de widget #%(id)s"
+
+#, python-format
+msgid "Active widgets: %(active_widgets_len)s/%(total)s"
+msgstr "Widgets activos: %(active_widgets_len)s/%(total)s"
+
+#, python-format
+msgid "Domains: %(total)s"
+msgstr "Dominios: %(total)s"
+
+msgid "Last change"
+msgstr "Último cambio"
+
+msgid "Add Widget"
+msgstr "Añadir widget"
+
+msgid "Unpause"
+msgstr "Reanudar"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "Delete this widget?"
+msgstr "¿Eliminar este widget?"
+
+msgid "No widgets."
+msgstr "No hay widgets."
+
+msgid "Sorry, all of our operators are busy, we will email you shortly!"
+msgstr "Lo sentimos, todos nuestros operadores están ocupados. ¡Te escribiremos pronto por correo electrónico!"
+
+msgid "Awating connection ..."
+msgstr "Esperando la conexión..."
+
+msgid "Please wait a bit!"
+msgstr "¡Espera un momento!"
+
+msgid "Hi there! I&#39m <span class=\"active-user__admin-name\"></span>!"
+msgstr "¡Hola! ¡Soy <span class=\"active-user__admin-name\"></span>!"
+
+msgid "Happy to chat with you!"
+msgstr "¡Encantado de hablar contigo!"
+
+msgid "Before opening chat session, I need some info from you."
+msgstr "Antes de abrir la sesión de chat, necesito algunos datos tuyos."
+
+msgid "Your Name"
+msgstr "Tu nombre"
+
+msgid "Email or phone number"
+msgstr "Correo electrónico o número de teléfono"
+
+msgid "Start Video Chat"
+msgstr "Iniciar videochat"
+
+msgid "Widget not installed."
+msgstr "Widget no instalado."
+
+msgid "An error has occured."
+msgstr "Se ha producido un error."
+
+msgid "Sorry, no operators are available at the moment."
+msgstr "Lo sentimos, no hay operadores disponibles en este momento."
+
+msgid "Sorry, all chats lines&nbsp;<b>are busy now.</b>"
+msgstr "Lo sentimos, todas las líneas de chat&nbsp;<b>están ocupadas ahora.</b>"
+
+msgid "Do you want to leave a message?"
+msgstr "¿Quieres dejar un mensaje?"
+
+msgid "We will contact you back shortly!"
+msgstr "¡Nos pondremos en contacto contigo pronto!"
+
+msgid "Yes, I do"
+msgstr "Sí, quiero"
+
+msgid "No, I don&#39t"
+msgstr "No, gracias"
+
+msgid "Leave your contact information!"
+msgstr "¡Deja tus datos de contacto!"
+
+msgid "Your chat has ended."
+msgstr "Tu chat ha terminado."
+
+msgid "Rate your satisfaction"
+msgstr "Valora tu satisfacción"
+
+msgid "hide text chat"
+msgstr "ocultar chat de texto"
+
+msgid "Type your message here"
+msgstr "Escribe tu mensaje aquí"
+
+msgid "Ready to join<span class=\"confirm-join-room-span\"></span>?"
+msgstr "¿Listo para entrar<span class=\"confirm-join-room-span\"></span>?"
+
+msgid "Join"
+msgstr "Entrar"
+
+msgid "<strong>Invite someone to join you!</strong> Share following link:"
+msgstr "<strong>¡Invita a alguien a unirse!</strong> Comparte este enlace:"
+
+msgid "or use"
+msgstr "o usa"
+
+msgid "Send invitation by email"
+msgstr "Enviar invitación por correo"
+
+msgid "Send by sms"
+msgstr "Enviar por SMS"
+
+msgid "OK, thanks"
+msgstr "Vale, gracias"
+
+msgid "Send invitation"
+msgstr "Enviar invitación"
+
+msgid "Talk topic and description"
+msgstr "Tema y descripción de la charla"
+
+msgid "Please enter a message."
+msgstr "Escribe un mensaje."
+
+msgid ""
+"Im waiting now for you at&nbsp;<a href=\"room_link\">room_link</a>&nbsp;"
+"Please join me."
+msgstr "Te estoy esperando en&nbsp;<a href=\"room_link\">room_link</a>&nbsp;Únete, por favor."
+
+msgid "Send invitation to (email)"
+msgstr "Enviar invitación a (correo)"
+
+msgid "Please enter a valid email address."
+msgstr "Introduce una dirección de correo electrónico válida."
+
+msgid "Send Invitation"
+msgstr "Enviar invitación"
+
+msgid "Ok"
+msgstr "Vale"
+
+msgid "Waiting for someone to join this room:"
+msgstr "Esperando a que alguien entre en esta sala:"
+
+msgid "Setup future talk"
+msgstr "Programar una charla"
+
+msgid "Share Screen"
+msgstr "Compartir pantalla"
+
+msgid "You have left the call."
+msgstr "Has salido de la llamada."
+
+msgid "Rejoin"
+msgstr "Volver a entrar"
+
+msgid "New talk"
+msgstr "Nueva charla"
+
+msgid "Have a problem or found a bug?"
+msgstr "¿Tienes un problema o has encontrado un error?"
+
+msgid "Add Your Contact Information"
+msgstr "Añade tus datos de contacto"
+
+msgid "To Book Your Appointemnt!"
+msgstr "¡Para reservar tu cita!"
+
+msgid "Email address"
+msgstr "Dirección de correo electrónico"
+
+msgid "Phone Number (optional)"
+msgstr "Número de teléfono (opcional)"
+
+msgid "Message (optional)"
+msgstr "Mensaje (opcional)"
+
+msgid "Change"
+msgstr "Cambiar"
+
+msgid "Confirm Booking"
+msgstr "Confirmar reserva"
+
+msgid "Thank you!"
+msgstr "¡Gracias!"
+
+msgid "You've created an appointment."
+msgstr "Has creado una cita."
+
+msgid "Please wait for confirmation from our consultant."
+msgstr "Espera la confirmación de nuestro asesor."
+
+msgid "Powered by QuickHellou"
+msgstr "Con la tecnología de QuickHellou"
+
+msgid "Video call now"
+msgstr "Videollamada ahora"
+
+msgid "Close"
+msgstr "Cerrar"
+
+msgid "<span class=\"qh-live__operator\">We</span> can see you in a moment"
+msgstr "Te atenderá <span class=\"qh-live__operator\">nuestro equipo</span> en un momento"
+
+msgid "Your name"
+msgstr "Tu nombre"
+
+msgid "Email or phone"
+msgstr "Correo electrónico o teléfono"
+
+msgid "Please fill in your name and an email or phone number."
+msgstr "Escribe tu nombre y un correo electrónico o número de teléfono."
+
+msgid "Please check your email or phone number."
+msgstr "Revisa tu correo electrónico o número de teléfono."
+
+msgid "Something went wrong, please try again."
+msgstr "Algo ha salido mal. Inténtalo de nuevo."
+
+msgid "Start video call"
+msgstr "Iniciar videollamada"
+
+msgid "Calling <span class=\"qh-live__operator\">an operator</span>…"
+msgstr "Llamando a <span class=\"qh-live__operator\">un operador</span>…"
+
+msgid "Keep this page open, it takes a moment."
+msgstr "Mantén esta página abierta, solo tardará un momento."
+
+msgid "<span class=\"qh-live__operator\">The operator</span> is ready"
+msgstr "<span class=\"qh-live__operator\">El operador</span> ya está disponible"
+
+msgid "The call opens in a new tab."
+msgstr "La llamada se abre en una pestaña nueva."
+
+msgid "Join the video call"
+msgstr "Únete a la videollamada"
+
+msgid "Sorry, nobody could answer right now"
+msgstr "Lo sentimos, nadie ha podido responder ahora mismo"
+
+msgid ""
+"We have passed your details on: we will get back to you at <b class=\"qh-"
+"live__contact\"></b>. Or pick a time that suits you."
+msgstr "Hemos transmitido tus datos: nos pondremos en contacto contigo en <b class=\"qh-live__contact\"></b>. O elige la hora que mejor te venga."
+
+msgid "Book a time and we will call you."
+msgstr "Reserva una hora y te llamaremos."
+
+msgid "Book a time"
+msgstr "Reservar una hora"
+
+msgid "Select a Date & Time"
+msgstr "Selecciona fecha y hora"
+
+msgid "To Schedule Free Consultation!"
+msgstr "¡Para programar una consulta gratuita!"
+
+#, python-brace-format
+msgid "{name} is"
+msgstr "{name} está"
+
+msgid ""
+"<span class=\"qh-live-strip__who\">We are</span> online: <strong>video call "
+"now</strong>"
+msgstr "<span class=\"qh-live-strip__who\">Estamos</span> en línea: <strong>videollamada ahora</strong>"
+
+msgid "Schedule Free Consultation"
+msgstr "Programar consulta gratuita"
+
+msgid "Your meeting has been scheduled."
+msgstr "Tu reunión se ha programado."
+
+msgid "Proceed"
+msgstr "Continuar"

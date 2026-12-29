@@ -1,16 +1,16 @@
-<html>
+{% load i18n %}<html>
 
 <body>
   <img src="{{console_app_url}}/static/images/logo.png" alt="quickhellou" >
-  <h3>Hello <strong>{{ name }}</strong>,</h3>
-  <p>You have an appointment scheduled in one hour! Scheduled time is {{ datetime }}.</p>
-  <p><b>The Appointment Link URL:</b></p>
+  <h3>{% blocktranslate %}Hello <strong>{{ name }}</strong>,{% endblocktranslate %}</h3>
+  <p>{% blocktranslate %}You have an appointment scheduled in one hour! Scheduled time is {{ datetime }}.{% endblocktranslate %}</p>
+  <p><b>{% translate "The Appointment Link URL:" %}</b></p>
   <p><b>{{ videochat_url }}</b></p>
   {% include "dashboard/email/appointments/add-to-calendar.html" %}
-  <a href="{{ message_url }}"><b>Send us a message</b></a>
-  <a href="{{ cancel_url }}"><b>Cancel appointment</b></a>
+  <a href="{{ message_url }}"><b>{% translate "Send us a message" %}</b></a>
+  <a href="{{ cancel_url }}"><b>{% translate "Cancel appointment" %}</b></a>
   <br/>
-    <p><a href="https://www.qhellou.com">QuickHellou</a> Team</p>
+    <p>{% blocktranslate %}<a href="https://www.qhellou.com">QuickHellou</a> Team{% endblocktranslate %}</p>
 </body>
 
 </html>

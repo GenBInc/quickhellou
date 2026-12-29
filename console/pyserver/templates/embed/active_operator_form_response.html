@@ -1,4 +1,4 @@
-{% if widget is not None %}
+{% load i18n %}{% if widget is not None %}
   <div class="qh_com-status" data-status="{{ status }}" data-userid="{{ user_id }}"></div>
   {% if status == 'ok' %}
     {% include "embed/active_operator_await.html" %}
@@ -9,7 +9,7 @@
         <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z"/>
       </svg>
     </div>
-    <p class="active-form__subtext el-group qh_tight">Before opening chat session, I need some info from you. <span>Thank You!</span></p>
+    <p class="active-form__subtext el-group qh_tight">{% translate "Before opening chat session, I need some info from you." %} <span>{% translate "Thank You!" %}</span></p>
     <!-- active user form body -->
     <div class="f1 fcol qh_active-user-form__body qh_tight">
       <div class="fcol widget-extension__form-group">
@@ -17,9 +17,9 @@
           {{ form.name.errors }}
         </div>
         {% if form.name.errors %}
-          <input name="name" placeholder="Your Name" value="{{ form.name.value }}" class="widget-extension__input qh_active-user-form__input error">
+          <input name="name" placeholder="{% translate "Your Name" %}" value="{{ form.name.value }}" class="widget-extension__input qh_active-user-form__input error">
         {% else %}
-          <input name="name" placeholder="Your Name" value="{{ form.name.value }}" class="widget-extension__input qh_active-user-form__input">
+          <input name="name" placeholder="{% translate "Your Name" %}" value="{{ form.name.value }}" class="widget-extension__input qh_active-user-form__input">
         {% endif %}
       </div>
       <div class="fcol widget-extension__form-group">
@@ -27,16 +27,16 @@
           {{ form.email_or_phone.errors }}
         </div>
         {% if form.email_or_phone.errors %}
-          <input name="email_or_phone" value="{{ form.email_or_phone.value }}" class="widget-extension__input qh_active-user-form__input error" placeholder="Email or phone number">
+          <input name="email_or_phone" value="{{ form.email_or_phone.value }}" class="widget-extension__input qh_active-user-form__input error" placeholder="{% translate "Email or phone number" %}">
         {% else %}
-          <input name="email_or_phone" value="{{ form.email_or_phone.value }}" class="widget-extension__input qh_active-user-form__input" placeholder="Email or phone number">
+          <input name="email_or_phone" value="{{ form.email_or_phone.value }}" class="widget-extension__input qh_active-user-form__input" placeholder="{% translate "Email or phone number" %}">
         {% endif %}
       </div>
     </div>
   </div>
   <div class="flc widget-extension__button widget-extension__button--video-call">
     <div class="fc f1">
-      <p>Start Video Chat</p>
+      <p>{% translate "Start Video Chat" %}</p>
     </div>
     <div>
       <svg class="widget-extension__send-icon" x="0px" y="0px" viewBox="-18 -18 50 50">
@@ -45,5 +45,5 @@
     </div>
   {% endif %}
 {% else %}
-  <p>Widget not installed.</p>
+  <p>{% translate "Widget not installed." %}</p>
 {% endif %}

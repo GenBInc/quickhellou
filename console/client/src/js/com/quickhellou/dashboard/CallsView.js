@@ -62,7 +62,7 @@ export class CallsView extends DashboardView {
     const activateButtonElement = this.uiGet('.call-list__button--activate')
     const connectingTextElement = this.uiGet('.com-list__text--connecting')
     const failureTextElement = this.uiGet('.com-list__text--failure')
-    failureTextElement.innerHTML = 'Connection failure.'
+    failureTextElement.textContent = failureTextElement.dataset.text || 'Connection failure.'
     activateButtonElement.classList.add('js-hidden')
     connectingTextElement.classList.add('js-hidden')
     failureTextElement.classList.remove('js-hidden')

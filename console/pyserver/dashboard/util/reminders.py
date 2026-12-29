@@ -3,7 +3,8 @@ import os
 import sys
 from datetime import datetime, timedelta, timezone as dt_timezone
 
-from django.utils import timezone
+from django.conf import settings
+from django.utils import timezone, translation
 from apscheduler.schedulers.background import BackgroundScheduler
 
 from accounts.models import User
@@ -124,17 +125,19 @@ def send_reminders(now: datetime = None):
             continue
 
         try:
-            send(
-                appointment.link_url,
-                _local_datetime(appointment, caller),
-                time_left_verbose(appointment.datetime),
-                caller.profile.full_name,
-                caller.email,
-                caller.profile.phone,
-                message_url(appointment.uuid),
-                cancel_url(appointment.uuid),
-                appointment=appointment,
-            )
+            # The visitor's language: also for the times worked out here.
+            with translation.override(appointment.language or settings.LANGUAGE_CODE):
+                send(
+                    appointment.link_url,
+                    _local_datetime(appointment, caller),
+                    time_left_verbose(appointment.datetime),
+                    caller.profile.full_name,
+                    caller.email,
+                    caller.profile.phone,
+                    message_url(appointment.uuid),
+                    cancel_url(appointment.uuid),
+                    appointment=appointment,
+                )
         except Exception:
             # Let the next run try again.
             logger.exception('Sending reminder %s of appointment %s failed', flag, appointment.pk)

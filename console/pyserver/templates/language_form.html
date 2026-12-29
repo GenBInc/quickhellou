@@ -1,0 +1,13 @@
+{% load i18n %}{% get_current_language as current %}
+{# Language switcher (accounts/views.py set_language): a cookie, and the operator's profile. #}
+{# The select submits itself (js/com/quickhellou/base/LanguageForm.js); without JS, the button does. #}
+<form class="language-form" action="{% url 'set_language' %}" method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  <select class="language-form__select" name="language" aria-label="{% translate "Language" %}">
+    {% for code, name in LANGUAGES %}
+      <option value="{{ code }}"{% if code == current %} selected{% endif %}>{{ name }}</option>
+    {% endfor %}
+  </select>
+  <button class="language-form__submit" type="submit">{% translate "Change" %}</button>
+</form>

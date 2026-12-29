@@ -1,5 +1,5 @@
-Hello {{username}},
+{% load i18n %}{% blocktranslate %}Hello {{ username }},{% endblocktranslate %}
   
-You've registered to the qhellou.com service.</p>
-In order to log in please go to the {{console_app_url}}/accounts/login/ page.
-QuickHellou Team
+{% translate "You've registered to the qhellou.com service." %}</p>
+{% blocktranslate %}In order to log in please go to the {{ console_app_url }}/accounts/login/ page.{% endblocktranslate %}
+{% translate "QuickHellou Team" %}

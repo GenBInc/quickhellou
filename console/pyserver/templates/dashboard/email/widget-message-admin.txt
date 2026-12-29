@@ -1,4 +1,4 @@
-New message has been received.
-Email:{{email}}
-Phone:{{phone}}
-Message:{{message}}
+{% load i18n %}{% translate "New message has been received." %}
+{% translate "Email:" %}{{email}}
+{% translate "Phone:" %}{{phone}}
+{% translate "Message:" %}{{message}}

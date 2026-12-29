@@ -1,4 +1,4 @@
-{% spaceless %}
+{% load i18n %}{% spaceless %}
 <!-- Video View -->
 <div class="qh_video main">
 <div class="qh_widget-closer qh_widget-closer--active-operator qh_widget-closer--video">
@@ -14,13 +14,13 @@
   <div class="flc qh_video-columns">
     <div class="view-column--left text-chat-window hidden">
       <div class="df df-c text-chat-window__header">
-        <div class="button--transparent-red text-chat-window__control text-chat-window__close">hide text chat</div>
+        <div class="button--transparent-red text-chat-window__control text-chat-window__close">{% translate "hide text chat" %}</div>
       </div>
       <div class="fcol df-f1 text-chat-window__messages"></div>
       <div class="text-chat-window__enter-message-box">
         <div class="fcol df-ct">
-          <textarea class="text-chat-window__message-input">Type your message here</textarea>
-          <button class="button--transparent text-chat-window__send-message-button">Send</button>
+          <textarea class="text-chat-window__message-input">{% translate "Type your message here" %}</textarea>
+          <button class="button--transparent text-chat-window__send-message-button">{% translate "Send" %}</button>
         </div>
       </div>
     </div>
@@ -64,8 +64,8 @@
       <!-- end of Video Controls -->
       <!-- Confirm Join -->
       <div class="confirm-join-div hidden">
-        <div>Ready to join<span class="confirm-join-room-span"></span>?</div>
-          <button class="button confirm-join-button">Join</button>
+        <div>{% blocktranslate trimmed %}Ready to join<span class="confirm-join-room-span"></span>?{% endblocktranslate %}</div>
+          <button class="button confirm-join-button">{% translate "Join" %}</button>
       </div>
       <!-- end of Confirm Join -->
       <!-- Waiting -->
@@ -73,19 +73,19 @@
         <div class="overlay-waiting-back">
         </div>
         <div class="df df-c df-col cover overlay-waiting-content">
-          <p class="overlay-waiting-content__desc"><strong>Invite someone to join you!</strong> Share following link:</p>
+          <p class="overlay-waiting-content__desc">{% blocktranslate trimmed %}<strong>Invite someone to join you!</strong> Share following link:{% endblocktranslate %}</p>
           <a class="room-link-href-waiting overlay-waiting-content__link link" href="room_link">room_link</a>
           <div class="invite-waiting-row">
             <div class="df df-c df-col invite-waiting-row--top">
-              <p class="invite-waiting-row__text">or use &nbsp;</p>
+              <p class="invite-waiting-row__text">{% translate "or use" %} &nbsp;</p>
               <a class="flc email button--bordered invite-waiting-button invite-waiting-button--send-invitation button--overlay button--send-invitation" data-screen="send-invitation">
                 <svg class="invite-waiting-button__icon" x="0px" y="0px" viewBox="0 0 512 389.64">
                   <path fill="#ffffff" d="M449.5,0H62.61C28.07,0,0,28.07,0,62.61v264.42c0,34.54,28.07,62.61,62.61,62.61h386.78 c34.54,0,62.61-28.07,62.61-62.61V62.72C512.11,28.18,484.03,0,449.5,0z M483.5,327.03c0,18.75-15.26,34.01-34.01,34.01H62.61 c-18.75,0-34.01-15.26-34.01-34.01V62.72c0-18.75,15.26-34.01,34.01-34.01h386.78c18.75,0,34.01,15.26,34.01,34.01v264.32H483.5z" />
                   <path fill="#ffffff" d="M322.9,191.54L448.12,79.24c5.83-5.3,6.36-14.3,1.06-20.23c-5.3-5.83-14.3-6.36-20.23-1.06L256.26,212.94 l-33.69-30.09c-0.11-0.11-0.21-0.21-0.21-0.32c-0.74-0.74-1.48-1.38-2.33-2.01L82.95,57.84c-5.93-5.3-14.94-4.77-20.23,1.17 s-4.77,14.94,1.17,20.23l126.7,113.25L64.41,310.61c-5.72,5.4-6.04,14.41-0.64,20.23c2.86,2.97,6.67,4.56,10.49,4.56 c3.5,0,6.99-1.27,9.75-3.81l128.08-119.82l34.75,31.04c2.75,2.44,6.14,3.6,9.53,3.6c3.39,0,6.89-1.27,9.53-3.71l35.7-31.99 l127.34,120.98c2.75,2.65,6.36,3.92,9.85,3.92c3.81,0,7.52-1.48,10.38-4.45c5.4-5.72,5.19-14.83-0.53-20.23L322.9,191.54z"/>
-                </svg>Send invitation by email</a>
+                </svg>{% translate "Send invitation by email" %}</a>
             </div>
             <div class="invite-waiting-button--sms">
-              <div>Send by sms</div>
+              <div>{% translate "Send by sms" %}</div>
               <svg class="icon hidden" x="0px" y="0px" viewBox="0 0 490 490">
                 <path d="M87.412,205.872c5.456,3.318,16.772,7.22,25.547,7.22c8.969,0,12.676-3.124,12.676-7.997c0-4.888-2.93-7.22-14.037-10.927    c-19.702-6.637-27.311-17.355-27.117-28.671c0-17.744,15.218-31.198,38.806-31.198c11.122,0,21.078,2.526,26.923,5.456    l-5.262,20.48c-4.29-2.347-12.482-5.471-20.674-5.471c-7.22,0-11.316,2.93-11.316,7.803c0,4.485,3.707,6.832,15.412,10.927    c18.133,6.234,25.741,15.412,25.936,29.449c0,17.744-14.037,30.809-41.348,30.809c-12.482,0-23.604-2.721-30.809-6.622    L87.412,205.872z" fill="#FFFFFF"/>
                 <path d="M172.23,166.856c0-11.884-0.389-22.034-0.777-30.42h24.964l1.36,12.871h0.583c4.096-6.039,12.482-15.008,28.866-15.008    c12.288,0,22.034,6.233,26.13,16.174h0.389c3.513-4.873,7.803-8.775,12.288-11.495c5.277-3.124,11.122-4.679,18.148-4.679    c18.327,0,32.184,12.871,32.184,41.333v56.177h-28.866v-51.872c0-13.857-4.5-21.855-14.052-21.855    c-6.817,0-11.705,4.679-13.648,10.344c-0.777,2.138-1.166,5.262-1.166,7.609v55.773h-28.866v-53.441    c0-12.093-4.29-20.285-13.663-20.285c-7.594,0-12.093,5.86-13.842,10.733c-0.972,2.332-1.166,5.068-1.166,7.415v55.579H172.23    V166.856z" fill="#FFFFFF"/>
@@ -94,7 +94,7 @@
               </svg>
             </div>
           </div>
-          <a class="button--bordered invite-waiting-button invite-waiting-button--thanks thanks">OK, thanks</a>
+          <a class="button--bordered invite-waiting-button invite-waiting-button--thanks thanks">{% translate "OK, thanks" %}</a>
         </div>
       </div>
       <!-- end of Waiting -->
@@ -109,30 +109,30 @@
           </svg>
         </a>
         <form class="fcol form form--overlay form--send-invitation send-invitation-form" action="/sendinvitation" method="post">
-            <p class="send-invitation__header">Send invitation</p>
+            <p class="send-invitation__header">{% translate "Send invitation" %}</p>
             <div class="fcol send-invitation__body overlay__body overlay--send-invitation__body">
               <div class="flc">
-                <p class="send-invitation__subheader">Talk topic and description</p>
-                <p class="send-invitation__error send-invitation__error--message overlay__error overlay--send-invitation__error hidden">Please enter a message.</p>
+                <p class="send-invitation__subheader">{% translate "Talk topic and description" %}</p>
+                <p class="send-invitation__error send-invitation__error--message overlay__error overlay--send-invitation__error hidden">{% translate "Please enter a message." %}</p>
               </div>
               <div class="send-invitation__message-box">
-                <div contenteditable="true" class="send-invitation__message-editable overlay--send-invitation__message-editable">Im waiting now for you at&nbsp;<a href="room_link">room_link</a>&nbsp;Please join me.</div>
+                <div contenteditable="true" class="send-invitation__message-editable overlay--send-invitation__message-editable">{% blocktranslate trimmed %}Im waiting now for you at&nbsp;<a href="room_link">room_link</a>&nbsp;Please join me.{% endblocktranslate %}</div>
               </div>
               <div class="send-invitation__">
                 <div class="df df-lc send-invitation__buttons">
-                  <p class="send-invitation__text-send">Send invitation to (email)</p>
-                  <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">Please enter a valid email address.</p>
+                  <p class="send-invitation__text-send">{% translate "Send invitation to (email)" %}</p>
+                  <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
                 </div>              
-                <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">Please enter a valid email address.</p>
+                <p class="send-invitation__error overlay__error overlay--send-invitation__error send-invitation__error--email hidden">{% translate "Please enter a valid email address." %}</p>
                 <input type="text" name="email" class="send-invitation__email" value="">
               </div>
               <div class="flc">
-                <button class="button--bordered send-invitation__send-button">Send Invitation</button>
+                <button class="button--bordered send-invitation__send-button">{% translate "Send Invitation" %}</button>
               </div>
             </div>
             <div class="send-invitation__result overlay__result overlay--send-invitation__result hidden">
               <div class="send-invitation__result-message overlay__result-message overlay--send-invitation__result-message"></div>
-              <div class="button--bordered send-invitation__result-ok overlay__closer-button send-invitation__closer-button overlay__result-ok overlay--send-invitation__result-ok" data-screen="send-invitation">Ok</div>
+              <div class="button--bordered send-invitation__result-ok overlay__closer-button send-invitation__closer-button overlay__result-ok overlay--send-invitation__result-ok" data-screen="send-invitation">{% translate "Ok" %}</div>
             </div>
         </form>
       </div>
@@ -141,38 +141,38 @@
   </div>
     <footer class="flc footer">
       <div class="fcol sharing-div">
-        <div class="room-link qh_room-link">Waiting for someone to join this room:<span class="room-link-href">room_link</span></div>
+        <div class="room-link qh_room-link">{% translate "Waiting for someone to join this room:" %}<span class="room-link-href">room_link</span></div>
         <div class="flc">
           <a class="df df-c button--light-blue button--footer button--overlay button--send-invitation" data-screen="send-invitation">
             <svg class="button--footer__icon button-with-text--footer__icon" x="0px" y="0px" viewBox="0 0 512 389.64">
               <path fill="#ffffff" d="M449.5,0H62.61C28.07,0,0,28.07,0,62.61v264.42c0,34.54,28.07,62.61,62.61,62.61h386.78 c34.54,0,62.61-28.07,62.61-62.61V62.72C512.11,28.18,484.03,0,449.5,0z M483.5,327.03c0,18.75-15.26,34.01-34.01,34.01H62.61 c-18.75,0-34.01-15.26-34.01-34.01V62.72c0-18.75,15.26-34.01,34.01-34.01h386.78c18.75,0,34.01,15.26,34.01,34.01v264.32H483.5z"/>
               <path fill="#ffffff" d="M322.9,191.54L448.12,79.24c5.83-5.3,6.36-14.3,1.06-20.23c-5.3-5.83-14.3-6.36-20.23-1.06L256.26,212.94 l-33.69-30.09c-0.11-0.11-0.21-0.21-0.21-0.32c-0.74-0.74-1.48-1.38-2.33-2.01L82.95,57.84c-5.93-5.3-14.94-4.77-20.23,1.17 s-4.77,14.94,1.17,20.23l126.7,113.25L64.41,310.61c-5.72,5.4-6.04,14.41-0.64,20.23c2.86,2.97,6.67,4.56,10.49,4.56 c3.5,0,6.99-1.27,9.75-3.81l128.08-119.82l34.75,31.04c2.75,2.44,6.14,3.6,9.53,3.6c3.39,0,6.89-1.27,9.53-3.71l35.7-31.99 l127.34,120.98c2.75,2.65,6.36,3.92,9.85,3.92c3.81,0,7.52-1.48,10.38-4.45c5.4-5.72,5.19-14.83-0.53-20.23L322.9,191.54z"/>
-            </svg>Send invitation</a>
+            </svg>{% translate "Send invitation" %}</a>
           <a class="df df-c button--light-blue button--footer button--overlay button--setup-future-talk" href="/scheduler/room_id" target="_self">
             <svg class="button--footer__icon button-with-text--footer__icon" x="0px" y="0px" viewBox="0 0 512 512">
               <path fill="#ffffff" d="M391.4,460.1c-5.12,2.96-6.85,9.49-3.88,14.59c1.02,1.75,1.86,3.52,2.52,5.31H116.5 c4.39-12.42,16.26-21.33,30.17-21.33h148.54c5.89,0,10.67-4.78,10.67-10.67s-4.78-10.67-10.67-10.67h-52.54v-23.04 c3.05-1.88,5.21-5.1,5.21-8.96c0-5.89-4.78-10.67-10.67-10.67H61.33c-17.64,0-32-14.36-32-32V352H240c5.89,0,10.67-4.78,10.67-10.67 s-4.78-10.67-10.67-10.67H29.33V64c0-17.64,14.36-32,32-32h384c17.64,0,32,14.36,32,32v170.67c0,5.89,4.78,10.67,10.67,10.67 s10.67-4.78,10.67-10.67V64c0-29.4-23.92-53.33-53.33-53.33h-384C31.92,10.67,8,34.6,8,64v298.67C8,392.06,31.92,416,61.33,416h160 v21.33h-74.67c-29.42,0-53.33,23.94-53.33,53.33c0,5.89,4.78,10.67,10.67,10.67h298.67c5.89,0,10.67-4.78,10.69-10.69 c0-9.3-2.48-18.28-7.36-26.69C402.99,458.84,396.44,457.13,391.4,460.1z"/>
               <path fill="#ffffff" d="M384.83,447.33c62.77,0,113.83-51.07,113.83-113.83S447.6,219.67,384.83,219.67S271,270.73,271,333.5 S322.07,447.33,384.83,447.33z M384.83,240.36c51.36,0,93.14,41.78,93.14,93.14s-41.78,93.14-93.14,93.14 c-51.36,0-93.14-41.78-93.14-93.14S333.48,240.36,384.83,240.36z"/>
               <path fill="#ffffff" d="M408.56,371.86c2.02,2.02,4.67,3.03,7.32,3.03s5.3-1.01,7.32-3.03c4.04-4.04,4.04-10.59,0-14.63l-28.01-28.01 v-57.81c0-5.72-4.63-10.35-10.35-10.35s-10.35,4.63-10.35,10.35v62.09c0,2.75,1.09,5.38,3.03,7.32L408.56,371.86z"/>
-            </svg>Setup future talk</a>
+            </svg>{% translate "Setup future talk" %}</a>
           <div class="df df-c button--light-blue button--footer button--overlay button--share-screen js-disabled">
             <svg class="button--footer__icon button-with-text--footer__icon" x="0px" y="0px" viewBox="0 0 511.99 389.65">
               <path fill="#ffffff" d="M76.6,389.65v-0.31c-6.1-1.29-10.7-6.72-10.7-13.2c0-25.61,20.83-46.44,46.44-46.44h69.82v-12.01H46.44 c-12.4,0-24.05-4.83-32.83-13.61S0,283.64,0,271.26V46.44C0,20.83,20.83,0,46.44,0h416.02c25.61,0,46.44,20.83,46.44,46.44v6.97 c0,7.44-6.05,13.49-13.49,13.49s-13.49-6.05-13.49-13.49v-6.97c0-10.75-8.74-19.49-19.49-19.49H46.41 c-10.75,0-19.49,8.74-19.49,19.49l-0.03,224.79c0,10.75,8.74,19.49,19.49,19.49h149.25c7.44,0,13.49,6.05,13.49,13.49 c0,3.56-0.01,25.49-0.01,25.49h56.14c7.42,0,13.46,6.05,13.46,13.49s-6.04,13.49-13.46,13.49H112.38c-5.4,0-10.46,2.22-14.09,6.01 h313.47c-1.27-5.64,1.15-11.65,6.36-14.67c2.03-1.19,4.37-1.83,6.76-1.83c4.78,0,9.26,2.55,11.68,6.66 c4.26,7.37,6.41,15.2,6.41,23.29c0,7.44-6.05,13.49-13.49,13.49H76.6z"/>
               <path fill="#ffffff" d="M416.63,332.78c-30.66,0-55.61-24.9-55.61-55.51c0-3.74,0.43-7.58,1.28-11.45l-59.94-33.44 c-10.37,10.29-24.45,16.13-39.18,16.13c-30.61,0-55.51-24.88-55.51-55.46c0-30.64,24.88-55.56,55.46-55.56 c14.72,0,28.75,5.82,39.05,16.07l59.92-33.39c-0.72-3.57-1.09-7.36-1.09-11.3c0-30.58,24.9-55.46,55.51-55.46 s55.51,24.9,55.51,55.51c0,30.64-24.9,55.56-55.51,55.56c-14.61,0-28.65-5.84-39.07-16.15l-60,33.42c0.78,3.7,1.18,7.51,1.18,11.35 c0,3.78-0.39,7.53-1.17,11.19l60.02,33.59c10.44-10.25,24.47-16.06,39.03-16.06c30.66,0,55.61,24.88,55.61,55.46 c0.01,14.8-5.77,28.73-16.27,39.23C445.37,326.99,431.43,332.78,416.63,332.78z M416.53,253.77c-12.98,0-23.54,10.58-23.54,23.59 c0,12.93,10.56,23.45,23.54,23.45s23.54-10.52,23.54-23.45C440.07,264.35,429.51,253.77,416.53,253.77z M263.19,169.5 c-12.96,0-23.5,10.58-23.5,23.59c0,12.93,10.54,23.45,23.5,23.45c12.96,0,23.5-10.52,23.5-23.45 C286.68,180.08,276.14,169.5,263.19,169.5z M416.53,85.36c-6.3,0-12.23,2.47-16.71,6.94c-4.42,4.43-6.85,10.3-6.84,16.52 c0,12.99,10.56,23.56,23.54,23.56c12.98,0,23.54-10.56,23.54-23.54c0.01-6.26-2.44-12.15-6.89-16.59 C428.72,87.81,422.81,85.36,416.53,85.36z"/>
             </svg>
-            <span class="button--share-screen__label" >Share Screen</span>
+            <span class="button--share-screen__label" >{% translate "Share Screen" %}</span>
           </div>
         </div>
       </div>
       <div class="df df-f1"></div>
       <div class="rejoin-div hidden">
         <div class="flc">
-          <p class="text-left-call">You have left the call.</p>
-          <button class="button button--light-blue rejoin-button">Rejoin</button>
-          <button class="button button--light-blue new-room-button">New talk</button>
+          <p class="text-left-call">{% translate "You have left the call." %}</p>
+          <button class="button button--light-blue rejoin-button">{% translate "Rejoin" %}</button>
+          <button class="button button--light-blue new-room-button">{% translate "New talk" %}</button>
         </div>
       </div>
       <div class="flb footer__content--right">
-        <a class="footer__button-have-problem" href="{{ video_app_url }}/problem" target="_blank" rel="noopener">Have a problem or found a bug?</a>
+        <a class="footer__button-have-problem" href="{{ video_app_url }}/problem" target="_blank" rel="noopener">{% translate "Have a problem or found a bug?" %}</a>
         <svg class="quickhellou-logo-footer quickhellou-logo-icon" x="0px" y="0px"viewBox="0 0 323 216">
           <path fill="#ffffff" d="M207.57,215.18c-0.93,0-1.73-0.64-2.19-1.75l-3.91-9.5c-0.67,0.06-1.43,0.09-2.37,0.09 c-21.12,0-38.31-13.9-38.31-30.99s17.19-30.99,38.31-30.99s38.31,13.9,38.31,30.99c0,9.82-5.57,18.84-15.27,24.76l-12.5,16.22 C209.05,214.76,208.31,215.18,207.57,215.18z M199.1,155.57c-13.42,0-24.76,7.99-24.76,17.44c0,9.46,11.34,17.44,24.76,17.44 c0.29,0,0.49-0.01,0.72-0.02c0.33-0.02,0.69-0.04,1.33-0.04c5.67,0,11.89-2.96,11.95-2.99l1.92-1.17 c5.62-3.41,8.84-8.23,8.84-13.23C223.86,163.56,212.52,155.57,199.1,155.57z"/>
           <path fill="#ffffff" d="M0,124.7l8.17-0.07c2.24,0,4.18,0.81,5.78,2.4c1.6,1.6,2.41,3.54,2.41,5.77v15.65 c2.66-3.63,6.24-6.01,10.64-7.08c2-0.48,3.99-0.73,5.92-0.73c2.9,0,5.76,0.55,8.49,1.65c4.25,1.82,7.86,4.74,10.74,8.68 c2.89,3.96,4.35,9.48,4.35,16.41v35.1l-0.6,0.07H40.44l-0.07-31.37c0-2.17-0.18-4.19-0.55-6.02c-0.36-1.77-1.19-3.61-2.47-5.47 c-2.1-2.94-5.01-4.43-8.66-4.43c-3.94,0-7.01,1.42-9.11,4.22c-2.14,2.86-3.23,6.86-3.23,11.91v31.08l-16.29,0.07L0,124.7z"/>

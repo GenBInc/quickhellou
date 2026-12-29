@@ -405,7 +405,8 @@ export class WidgetExtensionView extends UIView {
   activateCallRejectedStage() {
     const line1Element = this.uiGet('.qh_video-ui_awating--line1')
     line1Element.classList.add('qh_tight')
-    line1Element.innerHTML = 'Sorry, all of our operators are busy, we will email you shortly!'
+    line1Element.textContent =
+      line1Element.dataset.busyText || 'Sorry, all of our operators are busy, we will email you shortly!'
     const line2Element = this.uiGet('.qh_video-ui_awating--line2')
     line2Element.remove()
   }

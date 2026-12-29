@@ -14,6 +14,19 @@ const DISMISSED_KEY = 'qh.live.dismissed'
 const DEFAULT_POLL_MS = 4000
 const TITLE_PREFIX = '📞 '
 
+/**
+ * Texts in the operator's language: data-* attributes of .live-calls
+ * (dataset keys below), with {name} style placeholders; English otherwise.
+ */
+let texts = {}
+
+function t(key, fallback, values = {}) {
+  return Object.keys(values).reduce(
+    (text, name) => text.split(`{${name}}`).join(String(values[name])),
+    texts[key] || fallback
+  )
+}
+
 export class LiveCalls {
   constructor() {
     this.toggle = document.querySelector('.live-toggle')
@@ -27,6 +40,7 @@ export class LiveCalls {
     this.ringTimer = 0
     this.title = document.title
     this.dismissed = new Set(LiveCalls.load(DISMISSED_KEY, []))
+    texts = this.container ? this.container.dataset : {}
   }
 
   static load(key, fallback) {
@@ -78,10 +92,12 @@ export class LiveCalls {
     LiveCalls.save(STORAGE_KEY, available)
     this.toggle.classList.toggle('is-available', available)
     this.toggle.setAttribute('aria-pressed', String(available))
-    this.toggle.querySelector('.live-toggle__label').textContent = available ? 'Available' : 'Away'
+    this.toggle.querySelector('.live-toggle__label').textContent = available
+      ? t('available', 'Available')
+      : t('away', 'Away')
     this.toggle.title = available
-      ? 'You take video calls from your website widgets. Click to go away.'
-      : 'Click to take video calls from your website widgets.'
+      ? t('availableTitle', 'You take video calls from your website widgets. Click to go away.')
+      : t('awayTitle', 'Click to take video calls from your website widgets.')
     if (byClick && available) {
       this.unlockSound()
       if (window.Notification && Notification.permission === 'default') {
@@ -155,21 +171,23 @@ export class LiveCalls {
   }
 
   static waiting(seconds) {
-    return seconds < 5 ? 'just now' : `waiting ${seconds} s`
+    return seconds < 5
+      ? t('justNow', 'just now')
+      : t('waiting', 'waiting {seconds} s', { seconds })
   }
 
   createCard(call) {
     const card = document.createElement('div')
     card.className = 'live-call'
     card.setAttribute('role', 'alertdialog')
-    card.setAttribute('aria-label', `Incoming video call from ${call.name}`)
+    card.setAttribute('aria-label', t('callFrom', 'Incoming video call from {name}', { name: call.name }))
     const text = (className, value) => {
       const el = document.createElement('p')
       el.className = className
       el.textContent = value
       return el
     }
-    card.appendChild(text('live-call__kicker', 'Incoming video call'))
+    card.appendChild(text('live-call__kicker', t('incoming', 'Incoming video call')))
     card.appendChild(text('live-call__name', call.name))
     if (call.contact) {
       card.appendChild(text('live-call__meta', call.contact))
@@ -187,8 +205,8 @@ export class LiveCalls {
       actions.appendChild(el)
       return el
     }
-    button('live-call__button--decline', 'Decline', () => this.decline(call, card))
-    const accept = button('live-call__button--accept', 'Accept', () => this.accept(call, card))
+    button('live-call__button--decline', t('decline', 'Decline'), () => this.decline(call, card))
+    const accept = button('live-call__button--accept', t('accept', 'Accept'), () => this.accept(call, card))
     card.appendChild(actions)
     window.setTimeout(() => accept.focus(), 0)
     return card
@@ -217,17 +235,17 @@ export class LiveCalls {
       } else {
         window.location.href = reply.room_url
       }
-      this.endCard(call, card, 'You took the call')
+      this.endCard(call, card, t('took', 'You took the call'))
     } else {
       if (tab) {
         tab.close()
       }
       const why = {
-        accepted: 'A colleague took the call',
-        cancelled: 'The caller hung up',
-        missed: 'The call was missed',
+        accepted: t('colleagueTook', 'A colleague took the call'),
+        cancelled: t('hungUp', 'The caller hung up'),
+        missed: t('missed', 'The call was missed'),
       }
-      this.endCard(call, card, why[reply.status] || 'The call could not be taken')
+      this.endCard(call, card, why[reply.status] || t('notTaken', 'The call could not be taken'))
     }
   }
 
@@ -281,7 +299,7 @@ export class LiveCalls {
   ring() {
     document.title = document.title.startsWith(TITLE_PREFIX)
       ? this.title
-      : `${TITLE_PREFIX}Incoming call - ${this.title}`
+      : TITLE_PREFIX + t('ringTitle', 'Incoming call - {title}', { title: this.title })
     const ctx = this.audio
     if (!ctx || ctx.state !== 'running') {
       return
@@ -322,7 +340,7 @@ export class LiveCalls {
     if (!document.hidden || !window.Notification || Notification.permission !== 'granted') {
       return
     }
-    const notification = new Notification('Incoming video call', {
+    const notification = new Notification(t('incoming', 'Incoming video call'), {
       body: `${call.name} (${call.widget})`,
       tag: `qh-live-${call.id}`,
       requireInteraction: true,

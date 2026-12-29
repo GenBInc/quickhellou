@@ -1,19 +1,19 @@
-<html>
+{% load i18n %}<html>
 <html>
 <body>
   <img src="{{console_app_url}}/static/images/logo.png" alt="quickhellou" >
-  <h3>Hello <strong>{{ name }}</strong>,</h3>
-  <h3>The appointment has been accepted.</h3>
-  <p><b>Appointment Date:</b></p>
+  <h3>{% blocktranslate %}Hello <strong>{{ name }}</strong>,{% endblocktranslate %}</h3>
+  <h3>{% translate "The appointment has been accepted." %}</h3>
+  <p><b>{% translate "Appointment Date:" %}</b></p>
   <p><b>{{ datetime }}</b></p>
   {% if message %}
-  <p><b>Your Message:</b></p>
+  <p><b>{% translate "Your Message:" %}</b></p>
   <p><b>{{ message }}</b></p>
   {% endif %}
-  <p><b>The Appointment Link URL:</b></p>
+  <p><b>{% translate "The Appointment Link URL:" %}</b></p>
   <p><b>{{ videochat_url }}</b></p>
   {% include "dashboard/email/appointments/add-to-calendar.html" %}
-  <a href="{{ message_url }}"><b>Send us a message</b></a>
-  <a href="{{ cancel_url }}"><b>Cancel appointment</b></a>
+  <a href="{{ message_url }}"><b>{% translate "Send us a message" %}</b></a>
+  <a href="{{ cancel_url }}"><b>{% translate "Cancel appointment" %}</b></a>
 </body>
 </html>

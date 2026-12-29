@@ -120,6 +120,17 @@ over 16 KB are refused. Read them with `./logs.sh` and look for `csp`.
   console instead of blocking them.
 - `CONSOLE_HSTS_SECONDS=0` turns Strict-Transport-Security off.
 
+`/robots.txt` keeps search engines out of the dashboard, the widget's pages
+(under `/dashboard/`), the API and the admin (`console/seo.py`): only the
+login and sign-up pages are public.
+
+# Languages
+
+The console, the widget and the emails come in English, Polish, German and
+Spanish: operators pick theirs at the top of the dashboard, each widget has a
+language setting, and visitors get emails in the language they booked in. See
+[i18n.md](i18n.md#the-console).
+
 # Configuration
 
 ## Environment params

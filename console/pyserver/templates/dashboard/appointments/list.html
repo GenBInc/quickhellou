@@ -1,4 +1,4 @@
-{% load static %} {% load svg %}
+{% load static i18n %} {% load svg %}
 {% for appointment in appointments %}
   <div 
     class="flc view-list__entry call-list__entry call-list__entry--{{ appointment.status_verbose }}{% if appointment.is_pastdate %} call-list__entry--past{% endif %}"
@@ -39,27 +39,27 @@
     <div class="flc widget-list__field widget-list__field--mod-bar">
       {% if appointment.is_pending and not appointment.is_pastdate %}
         <form class="form--accept-appointment" data-id="{{ appointment.id }}" action="{% url 'dashboard:accept_appointment' appointment_id=appointment.id %}" method="post">{% csrf_token %}
-          <div class="fc df-f1 com__list-link list-link--accept" data-id="{{ appointment.id }}" >Accept</div>
+          <div class="fc df-f1 com__list-link list-link--accept" data-id="{{ appointment.id }}" >{% translate "Accept" %}</div>
         </form>
 
         <form class="form--reject-appointment" data-id="{{ appointment.id }}" action="{% url 'dashboard:reject_appointment' appointment_id=appointment.id %}" method="post">{% csrf_token %}
-          <div class="fc df-f1 com__list-link list-link--reject" value="Reject" data-id="{{ appointment.id }}">Reject</div>
+          <div class="fc df-f1 com__list-link list-link--reject" value="Reject" data-id="{{ appointment.id }}">{% translate "Reject" %}</div>
         </form>
 
       {% else %}
 
       {% if appointment.is_open and not appointment.is_pastdate %}
-        <a class="fc df-f1 appointment-list_open_chat_button widgets__list-link" href="{{ appointment.link_url }}" target="_blank" >Open Chat</a>
+        <a class="fc df-f1 appointment-list_open_chat_button widgets__list-link" href="{{ appointment.link_url }}" target="_blank" >{% translate "Open Chat" %}</a>
       {% endif %}
   
       <a class="fc df-f1 widgets__list-link list-link--edit" href="{% url 'dashboard:appointment_edit' appointment_id=appointment.id  %}"
           target="_self"
-          aria-label="Edit"
+          aria-label="{% translate "Edit" %}"
           data-microtip-position="bottom"
           data-role="tooltip"
       >{% svg "edit" %}</a>      
       <div class="fc df-f1 widgets__list-link list-link--delete"
-        aria-label="Delete"
+        aria-label="{% translate "Delete" %}"
         data-microtip-position="bottom"
         data-role="tooltip"
         data-id="{{ appointment.id }}"             
@@ -70,6 +70,6 @@
   </div>
 {% empty %}
   <div class="no-widgets fc">
-    <p>No appointments.</p>
+    <p>{% translate "No appointments." %}</p>
   </div>
 {% endfor %}

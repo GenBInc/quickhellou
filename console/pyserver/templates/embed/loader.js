@@ -1,4 +1,4 @@
-{% autoescape off %}/* Quick Hellou widget loader: adds the widget to this page in an iframe.
+{% load i18n %}{% autoescape off %}/* Quick Hellou widget loader: adds the widget to this page in an iframe.
    The widget runs on the console's own origin; the two talk by postMessage. */
 (function () {
   'use strict';
@@ -25,7 +25,7 @@
     var frame = document.createElement('iframe');
     frame.id = 'qh_iframe';
     frame.title = 'Quick Hellou';
-    frame.setAttribute('aria-label', 'Quick Hellou: talk to us');
+    frame.setAttribute('aria-label', '{% translate "Quick Hellou: talk to us" as label %}{{ label|escapejs }}');
     frame.src = config.frame + '?site=' + encodeURIComponent(window.location.hostname.toLowerCase());
     document.body.appendChild(frame);
 

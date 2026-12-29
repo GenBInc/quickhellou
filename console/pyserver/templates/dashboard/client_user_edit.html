@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static svg %}
+{% load static svg i18n %}
 
-{% block title %} {{client_user.get_full_name}} Profile {% endblock %}
-{% block page_title %} {{client_user.get_full_name}} Profile {% endblock %}
+{% block title %} {% blocktranslate trimmed with name=client_user.get_full_name %}{{ name }} Profile{% endblocktranslate %} {% endblock %}
+{% block page_title %} {% blocktranslate trimmed with name=client_user.get_full_name %}{{ name }} Profile{% endblocktranslate %} {% endblock %}
 
 {% block nav %}
   {% include "./nav_menu.html" with menu_selected='team' %}   
@@ -23,7 +23,7 @@
 
       <div class="flc form__header">          
         <div class="form__header_text">
-          Profile<br/>
+          {% translate "Profile" %}<br/>
           <span class="form__header_subtext">{{client_user.get_full_name}}</span>  
         </div>
       </div>
@@ -49,7 +49,7 @@
             <div class="mdc-notched-outline">
               <div class="mdc-notched-outline__leading"></div>
               <div class="mdc-notched-outline__notch">
-                <label for="full-name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Full name</label>
+                <label for="full-name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Full name" %}</label>
               </div>
               <div class="mdc-notched-outline__trailing"></div>
             </div>
@@ -65,7 +65,7 @@
             <div class="mdc-notched-outline">
               <div class="mdc-notched-outline__leading"></div>
               <div class="mdc-notched-outline__notch">
-                <label for="login-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">E-mail</label>
+                <label for="login-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "E-mail" %}</label>
               </div>
               <div class="mdc-notched-outline__trailing"></div>
             </div>
@@ -81,7 +81,7 @@
               <span class="mdc-notched-outline">
                 <span class="mdc-notched-outline__leading"></span>
                 <span class="mdc-notched-outline__notch">
-                  <span id="outlined-select-label" class="mdc-floating-label">Timezone</span>
+                  <span id="outlined-select-label" class="mdc-floating-label">{% translate "Timezone" %}</span>
                 </span>
                 <span class="mdc-notched-outline__trailing"></span>
               </span>
@@ -121,14 +121,67 @@
           </div>
 
           <div class="errornote">
+            {{ profile_form.language.errors }}
+          </div>
+          
+          <div class="mdc-select mdc-select--outlined form--widget-create__name form__field--upper">
+            <input type="hidden" name="language" value="{{ profile_form.language.value }}">
+            <div class="mdc-select__anchor" aria-labelledby="language-select-label">
+              <span class="mdc-notched-outline">
+                <span class="mdc-notched-outline__leading"></span>
+                <span class="mdc-notched-outline__notch">
+                  <span id="language-select-label" class="mdc-floating-label">{% translate "Language" %}</span>
+                </span>
+                <span class="mdc-notched-outline__trailing"></span>
+              </span>
+              <span class="mdc-select__selected-text-container">
+                <span id="language-selected-text" class="mdc-select__selected-text"></span>
+              </span>
+              <span class="mdc-select__dropdown-icon">
+                <svg
+                    class="mdc-select__dropdown-icon-graphic"
+                    viewBox="7 10 10 5" focusable="false">
+                  <polygon
+                      class="mdc-select__dropdown-icon-inactive"
+                      stroke="none"
+                      fill-rule="evenodd"
+                      points="7 10 12 15 17 10">
+                  </polygon>
+                  <polygon
+                      class="mdc-select__dropdown-icon-active"
+                      stroke="none"
+                      fill-rule="evenodd"
+                      points="7 15 12 10 17 15">
+                  </polygon>
+                </svg>
+              </span>
+            </div>
+          
+            <div class="mdc-select__menu mdc-menu mdc-menu-surface mdc-menu-surface--fullwidth">
+              <ul class="mdc-list">
+                <li class="mdc-list-item" data-value="" aria-disabled="false">
+                    <span class="mdc-list-item__ripple"></span>
+                    <span class="mdc-list-item__text">{% translate "Browser language" %}</span>
+                  </li>
+                {% for code, name in languages %}
+                  <li class="mdc-list-item" data-value="{{ code }}" aria-disabled="false">
+                    <span class="mdc-list-item__ripple"></span>
+                    <span class="mdc-list-item__text">{{ name }}</span>
+                  </li>
+                {% endfor %}
+              </ul>
+            </div>
+          </div>
+
+          <div class="errornote">
             {{ profile_form.thumbnail.errors }}
           </div>
 
           <div class="form__field--upper widget">
-            <p class="form__thumbnail-label"><span class="form__header">Thumbnail</span><br/>
+            <p class="form__thumbnail-label"><span class="form__header">{% translate "Thumbnail" %}</span><br/>
             <a href="/media/{{ client_user.profile.thumbnail }}" target="_blank">{{client_user.profile.thumbnail}}</a></p>
             <div class="frc content-box__controls">
-              <a class="link-button console-button" href="#" data-click="#thumbnail-input" target="_self">{% svg "photo-add-white" %}Browse Thumbnail</a>
+              <a class="link-button console-button" href="#" data-click="#thumbnail-input" target="_self">{% svg "photo-add-white" %}{% translate "Browse Thumbnail" %}</a>
             </div>
   
             <div class="mdc-text-field mdc-text-field--outlined form__field form__field--upper signup__thumbnail">
@@ -136,7 +189,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="thumbnail-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Thumbnail</label>
+                  <label for="thumbnail-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Thumbnail" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -144,8 +197,8 @@
           </div>
           {% if user.is_default_rw and board_widgets.count > 0 %}
             <div class="fcol form__field form__field--upper widget">
-              <p class="form__header">Widgets</p>
-              <ul class="mdc-list" role="group" aria-label="List with checkbox items">
+              <p class="form__header">{% translate "Widgets" %}</p>
+              <ul class="mdc-list" role="group" aria-label="{% translate "List with checkbox items" %}">
               
               {% for board_widget in board_widgets %}
                 <li class="mdc-list-item" role="checkbox" aria-checked="true" tabindex="0">
@@ -172,7 +225,7 @@
                   <label class="mdc-list-item__text" for="list-checkbox-item-{{board_widget.id}}"><strong>{{board_widget.name}}</strong> ({{board_widget.url}}) </label>
                 </li>
               {% empty %}
-                <li>Sorry, no users in this list.</li>
+                <li>{% translate "Sorry, no users in this list." %}</li>
               {% endfor %}
               </ul>
             </div>
@@ -183,11 +236,11 @@
             <div class="flc form__ui">
               <div>
                 <a href="{% url 'dashboard:team' %}">
-                  <input type="button" class="form__button" value="Back">
+                  <input type="button" class="form__button" value="{% translate "Back" %}">
                 </a>
               </div>
               <div>
-                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="Save">
+                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="{% translate "Save" %}">
               </div>
 
             </div>

@@ -1,15 +1,15 @@
-<html>
+{% load i18n %}<html>
 <html>
 <body>
   <img src="{{console_app_url}}/static/images/logo.png" alt="quickhellou" >
-  <h3>{{ name }} sent a message.</h3>
-  <p><b>Email:</b></p>
+  <h3>{% blocktranslate %}{{ name }} sent a message.{% endblocktranslate %}</h3>
+  <p><b>{% translate "Email:" %}</b></p>
   <p><b>{{ email }}</b></p>
-  <p><b>Phone Number:</b></p>
+  <p><b>{% translate "Phone Number:" %}</b></p>
   <p><b>{{ phone_number }}</b></p>
-  <p><b>Message:</b></p>
+  <p><b>{% translate "Message:" %}</b></p>
   <p><b>{{ message }}</b></p>
-  <p><b>Appointment Link URL:</b></p>
+  <p><b>{% translate "Appointment Link URL:" %}</b></p>
   <p><b>{{ appointment_url }}</b></p>
   <br/>
 </body>

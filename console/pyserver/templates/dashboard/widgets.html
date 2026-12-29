@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static %} {% load svg %}
+{% load static i18n %} {% load svg %}
 
-{% block title %}Widgets{% endblock %}
-{% block page_title %}Widgets{% endblock %}
+{% block title %}{% translate "Widgets" %}{% endblock %}
+{% block page_title %}{% translate "Widgets" %}{% endblock %}
 
 {% block nav %}
   {% include "./nav_menu.html" with menu_selected='widgets' %}   
@@ -12,25 +12,25 @@
 
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/dashboard-widgets.png' %}">
-  <p class="fc top-header-block__text">Widgets</p>  
+  <p class="fc top-header-block__text">{% translate "Widgets" %}</p>  
 </div>
 
 <div class="flc widgets__top-header">
-  <p>Active widgets: {{ active_widgets_len }}/{{ widgets|length }}</p>
-  <p>Domains: {{ widgets|length }}</p>
+  <p>{% blocktranslate trimmed with total=widgets|length %}Active widgets: {{ active_widgets_len }}/{{ total }}{% endblocktranslate %}</p>
+  <p>{% blocktranslate trimmed with total=widgets|length %}Domains: {{ total }}{% endblocktranslate %}</p>
 </div>
 
 {% include "messages.html" %}
 
 <div class="fcol widget-list">
   <div class="flc widget-list__header">            
-    <div class="widget-list__field widget-list__field--id">ID</div>
-    <div class="flc widget-list__field widget-list__field--url">URL</div>
-    <div class="flc widget-list__field widget-list__field--language">Language</div>
-    <div class="flc widget-list__field widget-list__field--status">Status</div>
-    <div class="fc widget-list__field widget-list__field--last-change">Last change</div>
+    <div class="widget-list__field widget-list__field--id">{% translate "ID" %}</div>
+    <div class="flc widget-list__field widget-list__field--url">{% translate "URL" %}</div>
+    <div class="flc widget-list__field widget-list__field--language">{% translate "Language" %}</div>
+    <div class="flc widget-list__field widget-list__field--status">{% translate "Status" %}</div>
+    <div class="fc widget-list__field widget-list__field--last-change">{% translate "Last change" %}</div>
     <div class="f1"></div>            
-    <a class="widget-list__create console-button widgets__button--add-widget" href="{% url 'dashboard:widget_create' %}" target="_self">{% svg "widget-add" %}Add Widget</a>
+    <a class="widget-list__create console-button widgets__button--add-widget" href="{% url 'dashboard:widget_create' %}" target="_self">{% svg "widget-add" %}{% translate "Add Widget" %}</a>
   </div>
   <div class="fcol view-list__content widget-list__content">
     {% for widget in widgets %}
@@ -40,9 +40,9 @@
 
         <label class="form-switch"
           {% if widget.paused %}
-            aria-label="Unpause"
+            aria-label="{% translate "Unpause" %}"
           {% else %}
-            aria-label="Pause"
+            aria-label="{% translate "Pause" %}"
           {% endif %}          
           data-microtip-position="bottom"
           data-role="tooltip">
@@ -87,7 +87,7 @@
         <div class="fc df-c widget-list__field widget-list__field--last-change">
           <div class="fcol">
             <div class="widget-list__change-date">{{ widget.last_change|date:"m/d/Y" }}</div>
-            <div class="widget-list__change-author">by {{ widget.last_editor.get_full_name }}</div>
+            <div class="widget-list__change-author">{% blocktranslate trimmed with name=widget.last_editor.get_full_name %}by {{ name }}{% endblocktranslate %}</div>
           </div>
         </div>
         <div class="f1"></div>
@@ -95,13 +95,13 @@
         
       <div class="flc widget-list__field widget-list__field--mod-bar widget-list__buttons">
         <a class="fc df-f1 widgets__list-link list-link--edit" href="{% url 'dashboard:widget_edit' widget_id=widget.id  %}" target="_self"
-          aria-label="Edit"
+          aria-label="{% translate "Edit" %}"
           data-microtip-position="bottom"
           data-role="tooltip"        
               
         >{% svg "edit" %}</a>
-        <a class="fc df-f1 widgets__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_delete' widget_id=widget.id %}" data-confirm="Delete this widget?"
-        aria-label="Delete"
+        <a class="fc df-f1 widgets__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_delete' widget_id=widget.id %}" data-confirm="{% translate "Delete this widget?" %}"
+        aria-label="{% translate "Delete" %}"
         data-microtip-position="bottom"
         data-role="tooltip"                   
         >{% svg "delete" %}</a>
@@ -110,7 +110,7 @@
     {% endfor %}
     {% if widgets|length == 0 %}
     <div class="no-widgets fc">
-      <p>No widgets.</p>
+      <p>{% translate "No widgets." %}</p>
     </div>
     {% endif %}
   </div>
@@ -118,7 +118,7 @@
 {% endblock %}
 
 
-<div class="mdc-snackbar mdc-snackbar--align-start" aria-live="assertive" aria-atomic="true" aria-hidden="false">
+<div class="mdc-snackbar mdc-snackbar--align-start" data-hide="{% translate "Hide" %}" aria-live="assertive" aria-atomic="true" aria-hidden="false">
   <div class="mdc-snackbar__text"></div>
   <div class="mdc-snackbar__action-wrapper">
     <button type="button" class="mdc-snackbar__action-button"></button>

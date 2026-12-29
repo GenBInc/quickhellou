@@ -7,7 +7,7 @@ from django.contrib.auth.models import (
     BaseUserManager
 )
 from django.db import models
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext, gettext_lazy as _
 from django.contrib.auth.decorators import user_passes_test
 from django.contrib.auth.models import (
     PermissionsMixin,
@@ -228,6 +228,8 @@ class Profile(models.Model):
     TIMEZONE_CHOICES = ((x, x) for x in sorted(
         zoneinfo.available_timezones(), key=str.lower))
     timezone = models.CharField(max_length=64, default='Etc/GMT+0')
+    # The console and emails in this language; empty: the browser's.
+    language = models.CharField(max_length=8, blank=True, default='')
 
     objects = ProfileManager()
 
@@ -237,4 +239,4 @@ class Profile(models.Model):
             return self.user.email
         if self.phone:
             return self.phone
-        return 'No contact information.'
+        return gettext('No contact information.')

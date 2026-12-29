@@ -1,14 +1,14 @@
-<html>
+{% load i18n %}<html>
 <body style="font-family: Arial, sans-serif; color: #222;">
   <img src="{{ console_app_url }}/static/images/logo.png" alt="QuickHellou">
-  <h3>Missed video call</h3>
-  <p><b>{{ name }}</b> asked for a video call on <b>{{ widget }}</b>{% if site %} ({{ site }}){% endif %} at {{ when }}. {{ reason }}</p>
-  <p>Get back to them:</p>
+  <h3>{% translate "Missed video call" %}</h3>
+  <p>{% if site %}{% blocktranslate %}<b>{{ name }}</b> asked for a video call on <b>{{ widget }}</b> ({{ site }}) at {{ when }}.{% endblocktranslate %}{% else %}{% blocktranslate %}<b>{{ name }}</b> asked for a video call on <b>{{ widget }}</b> at {{ when }}.{% endblocktranslate %}{% endif %} {{ reason }}</p>
+  <p>{% translate "Get back to them:" %}</p>
   <p style="font-size: 18px;">
-    {% if not contact %}(no contact details)
+    {% if not contact %}{% translate "(no contact details)" %}
     {% elif contact_is_email %}<a href="mailto:{{ contact }}">{{ contact }}</a>
     {% else %}<a href="tel:{{ contact }}">{{ contact }}</a>{% endif %}
   </p>
-  <p><a href="{{ calls_url }}">See all calls</a></p>
+  <p><a href="{{ calls_url }}">{% translate "See all calls" %}</a></p>
 </body>
 </html>

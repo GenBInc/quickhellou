@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static svg %}
+{% load static svg i18n %}
 
-{% block title %}Edit Widget{% endblock %}
-{% block page_title %}Edit Widget{% endblock %}
+{% block title %}{% translate "Edit Widget" %}{% endblock %}
+{% block page_title %}{% translate "Edit Widget" %}{% endblock %}
 
 {% block nav %}
   {% include "./nav_menu.html" with menu_selected='widgets' %}  
@@ -17,8 +17,8 @@
 
         <div class="flc form__header">          
           <div class="form__header_text">
-            Edit<br/>
-            <span class="form__header_subtext">Widget #{{ widget.id}}</span>  
+            {% translate "Edit" %}<br/>
+            <span class="form__header_subtext">{% blocktranslate trimmed with id=widget.id %}Widget #{{ id }}{% endblocktranslate %}</span>  
           </div>
         </div>
 
@@ -40,7 +40,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Name</label>
+                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Name" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -55,7 +55,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="url-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">URL</label>
+                  <label for="url-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "URL" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -69,7 +69,7 @@
                 <span class="mdc-notched-outline">
                   <span class="mdc-notched-outline__leading"></span>
                   <span class="mdc-notched-outline__notch">
-                    <span id="outlined-select-label" class="mdc-floating-label">Language</span>
+                    <span id="outlined-select-label" class="mdc-floating-label">{% translate "Language" %}</span>
                   </span>
                   <span class="mdc-notched-outline__trailing"></span>
                 </span>
@@ -120,7 +120,7 @@
                 <span class="mdc-notched-outline">
                   <span class="mdc-notched-outline__leading"></span>
                   <span class="mdc-notched-outline__notch">
-                    <span id="outlined-select-label" class="mdc-floating-label">Select Template</span>
+                    <span id="outlined-select-label" class="mdc-floating-label">{% translate "Select Template" %}</span>
                   </span>
                   <span class="mdc-notched-outline__trailing"></span>
                 </span>
@@ -163,13 +163,13 @@
             </div>
 
             <div class="frc">
-              <a class="link-button console-button" href="{% url 'dashboard:widget_template_create' %}" target="_self">{% svg "template-add" %}Add Template</a>              
+              <a class="link-button console-button" href="{% url 'dashboard:widget_template_create' %}" target="_self">{% svg "template-add" %}{% translate "Add Template" %}</a>              
             </div>
             <div class="form__field--upper widget">
-              <p class="form__header">Code</p>
+              <p class="form__header">{% translate "Code" %}</p>
               {% include "dashboard/widget_install_status.html" %}
               <div class="widget-code-box">
-                <button type="button" class="widget-code-box__copy" title="Copy script to clipboard" aria-label="Copy the install code">
+                <button type="button" class="widget-code-box__copy" title="{% translate "Copy script to clipboard" %}" aria-label="{% translate "Copy the install code" %}">
                   <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm-1 4l6 6v10c0 1.1-.9 2-2 2H7.99C6.89 23 6 22.1 6 21l.01-14c0-1.1.89-2 1.99-2h7zm-1 7h5.5L14 6.5V12z"/></svg>
                 </button>
                 <div class="widget-code-box__content">{{ widget_code }}</div>
@@ -180,8 +180,8 @@
               {{ assignees_form.id.errors }}
             </div>
             <div class="fcol form__field form__field--upper widget">
-              <p class="form__header">Assignees</p>
-              <ul class="mdc-list" role="group" aria-label="List with checkbox items">
+              <p class="form__header">{% translate "Assignees" %}</p>
+              <ul class="mdc-list" role="group" aria-label="{% translate "List with checkbox items" %}">
               
               {% for client_user in users %}
                 <li class="mdc-list-item" role="checkbox" aria-checked="true" tabindex="0">
@@ -208,7 +208,7 @@
                   <label class="mdc-list-item__text" for="list-checkbox-item-{{client_user.id}}">{{client_user.email}}</label>
                 </li>
               {% empty %}
-                <li>Sorry, no users in this list.</li>
+                <li>{% translate "Sorry, no users in this list." %}</li>
               {% endfor %}
               </ul>
             </div>
@@ -219,11 +219,11 @@
             <div class="flc form__ui">
               <div>
                 <a href="{% url 'dashboard:widgets' %}">
-                  <input type="button" class="form__button" value="Back">
+                  <input type="button" class="form__button" value="{% translate "Back" %}">
                 </a>
               </div>
               <div>
-                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="Save">
+                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="{% translate "Save" %}">
               </div>
 
             </div>

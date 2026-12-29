@@ -1,6 +1,6 @@
-{{ name }} sent a message.
+{% load i18n %}{% blocktranslate %}{{ name }} sent a message.{% endblocktranslate %}
 
-Customer Email: {{ email }}
-Customer Phone Number: {{ phone_number }}
-Message: {{ message }}
-Appointment Link URL: {{ appointment_url }}
+{% translate "Customer Email:" %} {{ email }}
+{% translate "Customer Phone Number:" %} {{ phone_number }}
+{% translate "Message:" %} {{ message }}
+{% translate "Appointment Link URL:" %} {{ appointment_url }}

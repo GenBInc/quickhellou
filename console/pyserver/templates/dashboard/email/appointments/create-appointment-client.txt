@@ -1,6 +1,6 @@
-Hello {{ name }},
+{% load i18n %}{% blocktranslate %}Hello {{ name }},{% endblocktranslate %}
   
-You've created a new appointment.
-Date: {{ datetime }}
+{% translate "You've created a new appointment." %}
+{% translate "Date:" %} {{ datetime }}
 
-QuickHellou Team
+{% translate "QuickHellou Team" %}

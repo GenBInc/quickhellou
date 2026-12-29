@@ -1,9 +1,9 @@
 {% extends 'dashboard/base.html' %}
-{% load static %}
+{% load static i18n %}
 {% load dashboard_extras %}
 
-{% block title %}Calendar{% endblock %}
-{% block page_title %}Calendar{% endblock %}
+{% block title %}{% translate "Calendar" %}{% endblock %}
+{% block page_title %}{% translate "Calendar" %}{% endblock %}
 
 {% block nav %}
 {% include "dashboard/nav_menu.html" with menu_selected='calendar' %}
@@ -17,7 +17,7 @@
 {% include "messages.html" %}
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/dashboard-calendar.png' %}">
-  <p class="fc top-header-block__text">Calendar</p>  
+  <p class="fc top-header-block__text">{% translate "Calendar" %}</p>  
 </div>
 
 <div class="df flc frow top-header__subsection">
@@ -25,17 +25,17 @@
       <img class="meeting-duration--icon" src="{% static 'images/clock-period.svg' %}">
     </div>
 
-    <p class="subsection__header">Default Meeting Duration:</p>
+    <p class="subsection__header">{% translate "Default Meeting Duration:" %}</p>
     <select name="time_interval" class="time_select calendar__select--period">
-      <option value="15" {% if form.time_interval.value == "15" %} selected {% endif %}>15 min</option>
-      <option value="30" {% if form.time_interval.value == "30" %} selected {% endif %}>30 min</option>
-      <option value="45" {% if form.time_interval.value == "45" %} selected {% endif %}>45 min</option>
-      <option value="60" {% if form.time_interval.value == "60" %} selected {% endif %}>1 hour</option>
+      <option value="15" {% if form.time_interval.value == "15" %} selected {% endif %}>{% translate "15 min" %}</option>
+      <option value="30" {% if form.time_interval.value == "30" %} selected {% endif %}>{% translate "30 min" %}</option>
+      <option value="45" {% if form.time_interval.value == "45" %} selected {% endif %}>{% translate "45 min" %}</option>
+      <option value="60" {% if form.time_interval.value == "60" %} selected {% endif %}>{% translate "1 hour" %}</option>
     </select>
 </div>
 
 <div class="wrapper wrapper--thin wrapper--profile">
-  <p class="form__header">Working Hours</p>
+  <p class="form__header">{% translate "Working Hours" %}</p>
 </div>
 
 <div>
@@ -52,7 +52,7 @@
   <div class="fc">
     <div class="flc form__ui">
       <div>
-        <div class="form__button form__submit form--dashboard__submit calendar__button--submit">Update</div>
+        <div class="form__button form__submit form--dashboard__submit calendar__button--submit">{% translate "Update" %}</div>
       </div>
     </div>
   </div>  

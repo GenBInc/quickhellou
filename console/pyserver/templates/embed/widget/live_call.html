@@ -1,46 +1,46 @@
-{# Live video call with an operator (LiveCallView.js, dashboard/live.py). #}
-<div id="qh_l_frame" class="qh-live" data-stage="form" role="dialog" aria-label="Video call now">
+{% load i18n %}{# Live video call with an operator (LiveCallView.js, dashboard/live.py). #}
+<div id="qh_l_frame" class="qh-live" data-stage="form" role="dialog" aria-label="{% translate "Video call now" %}">
   <div class="qh widget__content qh-live__content" style="background-color:{{ background_color }}">
     <div class="qh-widget-ext__header">
-      <button type="button" class="qh-live__close" aria-label="Close">
+      <button type="button" class="qh-live__close" aria-label="{% translate "Close" %}">
         <svg class="widget-closer__image" height="24px" viewBox="0 0 24 24" width="24px" fill="#ffffff" aria-hidden="true">
           <path d="M0 0h24v24H0V0z" fill="none" opacity=".87"/>
           <path d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm3.59-13L12 10.59 8.41 7 7 8.41 10.59 12 7 15.59 8.41 17 12 13.41 15.59 17 17 15.59 13.41 12 17 8.41z"/>
         </svg>
       </button>
-      <p class="widget__header-title">Video call now</p>
-      <p class="widget__header-subtitle"><span class="qh-live__operator">We</span> can see you in a moment</p>
+      <p class="widget__header-title">{% translate "Video call now" %}</p>
+      <p class="widget__header-subtitle">{% blocktranslate trimmed %}<span class="qh-live__operator">We</span> can see you in a moment{% endblocktranslate %}</p>
     </div>
 
     <form class="qh-live__stage qh-live__stage--form" novalidate>
-      <label class="qh-live__label">Your name
+      <label class="qh-live__label">{% translate "Your name" %}
         <input class="widget-extension__input qh-live__input" name="name" autocomplete="name" maxlength="256" required>
       </label>
-      <label class="qh-live__label">Email or phone
+      <label class="qh-live__label">{% translate "Email or phone" %}
         <input class="widget-extension__input qh-live__input" name="email_or_phone" autocomplete="email" maxlength="256" required>
       </label>
-      <p class="qh-live__error" role="alert"></p>
-      <button type="submit" class="qh-live__button">Start video call</button>
+      <p class="qh-live__error" role="alert" data-missing="{% translate "Please fill in your name and an email or phone number." %}" data-invalid="{% translate "Please check your email or phone number." %}" data-failed="{% translate "Something went wrong, please try again." %}"></p>
+      <button type="submit" class="qh-live__button">{% translate "Start video call" %}</button>
     </form>
 
     <div class="qh-live__stage qh-live__stage--ringing" aria-live="polite">
       <div class="qh-live__pulse" aria-hidden="true"></div>
-      <p class="qh-live__title">Calling <span class="qh-live__operator">an operator</span>…</p>
-      <p class="qh-live__text">Keep this page open, it takes a moment.</p>
-      <button type="button" class="qh-live__button qh-live__button--secondary qh-live__cancel">Cancel</button>
+      <p class="qh-live__title">{% blocktranslate trimmed %}Calling <span class="qh-live__operator">an operator</span>…{% endblocktranslate %}</p>
+      <p class="qh-live__text">{% translate "Keep this page open, it takes a moment." %}</p>
+      <button type="button" class="qh-live__button qh-live__button--secondary qh-live__cancel">{% translate "Cancel" %}</button>
     </div>
 
     <div class="qh-live__stage qh-live__stage--accepted" aria-live="polite">
-      <p class="qh-live__title"><span class="qh-live__operator">The operator</span> is ready</p>
-      <p class="qh-live__text">The call opens in a new tab.</p>
-      <button type="button" class="qh-live__button qh-live__join">Join the video call</button>
+      <p class="qh-live__title">{% blocktranslate trimmed %}<span class="qh-live__operator">The operator</span> is ready{% endblocktranslate %}</p>
+      <p class="qh-live__text">{% translate "The call opens in a new tab." %}</p>
+      <button type="button" class="qh-live__button qh-live__join">{% translate "Join the video call" %}</button>
     </div>
 
     <div class="qh-live__stage qh-live__stage--ended" aria-live="polite">
-      <p class="qh-live__title">Sorry, nobody could answer right now</p>
-      <p class="qh-live__text qh-live__followup" hidden>We have passed your details on: we will get back to you at <b class="qh-live__contact"></b>. Or pick a time that suits you.</p>
-      <p class="qh-live__text qh-live__no-followup">Book a time and we will call you.</p>
-      <button type="button" class="qh-live__button qh-live__book">Book a time</button>
+      <p class="qh-live__title">{% translate "Sorry, nobody could answer right now" %}</p>
+      <p class="qh-live__text qh-live__followup" hidden>{% blocktranslate trimmed %}We have passed your details on: we will get back to you at <b class="qh-live__contact"></b>. Or pick a time that suits you.{% endblocktranslate %}</p>
+      <p class="qh-live__text qh-live__no-followup">{% translate "Book a time and we will call you." %}</p>
+      <button type="button" class="qh-live__button qh-live__book">{% translate "Book a time" %}</button>
     </div>
 
     {% include "embed/widget/footer.html" %}

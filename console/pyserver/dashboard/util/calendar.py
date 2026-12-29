@@ -6,11 +6,16 @@ from datetime import datetime, timedelta, timezone as dt_timezone
 from urllib.parse import urlencode
 
 from django.conf import settings
+from django.utils.translation import gettext as _
 
 from dashboard.models import Communication
 
 DEFAULT_MINUTES = 30
-TITLE = 'Video call (Quick Hellou)'
+
+
+def title() -> str:
+    """The event title, in the active language (the recipient's)."""
+    return _('Video call (Quick Hellou)')
 
 
 def duration(appointment: Communication) -> timedelta:
@@ -30,7 +35,7 @@ def _span(appointment: Communication):
 
 
 def _details(appointment: Communication) -> str:
-    return 'Join the video call: {}'.format(appointment.link_url)
+    return _('Join the video call: %(link)s') % {'link': appointment.link_url}
 
 
 def ics_url(appointment: Communication) -> str:
@@ -43,7 +48,7 @@ def google_calendar_url(appointment: Communication) -> str:
     fmt = '%Y%m%dT%H%M%SZ'
     return 'https://calendar.google.com/calendar/render?' + urlencode({
         'action': 'TEMPLATE',
-        'text': TITLE,
+        'text': title(),
         'dates': '{}/{}'.format(start.strftime(fmt), end.strftime(fmt)),
         'details': _details(appointment),
         'location': appointment.link_url,
@@ -56,7 +61,7 @@ def outlook_calendar_url(appointment: Communication) -> str:
     return 'https://outlook.live.com/calendar/0/deeplink/compose?' + urlencode({
         'path': '/calendar/action/compose',
         'rru': 'addevent',
-        'subject': TITLE,
+        'subject': title(),
         'startdt': start.strftime(fmt),
         'enddt': end.strftime(fmt),
         'body': _details(appointment),
@@ -102,14 +107,14 @@ def appointment_ics(appointment: Communication) -> str:
         'DTSTAMP:{}'.format(datetime.now(dt_timezone.utc).strftime(fmt)),
         'DTSTART:{}'.format(start.strftime(fmt)),
         'DTEND:{}'.format(end.strftime(fmt)),
-        'SUMMARY:{}'.format(_escape(TITLE)),
+        'SUMMARY:{}'.format(_escape(title())),
         'DESCRIPTION:{}'.format(_escape(_details(appointment))),
         'LOCATION:{}'.format(_escape(appointment.link_url)),
         'URL:{}'.format(appointment.link_url),
         'STATUS:{}'.format('CANCELLED' if cancelled else 'CONFIRMED'),
         'BEGIN:VALARM',
         'ACTION:DISPLAY',
-        'DESCRIPTION:{}'.format(_escape(TITLE)),
+        'DESCRIPTION:{}'.format(_escape(title())),
         'TRIGGER:-PT10M',
         'END:VALARM',
         'END:VEVENT',

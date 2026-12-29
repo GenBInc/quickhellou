@@ -1,4 +1,4 @@
-<div class="f1 fcol fc qh_rate-ux-content">
+{% load i18n %}<div class="f1 fcol fc qh_rate-ux-content">
   <div class="qh_widget-closer qh_widget-closer--active-operator qh_widget-closer--rate-ux">
     <svg class="widget-closer__image" height="24px" viewBox="0 0 24 24" width="24px" fill="#ffffff">
       <path d="M0 0h24v24H0V0z" fill="none" opacity=".87"/>
@@ -11,14 +11,14 @@
     </div>
     <div class="flc qh-widget-ext__contact-form-body">
       <div class="fcol fc">
-        <p class="widget__form-label active-user__form-label qh_text--chat-ended">Your chat has ended.</p>
-        <p class="widget__form-sublabel active-user__form-sublabel qh_text--thank-you">Thank You!</p>
+        <p class="widget__form-label active-user__form-label qh_text--chat-ended">{% translate "Your chat has ended." %}</p>
+        <p class="widget__form-sublabel active-user__form-sublabel qh_text--thank-you">{% translate "Thank You!" %}</p>
       </div>
     </div>
   </div>
   <div class="fc el-group qh_tight">
     <div class="fcol fc">
-      <p class="qh_rate-desc" >Rate your satisfaction</p>
+      <p class="qh_rate-desc" >{% translate "Rate your satisfaction" %}</p>
       <div class="flc">
         {% include "embed/rate_button.html" %}
         {% include "embed/rate_button.html" %}

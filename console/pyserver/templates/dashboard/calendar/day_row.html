@@ -1,4 +1,4 @@
-{% load static %}
+{% load static i18n %}
 {% load dashboard_extras %}
 <div
 	class="df df-f1 flc fcol calendar__day-slot"
@@ -33,10 +33,10 @@
       {% endwith %}
     </div>
     <div class="df flc df-f1 time-row-desc">
-    	<p>Non Working Day</p>
+    	<p>{% translate "Non Working Day" %}</p>
     </div>
     <div class="df frc frow calendar__break-row">
-    	<a data-day="{{ day }}" class="calendar__button--time-break">+ Add Time Slot</a>
+    	<a data-day="{{ day }}" class="calendar__button--time-break">+ {% translate "Add Time Slot" %}</a>
     </div>
   </div>
 </div>

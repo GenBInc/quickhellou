@@ -1,4 +1,4 @@
-<div class="f1 fcol qh_video-ui_awating">
+{% load i18n %}<div class="f1 fcol qh_video-ui_awating">
   <div class="qh_widget-closer qh_widget-closer--active-operator qh_widget-closer--await-video-call">
     <svg class="widget-closer__image" height="24px" viewBox="0 0 24 24" width="24px" fill="#ffffff">
       <path d="M0 0h24v24H0V0z" fill="none" opacity=".87"/>
@@ -7,8 +7,8 @@
   </div>
   <div class="f1 fc">
     <div class="fc fcol qh_video-ui_awating-texts">
-      <p class="qh_video-ui_awating--line1">Awating connection ...</p>
-      <p class="qh_video-ui_awating--line2">Please wait a bit! <span class="qh_video-ui_awating--thankyou">Thank You!</span></p>
+      <p class="qh_video-ui_awating--line1" data-busy-text="{% translate "Sorry, all of our operators are busy, we will email you shortly!" %}">{% translate "Awating connection ..." %}</p>
+      <p class="qh_video-ui_awating--line2">{% translate "Please wait a bit!" %} <span class="qh_video-ui_awating--thankyou">{% translate "Thank You!" %}</span></p>
     </div>
   </div>
   <div class="flc form-complete__logo-icon">

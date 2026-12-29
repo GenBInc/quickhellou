@@ -1,8 +1,10 @@
 import { MDCFloatingLabel } from '@material/floating-label'
 import { MDCTextField } from '@material/textfield'
 import { MDCRipple } from '@material/ripple'
+import { initLanguageForms } from './com/quickhellou/base/LanguageForm'
 
 document.addEventListener('DOMContentLoaded', () => {
+  initLanguageForms()
 
   initMessages();
 

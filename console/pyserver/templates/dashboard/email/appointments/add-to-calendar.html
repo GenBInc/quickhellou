@@ -1,7 +1,7 @@
-{% if google_calendar_url %}
-  <p><b>Add to your calendar:</b>
+{% load i18n %}{% if google_calendar_url %}
+  <p><b>{% translate "Add to your calendar:" %}</b>
     <a href="{{ google_calendar_url }}">Google</a> &middot;
     <a href="{{ outlook_calendar_url }}">Outlook</a> &middot;
-    <a href="{{ calendar_ics_url }}">Apple / other (.ics)</a>
+    <a href="{{ calendar_ics_url }}">{% translate "Apple / other (.ics)" %}</a>
   </p>
 {% endif %}

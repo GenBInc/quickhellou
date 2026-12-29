@@ -1,5 +1,5 @@
 {% extends 'layout.html' %}
-{% load static %} {% load svg %}
+{% load static i18n %} {% load svg %}
 {% block document_title %}QuickHellou | {% block title %}{% endblock title %}{% endblock document_title %}
 {% block head %}
   <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
@@ -54,22 +54,23 @@
             <a href="/dashboard" class="mobile-logo_icon">{% svg "hellou-quick" %}</a>
           </div>
           <div class="flc mdc-top-app-bar__breadcrumb">
-            <a href="/dashboard" class="breadcrumb_link_home desktop-objects">Dashboard</a>
+            <a href="/dashboard" class="breadcrumb_link_home desktop-objects">{% translate "Dashboard" %}</a>
             <p class="breadcrumb__next desktop-objects"></p> <a>{% block page_title %}{% endblock page_title %}</a>
           </div>
           <div class="f1"></div>
           {# Live calls from the widgets (LiveCalls.js, dashboard/live.py) #}
-          <button type="button" class="live-toggle" aria-pressed="false" title="Take video calls from your website widgets">
+          <button type="button" class="live-toggle" aria-pressed="false" title="{% translate "Take video calls from your website widgets" %}">
             <span class="live-toggle__dot" aria-hidden="true"></span>
-            <span class="live-toggle__label">Away</span>
+            <span class="live-toggle__label">{% translate "Away" %}</span>
           </button>
           <div class="mobile-menu_button mobile-objects">
             {% svg "menu" %}
           </div>  
+          <div class="desktop-objects">{% include 'language_form.html' %}</div>
           <div class="df mdc-top-app-bar__logout desktop-objects">
             <form class="logout-link" action="{% url 'accounts:logout' %}" method="post">
               {% csrf_token %}
-              <button class="button--logout button--logout-border console-button" type="submit">Logout</button>
+              <button class="button--logout button--logout-border console-button" type="submit">{% translate "Logout" %}</button>
             </form>
           </div>
         </div>
@@ -94,5 +95,21 @@
       </main>
     </div>
   </div>
-<div class="live-calls" role="region" aria-label="Incoming calls" aria-live="assertive"></div>
+<div class="live-calls" role="region" aria-label="{% translate "Incoming calls" %}" aria-live="assertive"
+     data-available="{% translate "Available" %}"
+     data-away="{% translate "Away" %}"
+     data-available-title="{% translate "You take video calls from your website widgets. Click to go away." %}"
+     data-away-title="{% translate "Click to take video calls from your website widgets." %}"
+     data-just-now="{% translate "just now" %}"
+     data-waiting="{% translate "waiting {seconds} s" %}"
+     data-call-from="{% translate "Incoming video call from {name}" %}"
+     data-incoming="{% translate "Incoming video call" %}"
+     data-decline="{% translate "Decline" %}"
+     data-accept="{% translate "Accept" %}"
+     data-took="{% translate "You took the call" %}"
+     data-colleague-took="{% translate "A colleague took the call" %}"
+     data-hung-up="{% translate "The caller hung up" %}"
+     data-missed="{% translate "The call was missed" %}"
+     data-not-taken="{% translate "The call could not be taken" %}"
+     data-ring-title="{% translate "Incoming call - {title}" %}"></div>
 {% endblock body %}

@@ -1,4 +1,4 @@
-Hello {{ name }},
+{% load i18n %}{% blocktranslate %}Hello {{ name }},{% endblocktranslate %}
   
-Your message has been received. We'll contact to you soon.
-QuickHellou Team
+{% translate "Your message has been received. We'll contact to you soon." %}
+{% translate "QuickHellou Team" %}

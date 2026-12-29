@@ -7,6 +7,7 @@ import { MDCFormField } from '@material/form-field'
 import { MDCCheckbox } from '@material/checkbox'
 import { MDCRadio } from '@material/radio'
 import { QhUtils } from './com/quickhellou/base/utils/QhUtils'
+import { initLanguageForms } from './com/quickhellou/base/LanguageForm'
 import { CalendarView } from './com/quickhellou/dashboard/CalendarView'
 import { DashboardView } from './com/quickhellou/dashboard/DashboardView'
 import { WidgetView } from './com/quickhellou/dashboard/WidgetView'
@@ -38,6 +39,7 @@ export function initUrlInput(formQuerySelector) {
 function initPhone() {}
 
 document.addEventListener('DOMContentLoaded', () => {
+  initLanguageForms()
 
   initPageActions()
   // Available / Away and incoming calls from the website widgets.
@@ -94,7 +96,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const snackbar = new MDCSnackbar(snackbarElement)
       const dataObj = {
         message: messageInput.innerHTML,
-        actionText: 'Hide',
+        actionText: snackbarElement.dataset.hide || 'Hide',
         actionHandler: () => {
           snackbar.hide()
         },

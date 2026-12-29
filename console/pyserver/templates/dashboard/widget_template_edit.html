@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static svg %}
+{% load static svg i18n %}
 
-{% block title %}Edit Widget Template{% endblock %}
-{% block page_title %}Edit Widget Template{% endblock %}
+{% block title %}{% translate "Edit Widget Template" %}{% endblock %}
+{% block page_title %}{% translate "Edit Widget Template" %}{% endblock %}
 
 {% block nav %}
   {% include "./nav_menu.html" with menu_selected='settings' %}   
@@ -21,8 +21,8 @@
         
         <div class="flc form__header">          
           <div class="form__header_text">
-            Edit<br/>
-            <span class="form__header_subtext">Widget Template #{{ widget_template.id}}</span>  
+            {% translate "Edit" %}<br/>
+            <span class="form__header_subtext">{% blocktranslate trimmed with id=widget_template.id %}Widget Template #{{ id }}{% endblocktranslate %}</span>  
           </div>
         </div>
 
@@ -47,7 +47,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Name</label>
+                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Name" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -55,13 +55,13 @@
 
             <div class="form__field--upper widget">
 
-              <p class="form__header">Widget Outlook</p>
+              <p class="form__header">{% translate "Widget Outlook" %}</p>
               <div class="f1"></div>
 
               <div class="fcol content-box__content">
                   <div class="flc form__field--upper">
                     <div class="flc">
-                    <p class="form__subheader form__subheader--column">Background Color</p>
+                    <p class="form__subheader form__subheader--column">{% translate "Background Color" %}</p>
                     </div>
 
                     <div class="color-dot-wrap"></div>
@@ -81,7 +81,7 @@
                   <div class="flc form__field--upper">
                     <div class="fcol df-f1">
                       <div class="flc content-box__block">
-                      <p class="form__subheader form__subheader--column">Icon file</p>
+                      <p class="form__subheader form__subheader--column">{% translate "Icon file" %}</p>
                       <p class="">
                         <a href="/media/{{ widget_template.icon }}" class="icon-name-label" target="_blank">{{widget_template.icon|cut:'widget_templates/images/'}}</a>
                       </p>
@@ -91,11 +91,11 @@
                           
                         
                           <a class="link-button console-button console-button_clear-icon {% if widget_template.icon == '/images/logo.svg' %}js-hidden{% endif %}" href="#" data-submit="#delIconForm" target="_self">
-                            {% svg "delete-white" %}Clear Icon
+                            {% svg "delete-white" %}{% translate "Clear Icon" %}
                           </a>
                      
                           <a class="link-button console-button console-button_browse-icon {% if widget_template.icon != '/images/logo.svg' %}js-hidden{% endif %}" href="#" data-click="#icon-input" target="_self">
-                            {% svg "photo-add-white" %}Browse Icon
+                            {% svg "photo-add-white" %}{% translate "Browse Icon" %}
                           </a>
 
 
@@ -107,7 +107,7 @@
                         <div class="mdc-notched-outline">
                           <div class="mdc-notched-outline__leading"></div>
                           <div class="mdc-notched-outline__notch">
-                            <label for="icon-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Icon</label>
+                            <label for="icon-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Icon" %}</label>
                           </div>
                           <div class="mdc-notched-outline__trailing"></div>
                         </div>
@@ -129,11 +129,11 @@
             <div class="flc form__ui">
               <div>
                 <a href="{% url 'dashboard:templates' %}">
-                  <input type="button" class="form__button" value="Back">
+                  <input type="button" class="form__button" value="{% translate "Back" %}">
                 </a>
               </div>
               <div>
-                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="Save">
+                <input type="submit" class="form__button form__submit form--dashboard__submit save__submit" value="{% translate "Save" %}">
               </div>
 
             </div>

@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static svg %}
+{% load static svg i18n %}
 
-{% block title %}Edit Appointment{% endblock %}
-{% block page_title %}Edit Appointment{% endblock %}
+{% block title %}{% translate "Edit Appointment" %}{% endblock %}
+{% block page_title %}{% translate "Edit Appointment" %}{% endblock %}
 
 {% block nav %}
 {% include "dashboard/nav_menu.html" with menu_selected='appointments' %}
@@ -12,7 +12,7 @@
 
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/appointment-info.png' %}">
-  <p class="fc top-header-block__text">Appointment Details</p>  
+  <p class="fc top-header-block__text">{% translate "Appointment Details" %}</p>  
 </div>
 
 <div class="df flc frow top-header__subsection">
@@ -20,7 +20,7 @@
     <img class="meeting-duration--icon" src="{% static 'images/clock-period.svg' %}">
   </div>
 
-  <p class="subsection__header">Scheduled Date & Time:</p>
+  <p class="subsection__header">{% translate "Scheduled Date & Time:" %}</p>
   <p class="subsection__header subsection__header-scheduled">{{ appointment.datetime }}</p>
 
   <div class="f1"></div>
@@ -30,7 +30,7 @@
   {% if todays_date < appointment.datetime|date:'m/d/Y H:i' %}
   <form action="{% url 'dashboard:send_appointment_reminder' appointment_id=appointment.id  %}" method="post" novalidate>
     {% csrf_token %}
-    <input class="form__button form__submit form--dashboard__submit save__submit" type="submit" value="Send Reminder">
+    <input class="form__button form__submit form--dashboard__submit save__submit" type="submit" value="{% translate "Send Reminder" %}">
   </form>
   {% endif %}
 </div>
@@ -69,7 +69,7 @@
                 </div>
                 <div class="mdc-checkbox__ripple"></div>
               </div>
-              <label for="checkbox-reminders">Send automatic reminders (one before a day and one before an hour before the scheduled date)</label>
+              <label for="checkbox-reminders">{% translate "Send automatic reminders (one before a day and one before an hour before the scheduled date)" %}</label>
             </div>
             <div class="mdc-text-field mdc-text-field--outlined form__field form__field--upper signup__email">
               <input type="text" name="client_username" class="mdc-text-field__input form__text form--signup__text form__input form--signup__input"
@@ -77,7 +77,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Client Name</label>
+                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Client Name" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -89,7 +89,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">E-mail Address</label>
+                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "E-mail Address" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -102,7 +102,7 @@
               <div class="mdc-notched-outline">
                 <div class="mdc-notched-outline__leading"></div>
                 <div class="mdc-notched-outline__notch">
-                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">Phone Number</label>
+                  <label for="name-input" class="mdc-floating-label form__text form--signup__text  form__label form--signup__label">{% translate "Phone Number" %}</label>
                 </div>
                 <div class="mdc-notched-outline__trailing"></div>
               </div>
@@ -118,7 +118,7 @@
                 <span class="mdc-notched-outline">
                   <span class="mdc-notched-outline__leading"></span>
                   <span class="mdc-notched-outline__notch">
-                    <span id="outlined-select-label" class="mdc-floating-label">Status</span>
+                    <span id="outlined-select-label" class="mdc-floating-label">{% translate "Status" %}</span>
                   </span>
                   <span class="mdc-notched-outline__trailing"></span>
                 </span>
@@ -164,17 +164,17 @@
   
             <div class="form__field--upper widget">
               <p class="form__thumbnail-label">
-                <span class="form__header">Calendar Attachment</span>
+                <span class="form__header">{% translate "Calendar Attachment" %}</span>
                 {% if form.calendar_attachment.value %} 
                   <a href="/media/{{ form.calendar_attachment.value }}" target="_blank">
                     {{form.calendar_attachment.value}}
                   </a>
                 {% else %}
-                  Select a calendar file.
+                  {% translate "Select a calendar file." %}
                 {% endif %}
               </p>
               <div class="frc content-box__controls">
-                <a class="link-button console-button" href="#" data-click="#attachment-input" target="_self">{% svg "photo-add-white" %}Browse File</a>
+                <a class="link-button console-button" href="#" data-click="#attachment-input" target="_self">{% svg "photo-add-white" %}{% translate "Browse File" %}</a>
               </div>
   
               <div class="mdc-text-field mdc-text-field--outlined form__field form__field--upper signup__thumbnail">
@@ -192,7 +192,7 @@
                       for="thumbnail-input"
                       class="mdc-floating-label form__text form--signup__text  form__label form--signup__label"
                     >
-                      Calendar Attachment
+                      {% translate "Calendar Attachment" %}
                     </label>
                   </div>
                   <div class="mdc-notched-outline__trailing"></div>
@@ -201,17 +201,17 @@
             </div>
 
             <div class="form__field--upper widget">
-              <p class="form__header">Log</p>
+              <p class="form__header">{% translate "Log" %}</p>
               <ul class="mdc-list mdc-list--two-line" role="group" >
               {% for com_session in com_sessions %}
                 <li class="mdc-list-item com-session-list-item--{{ com_session.status }}" tabindex="0">
                   <a class="df f1 fcol mdc-list-item__text" href="{% url 'dashboard:communication_session_edit' session_id=com_session.id %}">
                     <span class="mdc-list-item__primary-text"><b>#{{ com_session.id }}</b> {{ com_session.type_verbose|title }}</span>
-                    <span class="mdc-list-item__secondary-text">{{ com_session.status_verbose|title }} by <i>{{ com_session.attendant.profile.full_name }}</i> on {{ com_session.creation_time|date:"m/d/Y H:i:s" }}</span>
+                    <span class="mdc-list-item__secondary-text">{% blocktranslate trimmed with status=com_session.status_verbose|title name=com_session.attendant.profile.full_name when=com_session.creation_time|date:"m/d/Y H:i:s" %}{{ status }} by <i>{{ name }}</i> on {{ when }}{% endblocktranslate %}</span>
                   </a>
                 </li>
               {% empty %}
-                No logs found.
+                {% translate "No logs found." %}
               {% endfor %}
               </ul>
             </div>
@@ -225,12 +225,12 @@
                 <input
                   type="submit"
                   class="form__button form__submit form--dashboard__submit save__submit"
-                  value="Update"
+                  value="{% translate "Update" %}"
                 >
               </div>
               <div>
                 <a href="{% url 'dashboard:appointments' %}">
-                  <input type="button" class="form__button" value="Back">
+                  <input type="button" class="form__button" value="{% translate "Back" %}">
                 </a>
               </div>
             </div>

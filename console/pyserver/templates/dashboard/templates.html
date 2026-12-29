@@ -1,8 +1,8 @@
 {% extends 'dashboard/base.html' %}
-{% load static svg %}
+{% load static svg i18n %}
 
-{% block title %}Templates{% endblock %}
-{% block page_title %}Templates{% endblock %}
+{% block title %}{% translate "Templates" %}{% endblock %}
+{% block page_title %}{% translate "Templates" %}{% endblock %}
 
 {% block nav %}
   {% include "./nav_menu.html" with menu_selected='templates' %}   
@@ -19,7 +19,7 @@
 
 <div class="df flc frow top-header__section">
   <img class="top-header-block__photo" src="{% static 'images/dashboard-templates.png' %}">
-  <p class="fc top-header-block__text">Templates</p>  
+  <p class="fc top-header-block__text">{% translate "Templates" %}</p>  
 </div>
 
 <div class="fc">
@@ -31,7 +31,7 @@
 
         <div class="">
 
-          <p class="form__header">Widget Templates</p>
+          <p class="form__header">{% translate "Widget Templates" %}</p>
           <div class="f1"></div>
 
           <div class="frc content-box__controls">
@@ -39,7 +39,7 @@
               class="link-button console-button"
               href="{% url 'dashboard:widget_template_create' %}"
               target="_self"
-            >{% svg "template-add" %}Add Template</a>
+            >{% svg "template-add" %}{% translate "Add Template" %}</a>
           </div>
         </div>
         <div class="content-box__content">
@@ -55,14 +55,14 @@
               <div class="flc widget-list__field widget-list__field--mod-bar widget-list__buttons">
 
                 <a class="fc df-f1 team__list-link list-link--edit" href="{% url 'dashboard:widget_template_edit' widget_template_id=widget_template.id %}" target="_self"
-                  aria-label="Edit"
+                  aria-label="{% translate "Edit" %}"
                   data-microtip-position="bottom"
                   data-role="tooltip"        
                 >
                   <img class="list-link--icon" src="{% static 'images/edit.svg' %}" alt="edit">
                 </a>
-                <a class="fc df-f1 team__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_template_delete' widget_template_id=widget_template.id %}" data-confirm="Delete this template?"
-                  aria-label="Delete"
+                <a class="fc df-f1 team__list-link list-link--delete" href="#" data-post-url="{% url 'dashboard:widget_template_delete' widget_template_id=widget_template.id %}" data-confirm="{% translate "Delete this template?" %}"
+                  aria-label="{% translate "Delete" %}"
                   data-microtip-position="bottom"
                   data-role="tooltip"              
                 >
@@ -72,7 +72,7 @@
 
             </li>
           {% empty %}
-            <p>No widget templates.</p>
+            <p>{% translate "No widget templates." %}</p>
           {% endfor %}
           </ul>
         </div>
