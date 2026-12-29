@@ -17,6 +17,11 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from console.csp_report import REPORT_PATH
+
+# Where browsers send violation reports (csp_report.py), for report-to.
+REPORTING_ENDPOINTS = 'csp="%s"' % REPORT_PATH
+
 # Django's admin uses inline scripts: it keeps the browser defaults.
 EXEMPT_PREFIXES = ('/admin/',)
 
@@ -64,6 +69,9 @@ def build_directives():
         'object-src': ["'none'"],
         'base-uri': ["'self'"],
         'form-action': form_action,
+        'report-uri': [REPORT_PATH],
+        'report-to': ['csp'],
+        # Keep last: the widget's framing rule replaces it.
         'frame-ancestors': ["'self'"],
     }
 
@@ -98,5 +106,6 @@ class SecurityHeadersMiddleware:
             if self.header != 'Content-Security-Policy':
                 response.setdefault('Content-Security-Policy', 'frame-ancestors ' + ancestors)
         response.setdefault(self.header, policy)
+        response.setdefault('Reporting-Endpoints', REPORTING_ENDPOINTS)
         response.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
         return response

@@ -14,6 +14,11 @@ from urllib.parse import urlsplit
 
 from django.conf import settings
 
+from qhv2.csp_report import REPORT_PATH
+
+# Where browsers send violation reports (csp_report.py), for report-to.
+REPORTING_ENDPOINTS = 'csp="%s"' % REPORT_PATH
+
 # Paths with Django's own pages (admin, the REST framework's browsable API),
 # which use inline scripts: they keep the browser defaults.
 EXEMPT_PREFIXES = ('/admin/', '/api/')
@@ -83,6 +88,8 @@ def build_policy():
         'object-src': ["'none'"],
         'base-uri': ["'self'"],
         'form-action': ["'self'"],
+        'report-uri': [REPORT_PATH],
+        'report-to': ['csp'],
         'frame-ancestors': ["'self'"],
     }
     return '; '.join(f'{name} {" ".join(values)}' for name, values in directives.items())
@@ -105,5 +112,6 @@ class SecurityHeadersMiddleware:
         if not response.get('Content-Type', '').startswith('text/html'):
             return response
         response.setdefault(self.header, self.policy)
+        response.setdefault('Reporting-Endpoints', REPORTING_ENDPOINTS)
         response.setdefault('Permissions-Policy', PERMISSIONS_POLICY)
         return response

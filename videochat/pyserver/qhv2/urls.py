@@ -20,9 +20,12 @@ from django.conf import settings
 from django.urls import include, path, re_path
 from django.views.static import serve
 
+from qhv2.csp_report import csp_report
+
 urlpatterns = [
     path('', include('videochat.urls')),
     path('admin/', admin.site.urls),
+    path('csp-report/', csp_report, name='csp-report'),
 	path('api/', include('api.urls'))
 ]
 

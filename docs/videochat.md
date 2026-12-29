@@ -106,6 +106,13 @@ Django adds `Strict-Transport-Security` (a year, when `DJANGO_DEBUG` is off),
 and `X-Frame-Options`. `/admin/` and `/api/` keep Django's own pages without
 the policy.
 
+Browsers send what the policy blocked to `/csp-report/` (`report-uri`, and
+`report-to` with a `Reporting-Endpoints` header). Each report is written to
+the app log once, as a `csp` warning: the directive, what was blocked and the
+page, without query strings. The same report again is skipped for ten
+minutes, one address is logged at most 60 times in ten minutes, and bodies
+over 16 KB are refused. Read them with `./logs.sh` and look for `csp`.
+
 | Setting | Default | |
 |---|---|---|
 | `VIDEOCHAT_CSP_REPORT_ONLY` | `False` | `True`: report violations in the browser console, block nothing |

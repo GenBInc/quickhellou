@@ -1,3 +1,4 @@
+import json
 import uuid
 from unittest import mock
 
@@ -852,3 +853,60 @@ class UnansweredCallTests(TestCase):
     def test_call_history_is_for_operators(self):
         response = self.visitor.get('/dashboard/calls/')
         self.assertNotEqual(response.status_code, 200)
+
+
+class CspReportTests(TestCase):
+    """Browsers report what the Content-Security-Policy blocked."""
+
+    def setUp(self):
+        from django.core.cache import cache
+        cache.clear()
+
+    def post(self, body, content_type='application/csp-report'):
+        return self.client.post('/csp-report/', body, content_type=content_type)
+
+    def test_pages_ask_for_reports(self):
+        response = self.client.get('/login/')
+        policy = response['Content-Security-Policy']
+        self.assertIn('report-uri /csp-report/', policy)
+        self.assertIn('report-to csp', policy)
+        self.assertEqual(response['Reporting-Endpoints'], 'csp="/csp-report/"')
+
+    def test_report_uri_format_is_logged_once(self):
+        report = json.dumps({'csp-report': {
+            'document-uri': 'https://site.example/r/room?name=Jan#x',
+            'effective-directive': 'script-src-elem',
+            'blocked-uri': 'https://evil.example/x.js?token=1',
+            'source-file': 'https://site.example/static/js/app.js', 'line-number': 12}})
+        with self.assertLogs('csp', level='WARNING') as logs:
+            self.assertEqual(self.post(report).status_code, 204)
+            self.assertEqual(self.post(report).status_code, 204)  # the same again: not logged
+            # Something else is.
+            self.post(report.replace('script-src-elem', 'img-src'))
+        self.assertEqual(len(logs.output), 2)
+        self.assertIn("'script-src-elem' blocked 'https://evil.example/x.js' on 'https://site.example/r/room'", logs.output[0])
+        self.assertNotIn('Jan', logs.output[0])
+        self.assertNotIn('token', logs.output[0])
+
+    def test_reporting_api_format(self):
+        body = json.dumps([
+            {'type': 'csp-violation', 'body': {'documentURL': 'https://site.example/', 'effectiveDirective': 'style-src-elem', 'blockedURL': 'inline'}},
+            {'type': 'deprecation', 'body': {'id': 'x'}},
+        ])
+        with self.assertLogs('csp', level='WARNING') as logs:
+            self.assertEqual(self.post(body, 'application/reports+json').status_code, 204)
+        self.assertEqual(len(logs.output), 1)
+        self.assertIn("'style-src-elem' blocked 'inline'", logs.output[0])
+
+    def test_bad_requests(self):
+        self.assertEqual(self.client.get('/csp-report/').status_code, 405)
+        self.assertEqual(self.post('not json').status_code, 400)
+        self.assertEqual(self.post(json.dumps({'other': 1})).status_code, 400)
+        self.assertEqual(self.post('x' * (17 * 1024)).status_code, 413)
+
+    def test_one_address_cannot_flood_the_log(self):
+        import logging
+        with mock.patch.object(logging.getLogger('csp'), 'warning') as warning:
+            for n in range(80):
+                self.post(json.dumps({'csp-report': {'effective-directive': 'img-src', 'blocked-uri': 'https://x.example/%d' % n}}))
+        self.assertEqual(warning.call_count, 60)

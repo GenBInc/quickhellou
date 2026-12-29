@@ -109,6 +109,13 @@ video chat) from `console/security_headers.py`. The widget page keeps its
 own frame-ancestors (the widget's site). Django's admin is left out. With
 HTTPS, Strict-Transport-Security is sent for a year.
 
+Browsers send what the policy blocked to `/csp-report/` (`report-uri`, and
+`report-to` with a `Reporting-Endpoints` header). Each report is written to
+the app log once, as a `csp` warning: the directive, what was blocked and the
+page, without query strings. The same report again is skipped for ten
+minutes, one address is logged at most 60 times in ten minutes, and bodies
+over 16 KB are refused. Read them with `./logs.sh` and look for `csp`.
+
 - `CONSOLE_CSP_REPORT_ONLY=True` only reports violations in the browser
   console instead of blocking them.
 - `CONSOLE_HSTS_SECONDS=0` turns Strict-Transport-Security off.

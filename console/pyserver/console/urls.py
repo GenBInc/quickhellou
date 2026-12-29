@@ -7,10 +7,13 @@ from django.contrib import admin
 from django.contrib.staticfiles.urls import staticfiles_urlpatterns
 from django.conf import settings
 
+from console.csp_report import csp_report
+
 admin.autodiscover()
 
 urlpatterns = [
     path('jsi18n/', JavaScriptCatalog.as_view(), name='javascript-catalog'),
+    path('csp-report/', csp_report, name='csp-report'),
     path('admin/', admin.site.urls),
 	path('dashboard/', include(('dashboard.urls', 'dashboard'), namespace='dashboard')),
     path('', include(('accounts.urls', 'accounts'), namespace='accounts')), 

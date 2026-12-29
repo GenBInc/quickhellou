@@ -106,6 +106,9 @@ git.
   sharing for this site only) and, in production, Strict-Transport-Security.
   `VIDEOCHAT_CSP_REPORT_ONLY=True` only reports violations; see
   [docs/videochat.md](docs/videochat.md#security-headers).
+- Policy violations are reported to `/csp-report/` in the video chat and the
+  console and written to the app log once each, so a blocked script or a
+  resource missing from the policy shows up without a user's browser console.
 - Static files get a content hash in their names (`quickhellou.16f9ce5290bc.css`):
   after a deploy browsers load the new version at once, and keep unchanged
   files cached for a year. The video chat container runs `collectstatic` when
