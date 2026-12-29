@@ -102,6 +102,10 @@ git.
   again when the page is back; a camera or microphone the phone stopped is
   opened again (another one if it is gone), in the same on / off state, and
   the others see it move again instead of a frozen picture.
+- The home page builds up in sequence instead of appearing at once: the
+  sidebar slides in, then the logo, tagline and call button one by one, the
+  top bar drops in, the headline is drawn and the photo pops up. Nothing
+  moves with reduced motion.
 
 ### Security and platform
 

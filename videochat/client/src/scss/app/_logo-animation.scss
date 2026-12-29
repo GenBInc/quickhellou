@@ -23,12 +23,14 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .logo-anim__bubble {
-    animation: logo-bubble-in 1.9s ease-out .15s both;
+  // Plays once the page shows (home.ts adds .js-visible), after the sidebar
+  // has slid in (pages/_home-intro.scss).
+  .main.js-visible .logo-anim__bubble {
+    animation: logo-bubble-in 1.9s ease-out .4s both;
   }
 
-  .logo-anim__word {
-    animation: logo-word-rise .6s cubic-bezier(.22, 1, .36, 1) both;
+  .main.js-visible .logo-anim__word {
+    animation: logo-word-rise .6s cubic-bezier(.22, 1, .36, 1) .25s both;
   }
 
   .logo-anim:hover .logo-anim__wave {
