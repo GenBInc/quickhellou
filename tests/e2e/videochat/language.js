@@ -30,8 +30,25 @@ const args = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-devi
   check('P: home page in Polish (browser language)', (await lang(p)) === 'pl' && home.start === 'Rozpocznij czat wideo', home);
   check('P: switcher lists the four languages, Polish selected', home.options && home.options.join() === 'en:English,pl:Polski,de:Deutsch,es:Español' && home.value === 'pl', home);
 
+  // The switcher is a menu of our own (the select is hidden): it opens upwards
+  // with the current language marked.
+  await p.click('.lang-menu.home__language .lang-menu__button');
+  const menu = await p.evaluate(() => {
+    const list = document.querySelector('.home__language .lang-menu__list');
+    const button = document.querySelector('.home__language .lang-menu__button');
+    const r = list.getBoundingClientRect();
+    return {open: !list.hidden && button.getAttribute('aria-expanded') === 'true', above: r.bottom <= button.getBoundingClientRect().top,
+      items: [...list.querySelectorAll('[role=option]')].map((o) => o.dataset.value + (o.getAttribute('aria-selected') === 'true' ? '*' : '')).join(),
+      focused: document.activeElement && document.activeElement.dataset.value, selectHidden: document.querySelector('select.language-switcher').hidden};
+  });
+  check('P: language menu opens above its button, Polish marked and focused', menu.open && menu.above && menu.items === 'en,pl*,de,es' && menu.focused === 'pl' && menu.selectHidden, menu);
+  await p.keyboard.press('Escape');
+  const closed = await p.evaluate(() => document.querySelector('.home__language .lang-menu__list').hidden && document.activeElement.classList.contains('lang-menu__button'));
+  check('P: Escape closes the menu and returns to its button', closed, closed);
+
   // The switcher: German, kept in a cookie.
-  await Promise.all([p.waitForNavigation({waitUntil: 'networkidle0'}), p.select('select.language-switcher', 'de')]);
+  await p.click('.home__language .lang-menu__button');
+  await Promise.all([p.waitForNavigation({waitUntil: 'networkidle0'}), p.click('.home__language .lang-menu__option[data-value=de]')]);
   const cookie = (await pctx.cookies(BASE)).find((c) => c.name === 'django_language');
   check('P: switcher reloads the page in German and keeps it in a cookie', (await lang(p)) === 'de' && cookie && cookie.value === 'de' && /Videochat starten/.test(await p.evaluate(() => document.querySelector('.join-button').textContent)), cookie);
 

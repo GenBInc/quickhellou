@@ -106,6 +106,9 @@ git.
   sidebar slides in, then the logo, tagline and call button one by one, the
   top bar drops in, the headline is drawn and the photo pops up. Nothing
   moves with reduced motion.
+- The language switcher in the page footers is a menu of its own (a white
+  card with the current language marked, opening upwards, usable with the
+  keyboard) instead of the system's plain list.
 
 ### Security and platform
 
