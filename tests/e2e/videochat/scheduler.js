@@ -1,0 +1,57 @@
+// Setup future talk (views/scheduler.py): the call footer opens it for the
+// same room, the script fills in the time zone, and the form posts back.
+const puppeteer = require('puppeteer');
+const BASE = process.env.BASE || 'https://video.test:8080';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+let failed = 0;
+const check = (name, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + name + (info === undefined ? '' : '  ' + JSON.stringify(info))); if (!ok) failed++; };
+const args = ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--ignore-certificate-errors'];
+
+(async () => {
+  const b = await puppeteer.launch({args});
+  const errors = [];
+  const p = await b.newPage(); await p.setViewport({width: 1280, height: 800});
+  await p.emulateTimezone('America/New_York');
+  p.on('pageerror', (e) => errors.push(e.message));
+
+  // In a call: the footer button points at this room's scheduler, in a new tab.
+  await p.goto(BASE + '/', {waitUntil: 'networkidle0'});
+  await Promise.all([p.waitForNavigation(), p.click('.join-button.button--quick-talk')]);
+  const room = p.url().split('/r/')[1];
+  const button = await p.evaluate(() => { const a = document.querySelector('footer .button--setup-future-talk'); return {shown: !!a && getComputedStyle(a).display !== 'none', href: a && a.getAttribute('href'), target: a && a.target}; });
+  check('call footer: "Setup future talk" for this room, in a new tab', button.shown && button.href === '/scheduler/' + room && button.target === '_blank', button);
+
+  // The form.
+  await p.goto(BASE + '/scheduler/' + room, {waitUntil: 'networkidle0'});
+  const form = await p.evaluate(() => ({
+    tz: document.querySelector('input[name=tz]').value,
+    hint: document.querySelector('[data-tz]').textContent,
+    min: document.querySelector('input[name=start]').min,
+    start: document.querySelector('input[name=start]').value,
+    room: document.querySelector('.schedule__room a').href,
+    switcher: document.querySelector('select.language-switcher').options.length,
+  }));
+  check('form: the browser\'s time zone, the next full hour, the room link', form.tz === 'America/New_York' && form.hint === 'America/New_York' && /T\d\d:00$/.test(form.start) && form.start > form.min && form.room.endsWith('/r/' + room) && form.switcher === 4, form);
+
+  // A wrong address comes back with the error and the fields kept.
+  await p.type('input[name=email]', 'not-an-address');
+  await p.type('textarea[name=topic]', 'Plan Q1');
+  await Promise.all([p.waitForNavigation({waitUntil: 'networkidle0'}), p.click('.schedule__button')]);
+  const bad = await p.evaluate(() => ({error: (document.querySelector('.schedule__error') || {}).textContent, topic: document.querySelector('textarea[name=topic]').value, tz: document.querySelector('input[name=tz]').value}));
+  check('wrong address: the error, the fields kept', bad.error === 'Please enter a valid email address.' && bad.topic === 'Plan Q1' && bad.tz === 'America/New_York', bad);
+
+  // A good one is sent (the test stack has no mail server: "could not be sent" proves the post got through).
+  await p.evaluate(() => { document.querySelector('input[name=email]').value = 'guest@example.com'; });
+  await Promise.all([p.waitForNavigation({waitUntil: 'networkidle0'}), p.click('.schedule__button')]);
+  const sent = await p.evaluate(() => ({failure: (document.querySelector('.schedule__failure') || {}).textContent, sent: !!document.querySelector('.schedule__sent'), errors: document.querySelectorAll('.schedule__error').length}));
+  check('valid form: accepted and handed to the mail server', sent.errors === 0 && (sent.sent || /could not be sent/.test(sent.failure || '')), sent);
+
+  // /scheduler alone starts a room of its own.
+  await p.goto(BASE + '/scheduler', {waitUntil: 'networkidle0'});
+  check('/scheduler starts a new room', /\/scheduler\/[0-9]{9}$/.test(p.url()), p.url());
+
+  check('no page errors', errors.length === 0, errors);
+  console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
+  await b.close();
+  process.exit(failed ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(2); });

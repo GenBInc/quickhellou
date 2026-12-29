@@ -81,9 +81,10 @@ class JoinTests(RedisTestCase):
 
 class PageTests(RedisTestCase):
 
-    def test_scheduler_page_renders(self):
-        # Used to raise AttributeError: checkIfRedirect got the view, not the request.
-        self.assertEqual(self.client.get('/scheduler').status_code, 200)
+    def test_scheduler_starts_a_room(self):
+        response = self.client.get('/scheduler')
+        self.assertEqual(response.status_code, 302)
+        self.assertRegex(response['Location'], r'^/scheduler/[0-9]{9}$')
 
     def test_room_page_renders(self):
         self.assertEqual(self.client.get('/r/room1').status_code, 200)
@@ -215,6 +216,104 @@ class LanguageTests(RedisTestCase):
             stale = [k for k, v in entries.items() if compiled.gettext(k) != v]
             self.assertEqual(stale, [], lang + ': run scripts/i18n.sh compile')
 
+
+
+class SchedulerTests(RedisTestCase):
+    """Setup future talk: an email with the room link, the time and an .ics."""
+
+    ENV = {'EMAIL_HOST': 'smtp.test', 'EMAIL_PORT': '25', 'EMAIL_USE_SSL': 'False',
+           'EMAIL_HOST_USER': '', 'SUPPORT_EMAIL': 'no-reply@example.com'}
+
+    def future(self, days=3):
+        import datetime
+        return (datetime.datetime.now() + datetime.timedelta(days=days)).strftime('%Y-%m-%dT10:30')
+
+    def send(self, **fields):
+        data = {'email': 'guest@example.com', 'start': self.future(), 'tz': 'Europe/Warsaw', 'topic': 'Plan Q1'}
+        data.update(fields)
+        with mock.patch.dict('os.environ', self.ENV), mock.patch.object(main.smtplib, 'SMTP') as smtp:
+            response = self.client.post('/scheduler/123456789', data, **self.extra)
+        sent = smtp.return_value.sendmail.call_args
+        return response, (sent[0][2] if sent else None)
+
+    extra = {}
+
+    def test_form_page(self):
+        page = self.client.get('/scheduler/123456789').content.decode()
+        self.assertIn('name="start"', page)
+        self.assertIn('name="csrfmiddlewaretoken"', page)
+        self.assertIn('https://localhost:8080/r/123456789', page.replace('http://', 'https://'))
+        self.assertIn('noindex', page)
+
+    def test_invitation_has_the_link_time_and_calendar_file(self):
+        from email import message_from_string
+        response, sent = self.send()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Invitation sent to <strong>guest@example.com</strong>')
+        mail = message_from_string(sent)
+        parts = {part.get_content_type(): part for part in mail.walk()}
+        text = parts['text/plain'].get_payload(decode=True).decode()
+        self.assertIn('/r/123456789', text)
+        self.assertIn('10:30', text)
+        self.assertIn('Europe/Warsaw', text)
+        self.assertIn('Plan Q1', text)
+        ics = parts['text/calendar'].get_payload(decode=True).decode()
+        self.assertIn('BEGIN:VEVENT', ics)
+        # 10:30 in Warsaw (winter or summer time) is 08:30 or 09:30 UTC.
+        self.assertRegex(ics, r'DTSTART:\d{8}T0[89]3000Z')
+        self.assertIn('/r/123456789', ics)
+        self.assertEqual(parts['text/calendar'].get_filename(), 'invite.ics')
+
+    def test_invitation_in_the_senders_language(self):
+        from email import message_from_string
+        from email.header import decode_header, make_header
+        self.extra = {'HTTP_ACCEPT_LANGUAGE': 'pl'}
+        response, sent = self.send()
+        self.assertContains(response, 'Zaproszenie wysłane')
+        mail = message_from_string(sent)
+        self.assertEqual(str(make_header(decode_header(mail['Subject']))), 'Quick Hellou - zaproszenie na rozmowę')
+        self.assertEqual(mail['Content-Language'], 'pl')
+
+    def test_bad_input_shows_the_form_again(self):
+        for fields, error in (({'email': 'nope'}, 'Please enter a valid email address.'),
+                              ({'start': ''}, 'Please enter event date and time.'),
+                              ({'start': '2020-01-01T10:00'}, 'Please pick a time in the future.'),
+                              ({'start': self.future(days=400)}, 'Please pick a time within a year.'),
+                              ({'topic': 'x' * 1001}, 'The topic is too long.')):
+            response, sent = self.send(**fields)
+            self.assertEqual(response.status_code, 400, fields)
+            self.assertContains(response, error, status_code=400)
+            self.assertIsNone(sent)
+
+    def test_unknown_time_zone_is_utc(self):
+        from email import message_from_string
+        response, sent = self.send(tz='Mars/Olympus')
+        self.assertEqual(response.status_code, 200)
+        ics = [p for p in message_from_string(sent).walk() if p.get_content_type() == 'text/calendar'][0]
+        self.assertRegex(ics.get_payload(decode=True).decode(), r'DTSTART:\d{8}T103000Z')
+
+    def test_shares_the_invitation_limits(self):
+        for _ in range(5):
+            self.assertEqual(self.send()[0].status_code, 200)
+        response, sent = self.send()
+        self.assertEqual(response.status_code, 429)
+        self.assertIsNone(sent)
+
+    def test_mail_server_failure_is_reported(self):
+        with mock.patch.dict('os.environ', self.ENV), \
+                mock.patch.object(main.smtplib, 'SMTP', side_effect=OSError('down')):
+            response = self.client.post('/scheduler/123456789', {
+                'email': 'guest@example.com', 'start': self.future(), 'tz': 'UTC'})
+        self.assertContains(response, 'could not be sent', status_code=502)
+
+    def test_calendar_lines_are_folded_and_escaped(self):
+        import datetime
+        from videochat.views import scheduler
+        start = datetime.datetime(2027, 1, 5, 9, 0, tzinfo=datetime.timezone.utc)
+        ics = scheduler.calendar_file(start, 'https://x.test/r/1', 'Call; with, people', 'line1\n' + 'ż' * 60, 'x.test')
+        for line in ics.split('\r\n'):
+            self.assertLessEqual(len(line.encode('utf-8')), 75, line)
+        self.assertIn('SUMMARY:Call\\; with\\, people', ics)
 
 
 class CorsTests(RedisTestCase):

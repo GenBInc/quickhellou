@@ -1,0 +1,110 @@
+/*
+ * Setup future talk page (templates/scheduler.html): a plain form on the
+ * text-page layout (.subpage--wrap).
+ */
+.schedule__lead {
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.schedule__room {
+  font-size: .9rem;
+  word-break: break-all;
+}
+
+.schedule__form {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 460px;
+  margin-top: 24px;
+}
+
+.schedule__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.schedule__label {
+  font-weight: 600;
+  font-size: .9rem;
+}
+
+.schedule__field input,
+.schedule__field textarea {
+  padding: 10px 12px;
+  border: 1px solid #b8c0e0;
+  border-radius: 8px;
+  color: #001588;
+  font: inherit;
+  background: #fff;
+}
+
+.schedule__field input:focus,
+.schedule__field textarea:focus {
+  outline: 2px solid #4285f4;
+  outline-offset: 1px;
+  border-color: #4285f4;
+}
+
+.schedule__hint {
+  font-size: .8rem;
+  opacity: .75;
+}
+
+.schedule__error,
+.schedule__failure {
+  color: #c62828;
+  font-size: .85rem;
+}
+
+.schedule__failure {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fdecea;
+}
+
+.schedule__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.schedule__button {
+  align-self: flex-start;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 22px;
+  background: #001588;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.schedule__button:hover,
+.schedule__button:focus-visible {
+  background: #4285f4;
+}
+
+.schedule__button--secondary {
+  background: transparent;
+  color: #001588;
+  box-shadow: inset 0 0 0 2px #001588;
+}
+
+.schedule__button--secondary:hover,
+.schedule__button--secondary:focus-visible {
+  background: #eef1fb;
+}
+
+.schedule__link {
+  word-break: break-all;
+}
+
+.schedule__footer {
+  margin-top: 40px;
+}

@@ -91,6 +91,7 @@ module.exports = (env) => {
   config.entry = {
     quickhellou: ['./ts/web_app.ts'],
     home: ['./ts/home.ts'],
+    scheduler: ['./ts/scheduler.ts'],
   }
   config.output = {
     path: path.resolve(__dirname, 'dist'),

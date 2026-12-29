@@ -10,7 +10,6 @@
   "author": "GenB",
   "devDependencies": {
     "@types/karma": "^3.0.8",
-    "@types/pikaday": "^1.7.4",
     "@types/service_worker_api": "0.0.9",
     "@types/webrtc": "0.0.26",
     "ajv": "^8.6.3",
@@ -21,7 +20,6 @@
     "fibers": "^5.0.0",
     "mini-css-extract-plugin": "^2.4.4",
     "node-sass": "^6.0.1",
-    "pikaday": "^1.8.2",
     "postcss-loader": "^6.2.0",
     "sass": "^1.43.4",
     "sass-loader": "^12.3.0",

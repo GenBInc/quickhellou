@@ -84,8 +84,10 @@ Rules of thumb:
   `room_id`, or `data-*` attributes), not into inline scripts.
 - A new page extends `base.html` (or `layouts/subpage.html`) and sets
   `title`, and `styles` / `scripts` when it needs other files.
-- `scheduler.html` and `widget_test.html` are legacy: their bundles
-  (`scheduler.bundle.js`, the console's `qh.min.js`) are not part of this build.
+- `scheduler.html` is "Setup future talk" (`videochat/views/scheduler.py`,
+  `ts/scheduler.ts`): see [Setup future talk](#setup-future-talk).
+- `widget_test.html` is legacy: its bundle (the console's `qh.min.js`) is not
+  part of this build.
 - Write `{% static 'images/x.svg' %}`, without a leading slash.
 
 ## Security headers
@@ -122,3 +124,22 @@ over 16 KB are refused. Read them with `./logs.sh` and look for `csp`.
 A new external service (a script, font or API) must be added to the policy,
 or the browser blocks it.
 
+## Setup future talk
+
+"Setup future talk" in the call footer opens `/scheduler/<room>` in a new
+tab, so the call goes on. The button is shown on wider screens only. Plain
+`/scheduler` starts a room of its own.
+
+The sender picks a date and time, the invitee's email and an optional topic.
+The page sends the time zone of the sender's browser along. Without
+JavaScript, the time is read as UTC, and the page says so.
+
+The email goes out in the sender's language. It has the room link, the time
+with its time zone, the topic, and an `invite.ics` calendar file (30 minutes,
+in UTC, so every calendar shows it in its own time). Times in the past or
+more than a year ahead are refused.
+
+It shares its limits with "Send invitation" (`SendInvitation` in
+`views/main.py`): 5 per address in 10 minutes, 20 a day, 5 a day to one
+recipient, and 300 a day in all. The email goes through the same `EMAIL_*`
+server.

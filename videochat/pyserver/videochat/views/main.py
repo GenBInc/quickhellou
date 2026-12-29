@@ -311,28 +311,6 @@ class LeavePage(View):
         'LeavePage: Failed to send message to collider: %d' % (result.status_code))
       return
 
-class SchedulerPage(View):
-  def get(self, request, *args, **kwargs):
-    checkIfRedirect(request)
-    params = get_room_parameters(request, None, None, None)
-    return render(request, 'scheduler.html', params)
-
-class SchedulerPageWithRoomSelect(View):
-  def get(self, request, *args, **kwargs):
-    return HttpResponse("GET is not allowed.")
-  def post(self, request, *args, **kwargs):
-    room_id = kwargs['room_id']
-    checkIfRedirect(request)
-    # Check if room is full.
-    room = load_room(get_redis_key_for_room(request.META['HTTP_HOST'], room_id))
-    if room is None:
-      return render(request, 'scheduler.html')
-    print('SchedulerPageWithRoomSelect: Room ' + room_id + ' has state ' + str(room))
-    if room.get_occupancy() >= max_room_occupancy():
-      print('Room ' + room_id + ' is full')
-    params = get_room_parameters(self.request, room_id, None, None)
-    return render(request, 'scheduler.html', params)
-
 @method_decorator(csrf_exempt, name='dispatch')
 class ConsumePage(View):
   def get(self, request, *args, **kwargs):
@@ -463,6 +441,22 @@ class ParamsPage(View):
     params = get_room_parameters(self.request, None, None, None)
     return HttpResponse(json.dumps(params))
 
+def smtp_send(receiver, msg):
+  """Sends |msg| (an email.message) through the EMAIL_* server. Raises
+  smtplib.SMTPException or OSError."""
+  host = str(os.environ.get('EMAIL_HOST'))
+  port = int(os.environ.get('EMAIL_PORT'))
+  if os.environ.get('EMAIL_USE_SSL', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
+    smtp = smtplib.SMTP_SSL(host, port, timeout=15)
+  else:
+    smtp = smtplib.SMTP(host, port, timeout=15)
+  try:
+    if os.environ.get('EMAIL_HOST_USER'):
+      smtp.login(os.environ.get('EMAIL_HOST_USER'), os.environ.get('EMAIL_HOST_PASSWORD'))
+    smtp.sendmail(str(os.environ.get('SUPPORT_EMAIL')), receiver, msg.as_string())
+  finally:
+    smtp.quit()
+
 @method_decorator(csrf_exempt, name='dispatch')
 class SendInvitation(View):
   def get(self, request, *args, **kwargs):
@@ -555,18 +549,7 @@ class SendInvitation(View):
 
     # --- send
     try:
-      host = str(os.environ.get('EMAIL_HOST'))
-      port = int(os.environ.get('EMAIL_PORT'))
-      if os.environ.get('EMAIL_USE_SSL', 'False').strip().lower() in ('1', 'true', 'yes', 'on'):
-        smtp = smtplib.SMTP_SSL(host, port, timeout=15)
-      else:
-        smtp = smtplib.SMTP(host, port, timeout=15)
-      try:
-        if os.environ.get('EMAIL_HOST_USER'):
-          smtp.login(os.environ.get('EMAIL_HOST_USER'), os.environ.get('EMAIL_HOST_PASSWORD'))
-        smtp.sendmail(str(os.environ.get('SUPPORT_EMAIL')), receiver, msg.as_string())
-      finally:
-        smtp.quit()
+      smtp_send(receiver, msg)
     except (smtplib.SMTPException, OSError) as e:
       logging.error('SendInvitation: sending to %s failed: %s' % (receiver, e))
       return self.fail(_('The invitation could not be sent. Please try again later.'), 502)

@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Quick Hellou video chat\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-29 11:56+0000\n"
+"POT-Creation-Date: 2026-12-29 13:11+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Language: pl\n"
 "MIME-Version: 1.0\n"
@@ -423,41 +423,44 @@ msgid ""
 "in that effort!"
 msgstr "Jeśli coś nie działa w Quick Hellou, napisz do nas na <a href=\"mailto:say@qhellou.com\">say@qhellou.com</a>. Cały czas ulepszamy nasz produkt, a wsparcie społeczności, takich osób jak Ty, bardzo nam w tym pomaga!"
 
-msgid "Scheduler"
-msgstr "Kalendarz"
+msgid ""
+"Invite someone to a Quick Hellou video call at a set time: they get the link "
+"and a calendar file by email."
+msgstr "Zaproś kogoś na rozmowę wideo w Quick Hellou o wybranej porze: dostanie mailem link i plik kalendarza."
 
-msgid "Date &amp; time"
+msgid "setup future talk"
+msgstr "zaplanuj rozmowę"
+
+#, python-format
+msgid "Invitation sent to <strong>%(sent_to)s</strong> for %(sent_when)s."
+msgstr "Zaproszenie wysłane do <strong>%(sent_to)s</strong> na %(sent_when)s."
+
+msgid "They get the link and a calendar file. The call takes place here:"
+msgstr "Dostanie link i plik kalendarza. Rozmowa odbędzie się tutaj:"
+
+msgid "Invite someone else"
+msgstr "Zaproś kogoś jeszcze"
+
+msgid "Go to the room"
+msgstr "Przejdź do pokoju"
+
+msgid ""
+"Pick a time and who to invite. They get an email with the link to this room "
+"and a calendar file."
+msgstr "Wybierz termin i osobę do zaproszenia. Dostanie maila z linkiem do tego pokoju i plikiem kalendarza."
+
+msgid "Room:"
+msgstr "Pokój:"
+
+msgid "Date & time"
 msgstr "Data i godzina"
 
-msgid "Please enter event date and time."
-msgstr "Podaj datę i godzinę spotkania."
+#, python-format
+msgid "Time zone: <span data-tz>%(tz)s</span>"
+msgstr "Strefa czasowa: <span data-tz>%(tz)s</span>"
 
-msgid "Hours"
-msgstr "Godziny"
-
-msgid "Minutes"
-msgstr "Minuty"
-
-msgid "Send invitation to email"
-msgstr "Wyślij zaproszenie na adres email"
-
-msgid "Attach Google Calendar file"
-msgstr "Dołącz plik Kalendarza Google"
-
-msgid "Please enter email address."
-msgstr "Podaj adres email."
-
-msgid "Please enter valid email address."
-msgstr "Podaj poprawny adres email."
-
-msgid "Please provide any information on the talk."
-msgstr "Napisz kilka słów o rozmowie."
-
-msgid "Waiting for someone to join this room:"
-msgstr "Czekamy, aż ktoś dołączy do tego pokoju:"
-
-msgid "Setup quick talk"
-msgstr "Rozpocznij szybką rozmowę"
+msgid "Topic (optional)"
+msgstr "Temat (opcjonalnie)"
 
 msgid "Terms of Use"
 msgstr "Warunki korzystania"
@@ -503,3 +506,40 @@ msgstr "Nie udało się wysłać zaproszenia. Spróbuj ponownie później."
 
 msgid "Invitation has been sent."
 msgstr "Zaproszenie zostało wysłane."
+
+msgid "Please enter event date and time."
+msgstr "Podaj datę i godzinę spotkania."
+
+msgid "Please pick a time in the future."
+msgstr "Wybierz termin w przyszłości."
+
+msgid "Please pick a time within a year."
+msgstr "Wybierz termin w ciągu roku."
+
+msgid "The topic is too long."
+msgstr "Temat jest za długi."
+
+#, python-format
+msgid "Video call: %(topic)s"
+msgstr "Rozmowa wideo: %(topic)s"
+
+msgid "Video call"
+msgstr "Rozmowa wideo"
+
+#, python-format
+msgid "When: %(when)s"
+msgstr "Kiedy: %(when)s"
+
+#, python-format
+msgid "Topic: %(topic)s"
+msgstr "Temat: %(topic)s"
+
+#, python-format
+msgid "Join the call: %(link)s"
+msgstr "Dołącz do rozmowy: %(link)s"
+
+msgid "The calendar file attached adds the call to your calendar."
+msgstr "Załączony plik kalendarza doda rozmowę do Twojego kalendarza."
+
+msgid "Join the call"
+msgstr "Dołącz do rozmowy"

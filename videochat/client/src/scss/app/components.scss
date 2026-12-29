@@ -1046,8 +1046,13 @@ body.subpage {
   background: #ffffff;
 }
 
+// Setup future talk (views/scheduler.py): opens in a new tab, the call
+// goes on. No room for it in the footer on phones.
 .button--setup-future-talk{
   display: none;
+  @media (min-width: $s-md) {
+    display: flex;
+  }
 }
 
 .feature-option--future-talk {

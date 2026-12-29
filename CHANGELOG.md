@@ -8,6 +8,10 @@ git.
 
 ### Calls
 
+- "Setup future talk" works again (in the call footer, on wider screens):
+  pick a time, and the invitee gets an email with the room link, the time
+  with its time zone, and a calendar file. The old scheduler page sent no
+  link and no time zone; it and its date picker library are gone.
 - The video chat speaks Polish, German and Spanish as well as English: pages,
   the call screen and invitation emails follow the browser's language, or
   the one picked in the switcher (home page and call footer, and the call's

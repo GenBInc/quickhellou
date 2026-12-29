@@ -22,7 +22,7 @@ const check = (n, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (inf
     const inlineStyles = (html.match(/<style/g) || []).length;
     const styleAttrs = (html.match(/\sstyle="/g) || []).length;
     check(`${path}: status ${res.status()}, no inline <script>, <style> or style=""`, res.status() === 200 && !inlineScripts && !inlineStyles && !styleAttrs, {inlineScripts, inlineStyles, styleAttrs});
-    const legacy = path === '/widget_test' || path === '/scheduler';
+    const legacy = path === '/widget_test';
     if (!legacy) check(`${path}: all its files load`, failedAssets.length === 0, failedAssets);
     else console.log(`info ${path} (legacy page) missing files: ${JSON.stringify(failedAssets)}`);
     const info = await p.evaluate(() => ({
@@ -56,7 +56,7 @@ const check = (n, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (inf
     await p.close();
   }
   check('no Permissions-Policy warnings', policyWarnings.length === 0, policyWarnings);
-  check('no page errors (outside legacy pages)', errors.filter((e) => !/^\/(widget_test|scheduler)/.test(e)).length === 0, errors);
+  check('no page errors (outside legacy pages)', errors.filter((e) => !/^\/widget_test/.test(e)).length === 0, errors);
   console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
   await b.close();
   process.exit(failed ? 1 : 0);
