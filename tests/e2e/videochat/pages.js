@@ -7,11 +7,14 @@ const check = (n, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (inf
 (async () => {
   const b = await puppeteer.launch({args: ['--no-sandbox', '--ignore-certificate-errors', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']});
   const errors = [];
+  const policyWarnings = [];
   for (const path of ['/', '/r/123456789', '/contact', '/problem', '/policy', '/terms-of-use', '/full', '/widget_test', '/scheduler']) {
     const p = await b.newPage(); await p.setViewport({width: 1280, height: 800});
     const failedAssets = [];
     const jsLoaded = [];
     p.on('pageerror', (e) => errors.push(path + ' ' + e.message));
+    // Chrome warns about policy features it does not know (security_headers.py).
+    p.on('console', (m) => { if (/Permissions-Policy/.test(m.text())) policyWarnings.push(path + ' ' + m.text()); });
     p.on('response', (r) => { const u = r.url(); if (u.startsWith(BASE) && r.status() >= 400) failedAssets.push(r.status() + ' ' + u.replace(BASE, '')); if (/\.js(\?|$)/.test(u) && u.startsWith(BASE)) jsLoaded.push(u.replace(BASE, '')); });
     const res = await p.goto(BASE + path, {waitUntil: 'networkidle0'});
     const html = await res.text();
@@ -52,6 +55,7 @@ const check = (n, ok, info) => { console.log((ok ? 'PASS ' : 'FAIL ') + n + (inf
     }
     await p.close();
   }
+  check('no Permissions-Policy warnings', policyWarnings.length === 0, policyWarnings);
   check('no page errors (outside legacy pages)', errors.filter((e) => !/^\/(widget_test|scheduler)/.test(e)).length === 0, errors);
   console.log(failed ? `${failed} FAILED` : 'ALL PASSED');
   await b.close();

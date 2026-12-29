@@ -23,5 +23,5 @@
   "exclude": [
     "misc"
   ],
-  "include": ["./src/ts/d/lib.d.ts"]
+  "include": ["./src/ts/d/lib.d.ts", "./src/ts/web_app.ts", "./src/ts/home.ts"]
 }

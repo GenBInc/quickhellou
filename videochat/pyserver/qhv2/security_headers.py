@@ -43,8 +43,6 @@ PERMISSIONS_POLICY = ', '.join((
     'payment=()',
     'usb=()',
     'serial=()',
-    'bluetooth=()',
-    'browsing-topics=()',
 ))
 
 
